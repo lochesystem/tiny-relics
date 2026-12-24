@@ -1,8 +1,35 @@
-<!DOCTYPE html>
-<html lang="pt-BR"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#170d28"><title>Tiny Relics • Twin Tails</title>
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.png"></head>
-<body><main id="app"><div id="board"></div><div id="cover" style="background-image:url(./camp.webp)"><div id="embers"></div></div><div id="hud"></div><div id="stick"><i></i></div><div id="ui"></div></main>
-<script type="module" src="/src/main.ts"></script>
-</body></html>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#170d28" />
+    <title>Tiny Relics • Twin Tails</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.png" />
+  </head>
+  <body>
+    <main id="app">
+      <div id="board"></div>
+      <div id="cover">
+        <img id="camp" alt="" src="./camp.webp" fetchpriority="high" />
+        <div id="embers"></div>
+      </div>
+      <div id="hud"></div>
+      <div id="stick"><i></i></div>
+      <div id="ui"></div>
+    </main>
+    <div id="studio" aria-label="Abertura Twin Tails">
+      <video playsinline preload="auto" disablepictureinpicture>
+        <source src="./twin-tails.webm" type="video/webm" />
+        <source src="./twin-tails.mp4" type="video/mp4" />
+      </video>
+      <button class="unmute" hidden>Ativar som</button>
+      <button class="skip">Pular ›</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

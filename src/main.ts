@@ -1,3 +1,4 @@
+import { studio } from "./studio";
 import { badge } from "./icons";
 import Phaser from "phaser";
 import "./style.css";
@@ -22,7 +23,8 @@ const app = $("app"),
   ui = $("ui"),
   cover = $("cover"),
   hud = $("hud");
-let state = "intro",
+let skipStudio: (() => void) | undefined;
+let state = "studio",
   save = fresh(),
   selected = 0,
   focus = 0,
@@ -117,7 +119,7 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.1.0") +
+    tag("Twin Tails • 0.1.1") +
       title("Tiny Relics") +
       "<small>As Ruínas da Brasa</small>" +
       btn("Jogar", "arsenal", "gold") +
@@ -548,6 +550,10 @@ async function fullscreen() {
   }
 }
 function navigate(a: string) {
+  if (state === "studio") {
+    if (["ok", "pause", "back"].includes(a)) skipStudio?.();
+    return;
+  }
   if (state === "ending") return;
   if (a === "bound") {
     store();
@@ -751,12 +757,13 @@ async function init() {
             Math.min(0.075, game.loop.delta / 1000),
           ),
         );
-        intro();
+        skipStudio = studio(intro, save.effects);
       },
     },
   });
 }
 init().catch((e) => {
+  $("studio")?.remove();
   ui.textContent = "Não foi possível carregar a aventura. Reabra o jogo.";
   console.error(e);
 });
@@ -765,4 +772,6 @@ if (
   location.protocol !== "file:" &&
   "serviceWorker" in navigator
 )
-  navigator.serviceWorker.register("./sw.js").catch(console.warn);
+  navigator.serviceWorker
+    .register("./sw.js", { updateViaCache: "none" })
+    .catch(console.warn);

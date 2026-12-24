@@ -20,10 +20,11 @@ const desc=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src')
 Object.defineProperty(HTMLImageElement.prototype,'src',{...desc,set(v){desc.set.call(this,standalone[v]||v)}})
 `;
 html = html
-  .replace(/<link rel="manifest".*?<script/, "<script")
+  .replace(/<link rel="manifest"[\s\S]*?<script/, "<script")
   .replace(/<script type="module".*?<\/script>/, "")
   .replace(/<link rel="stylesheet".*?>/, () => "<style>" + css + "</style>")
-  .replace("./camp.webp", uri("camp.webp", "image/webp"))
+  .replace("./twin-tails.webm", uri("twin-tails.webm", "video/webm"))
+  .replace("./twin-tails.mp4", uri("twin-tails.mp4", "video/mp4"))
   .replace(
     "</body>",
     () =>

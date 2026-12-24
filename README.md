@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**As Ruínas da Brasa • Twin Tails • 0.1.0**
+**As Ruínas da Brasa • Twin Tails • 0.1.1**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -24,5 +24,7 @@ Use Node 24. Rode `npm ci` e depois `npm run dev`. As rotinas `npm test` e `npm 
 O código usa TypeScript e Phaser 3 com renderização Canvas 2D. A simulação roda em passos fixos de 1/60 de segundo. O mundo tem 1080 × 1440 pixels nativos e o tamanho da câmera se ajusta à tela. O atlas do herói usa 24 × 32 pixels nativos por quadro, com exportação em escala 8×. O script `node tools/sprites.mjs` recria os atlas. O armazenamento local usa a chave twin.tiny.v1. As versões local e publicada têm origens diferentes e mantêm saves independentes.
 
 O workflow publica a pasta dist no GitHub Pages a cada push em main. O service worker mantém o jogo disponível offline após o primeiro carregamento completo. A opção de tela cheia e o bloqueio de orientação dependem do navegador.
+
+Vinheta Twin Tails de cinco segundos do Breakpoint Pool. Use toque no botão Pular, A, Start ou Esc para ir direto à tela inicial. A versão web inclui uma entrada alternativa em [jogar.html](https://lochesystem.github.io/tiny-relics/jogar.html) para sair de caches antigos.
 
 Arte de abertura e áudio produzidos para o projeto com ferramentas de geração da OpenAI. Fontes Pixelify Sans e Silkscreen sob a SIL Open Font License via Fontsource. Phaser sob licença MIT. Veja os textos de licença em public/licenses.
