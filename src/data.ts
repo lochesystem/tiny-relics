@@ -13,8 +13,8 @@ export const weapons = [
     name: "Cajado de Estrelas",
     desc: "Estrelas teleguiadas perseguem seus alvos.",
     unlock: "Derrote 100 inimigos no total",
-    power: 16,
-    delay: 0.6,
+    power: 14,
+    delay: 0.96,
     range: 100,
     color: "#79ceff",
     special: "Estrela extra",
@@ -23,8 +23,8 @@ export const weapons = [
     name: "Arco do Bosque",
     desc: "Flechas perfurantes atravessam a horda.",
     unlock: "Sobreviva por 3 minutos",
-    power: 15,
-    delay: 0.48,
+    power: 13,
+    delay: 0.8,
     range: 112,
     color: "#b5ed91",
     special: "Perfuração",
@@ -154,8 +154,8 @@ export function monsterHealth(
   elite: boolean,
 ) {
   const previous = Math.ceil(hp * (1 + time / 220) * (elite ? 6 : 1));
-  return (
+  const scaled =
     2 * previous +
-    Math.round((previous * Math.min(20, Math.max(0, level - 1))) / 20)
-  );
+    Math.round((previous * Math.min(20, Math.max(0, level - 1))) / 20);
+  return Math.round(scaled * 1.15);
 }

@@ -112,7 +112,7 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.1.4") +
+    tag("Twin Tails • 0.1.5") +
       title("Tiny Relics") +
       "<small>As Ruínas da Brasa</small>" +
       btn("Jogar", "arsenal", "gold") +

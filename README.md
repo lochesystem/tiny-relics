@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**As Ruínas da Brasa • Twin Tails • 0.1.4**
+**As Ruínas da Brasa • Twin Tails • 0.1.5**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -52,3 +52,7 @@ Os disparos respeitam a câmera mesmo com melhorias de alcance. O trajeto de ida
 ## Versão 0.1.4
 
 A trilha do menu começa na tela inicial e continua ao entrar ou voltar do menu. Se o navegador aguardar uma interação, o botão Ativar som libera o áudio sem avançar. A configuração de volume da música é preservada.
+
+## Versão 0.1.5
+
+A vida de monstros comuns e elites aumenta 15% sobre o cálculo anterior, com arredondamento para pontos inteiros. O Guardião mantém 2.150 PV. O Arco do Bosque causa 13 de dano base a cada 0,80 s e o Cajado de Estrelas causa 14 a cada 0,96 s. Alcance, velocidade dos projéteis e bônus das relíquias permanecem iguais.
