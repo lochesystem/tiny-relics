@@ -41,8 +41,7 @@ main {
 #board canvas,
 #cover,
 #ui,
-#hud,
-#embers {
+#hud {
   position: absolute;
   inset: 0;
   width: 100% !important;
@@ -60,42 +59,47 @@ img {
   pointer-events: none;
 }
 #cover {
-  background: #200e32 center/cover;
+  background: linear-gradient(#170a23, #270c42 48%, #1a072c 88%, #170628);
   pointer-events: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
 }
-#embers {
-  background: radial-gradient(
-    ellipse 17% 10% at 50% 70%,
-    #ffa74152,
-    transparent
-  );
-  animation: fire 1.2s ease infinite alternate;
+#cover[hidden] {
+  display: none;
 }
-#embers i {
+.art {
   position: absolute;
-  bottom: 29%;
-  width: 0.6cqw;
-  height: 0.8cqw;
-  background: #ffce79;
-  animation: float 2s linear infinite;
-  box-shadow: 0 0 6px #ff6940;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100cqw, min(56.28cqh, 124cqw));
+  aspect-ratio: 941/1672;
+  flex: none;
+  mask-image: linear-gradient(transparent, #000 6%, #000 92%, transparent);
 }
-@keyframes fire {
-  to {
-    filter: brightness(1.35);
-  }
+#camp {
+  width: 100%;
+  height: auto;
+  display: block;
+  image-rendering: auto;
 }
-@keyframes float {
-  0% {
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(3cqw, -24cqw);
-    opacity: 0;
-  }
+#living {
+  position: absolute;
+  width: 99.894%;
+  height: 32.057%;
+  top: 50.239%;
+  left: 0;
+}
+#arrival {
+  position: absolute;
+  bottom: 3cqh;
+  font-size: 0.83em;
+  color: #ffe8b0;
+  text-shadow: 0 2px 2px #211027;
+}
+#arrival:empty {
+  display: none;
 }
 #ui,
 #hud {
@@ -465,9 +469,6 @@ small,
   width: 90%;
 }
 @media (max-aspect-ratio: 1/2) {
-  #cover {
-    background-size: 100% 100%;
-  }
   .logo {
     top: 7%;
   }
@@ -475,9 +476,6 @@ small,
 @media (orientation: landscape) {
   main {
     width: min(100vw, 66dvh);
-  }
-  #cover {
-    background-size: 100% 100%;
   }
 }
 .dormant img {
@@ -548,13 +546,6 @@ small,
   to {
     transform: translateY(-1.3cqh);
   }
-}
-#camp {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  image-rendering: auto;
 }
 #studio {
   position: fixed;

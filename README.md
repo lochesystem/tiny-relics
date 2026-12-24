@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**As Ruínas da Brasa • Twin Tails • 0.1.1**
+**As Ruínas da Brasa • Twin Tails • 0.1.2**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -28,3 +28,11 @@ O workflow publica a pasta dist no GitHub Pages a cada push em main. O service w
 Vinheta Twin Tails de cinco segundos do Breakpoint Pool. Use toque no botão Pular, A, Start ou Esc para ir direto à tela inicial. A versão web inclui uma entrada alternativa em [jogar.html](https://lochesystem.github.io/tiny-relics/jogar.html) para sair de caches antigos.
 
 Arte de abertura e áudio produzidos para o projeto com ferramentas de geração da OpenAI. Fontes Pixelify Sans e Silkscreen sob a SIL Open Font License via Fontsource. Phaser sob licença MIT. Veja os textos de licença em public/licenses.
+
+## Versão 0.1.2
+
+A arte inicial preserva sua proporção original. A fogueira, as mechas de cabelo e o slime são redesenhados a 12 quadros por segundo e respeitam a preferência de movimento reduzido do aparelho.
+
+A primeira horda chega aos 30 segundos, o primeiro cavaleiro de elite aos 65 segundos e o Guardião aos 9 minutos. A contagem regressiva aparece no último minuto. O relógio para durante escolhas e pausas.
+
+Para comparar a progressão sem depender da velocidade do navegador, rode `node tests/balance.mjs 42` com uma semente de sua escolha. O simulador usa um jogador automático sem relíquias permanentes e sem obstáculos. Cada linha contém arma, resultado, tempo em segundos, nível final, abates, elites, vida restante, vida do Guardião e níveis a cada minuto.

@@ -51,7 +51,7 @@ export class Run {
   time = 0;
   lv = 1;
   xp = 0;
-  need = 6;
+  need = 12;
   hp = 100;
   max = 100;
   kills = 0;
@@ -82,11 +82,12 @@ export class Run {
     this.spareShots.push(b);
     return false;
   }
+  warned = false;
   bossBuffer = 0;
   spawnIn = 2;
   nextElite = 65;
-  nextChest = 35;
-  nextWave = 45;
+  nextChest = 55;
+  nextWave = 30;
   serial = 0;
   boss?: Enemy;
   target?: Enemy;
@@ -197,7 +198,7 @@ export class Run {
       k,
       hp: max,
       max,
-      v: v * (1 + this.time / 1250),
+      v: v * (1 + 0.06 + this.time / 940),
       power,
       cd: 1 + rand() * 2,
       flash: 0,
@@ -215,9 +216,12 @@ export class Run {
   }
   hurt(power: number) {
     if (this.inv > 0 || this.hp <= 0 || this.mode !== "play") return;
-    const hit = Math.max(1, power - this.stats[6]);
+    const hit = Math.max(
+      Math.ceil(power * 0.4),
+      Math.ceil(power * (1 + Math.min(this.time, 540) / 2100)) - this.stats[6],
+    );
     this.hp = Math.max(0, this.hp - hit);
-    this.inv = 0.76;
+    this.inv = this.boss ? 0.96 : 0.76;
     this.shake = 0.16;
     this.sound("hurt");
     this.effect(this.p, "number", "#ff8581", 0.6, 0, 0, "−" + hit);
@@ -230,7 +234,16 @@ export class Run {
     const raw = this.power * factor * (crit ? 2 : 1);
     let damage =
       e.k === 8
-        ? Math.max(1, Math.round((34 * raw) / (raw + 65)))
+        ? Math.max(
+            1,
+            Math.round(
+              ((this.weapon === 0 || this.weapon === 3 || this.weapon === 4
+                ? 49
+                : 34) *
+                raw) /
+                (raw + 65),
+            ),
+          )
         : Math.round(raw);
     // Limit simultaneous burst damage, especially from multiple spirits.
     if (e.k === 8) {
@@ -346,14 +359,14 @@ export class Run {
       p = this.p;
     if (k === 3) {
       for (const e of this.enemies)
-        if (e.immune <= 0 && dist(e, p) < 17) {
-          this.hit(e, 0.55);
-          e.immune = this.delay * 1.5;
+        if (e.immune <= 0 && dist(e, p) < 22) {
+          this.hit(e, 0.8);
+          e.immune = this.delay * 1.2;
           this.effect(p, "ring", this.w.color, 0.25, 18);
         }
       for (const m of this.moons)
         for (const e of this.enemies)
-          if (e.immune <= 0 && dist(e, m) < e.r + 9) {
+          if (e.immune <= 0 && dist(e, m) < e.r + 11) {
             this.hit(e);
             e.immune = this.delay;
           }
@@ -373,7 +386,7 @@ export class Run {
     const a = angle(p, this.target);
     this.cooldown = this.delay;
     if (k === 0 || k === 4) {
-      const arc = k === 4 ? Math.PI : 1.33 + 0.32 * n;
+      const arc = k === 4 ? Math.PI : 1.5 + 0.31 * n;
       this.effect(
         p,
         k === 4 ? "ring" : "slash",
@@ -466,18 +479,19 @@ export class Run {
   waves(dt: number) {
     this.spawnIn -= dt;
     if (this.spawnIn <= 0) {
-      this.spawnIn =
-        Math.max(0.21, 1.3 - this.time * 0.002) * (this.boss ? 3 : 1);
-      if (this.enemies.length < 220)
+      this.spawnIn = this.boss
+        ? 1.65
+        : 1 / (1.08 + this.time / 220 + (this.time > 420 ? 0.65 : 0));
+      if (this.enemies.length < 175)
         this.spawn(
           Math.floor(rand() * Math.min(8, 3 + Math.floor(this.time / 34))),
         );
     }
     if (this.time >= this.nextWave && !this.boss) {
-      this.nextWave += 45;
+      this.nextWave += 40;
       this.say("Uma horda se aproxima!");
-      for (let i = 0; i < 9 + this.time / 30; i++)
-        this.spawn(i % 2, false, 196);
+      for (let i = 0; i < 10 + this.time / 26; i++)
+        this.spawn(i % 5 === 4 && this.time >= 90 ? 2 : i % 2, false, 196);
     }
     if (this.time >= this.nextElite && !this.boss) {
       this.nextElite += 95;
@@ -485,16 +499,20 @@ export class Run {
       this.say("Cavaleiro de elite!");
     }
     if (this.time >= this.nextChest && !this.boss) {
-      this.nextChest += 90;
+      this.nextChest += 125;
       let box = { ...this.p };
       move(box, rand() * tau, 75);
       this.solid(box);
       this.chests.push(box);
       this.say("Um baú apareceu!");
     }
+    if (this.time >= 525 && !this.warned) {
+      this.warned = true;
+      this.say("Guardião em 15 segundos!");
+    }
     if (this.time >= 540 && !this.boss) {
       this.boss = this.spawn(8, false, 123);
-      this.boss.hp = this.boss.max = 2500;
+      this.boss.hp = this.boss.max = 2150;
       this.boss.cd = 0.45;
       this.effect(this.boss, "ring", "#ff965a", 1, 65);
       this.effect(this.boss, "burst", "#ffdb7a", 1, 55);
@@ -694,12 +712,12 @@ export class Run {
     if (i >= 0) {
       this.chests.splice(i, 1);
       this.coins += 20;
-      this.hp = Math.min(this.max, this.hp + 25);
+      this.hp = Math.min(this.max, this.hp + 15);
       this.offer(true);
     } else if (this.xp >= this.need) {
       this.xp -= this.need;
       this.lv++;
-      this.need = 5 + this.lv * 2;
+      this.need = 7 + this.lv * 5 + Math.floor(this.lv ** 2 / 10);
       this.offer();
     }
   }

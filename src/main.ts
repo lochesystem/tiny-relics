@@ -1,3 +1,4 @@
+import { camp } from "./camp";
 import { studio } from "./studio";
 import { badge } from "./icons";
 import Phaser from "phaser";
@@ -100,18 +101,8 @@ function intro() {
     logo +
       '<button class="start plain" data-a="menu">Toque para começar</button><footer>TWIN TAILS</footer>',
   );
-  $("embers").innerHTML = Array.from(
-    { length: 17 },
-    (_, i) =>
-      '<i style="left:' +
-      (44 + Math.random() * 12) +
-      "%;animation-delay:-" +
-      i * 0.27 +
-      "s;animation-duration:" +
-      (1 + Math.random() * 2) +
-      's"></i>',
-  ).join("");
 }
+const animateCamp = camp($("living") as HTMLCanvasElement);
 function menu() {
   volume(save.music, save.effects);
   paused = false;
@@ -119,7 +110,7 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.1.1") +
+    tag("Twin Tails • 0.1.2") +
       title("Tiny Relics") +
       "<small>As Ruínas da Brasa</small>" +
       btn("Jogar", "arsenal", "gold") +
@@ -339,7 +330,7 @@ function begin() {
   hud.innerHTML =
     "<header>" +
     icon(selected) +
-    '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="boss"></div><div id="toast"></div>';
+    '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="boss"></div><div id="arrival"></div><div id="toast"></div>';
   run.say(
     input.last === "touch"
       ? "Arraste para andar • Ataque automático"
@@ -381,7 +372,7 @@ function choose() {
     tag("Nível " + run.lv + " • " + run.w.name) +
       title(run.mode === "chest" ? "Baú encantado" : "Subiu de nível!") +
       "<small>" +
-      (run.mode === "chest" ? "+20 moedas e até 25 de vida. " : "") +
+      (run.mode === "chest" ? "+20 moedas e até 15 de vida. " : "") +
       "Escolha uma melhoria</small>" +
       run.offers
         .map(({ idx: i, tier, bonus: b }, j) => {
@@ -607,6 +598,14 @@ function updateHud() {
   $("life").style.width = (run.hp / run.max) * 100 + "%";
   $("exp").style.width = Math.min(100, (run.xp / run.need) * 100) + "%";
   $("time").textContent = clock(run.time);
+  $("arrival").textContent = run.boss
+    ? ""
+    : run.time >= 480
+      ? "Guardião em " + clock(Math.ceil(540 - run.time))
+      : run.time < 7
+        ? "Guardião • 09:00"
+        : "";
+
   $("kills").textContent = "⚔ " + run.kills;
   $("toast").textContent = run.toastTime > 0 ? run.toast : "";
   if (run.boss)
@@ -622,6 +621,7 @@ let elapsed = 0,
   uiTick = 0;
 function tick(g: CanvasRenderingContext2D, dt: number) {
   elapsed += dt;
+  if (!cover.hidden && state !== "studio") animateCamp(elapsed);
   input.poll(performance.now());
   if (state === "pad") {
     const p = input.pad;

@@ -4,8 +4,8 @@ export const weapons = [
     desc: "Corta em arco e empurra grupos próximos.",
     unlock: "Disponível desde o início",
     power: 19,
-    delay: 0.62,
-    range: 58,
+    delay: 0.58,
+    range: 63,
     color: "#ffda89",
     special: "Arco maior",
   },
@@ -33,9 +33,9 @@ export const weapons = [
     name: "Grimório Lunar",
     desc: "Luas giram ao redor de você e atingem em contato.",
     unlock: "Alcance o nível 10",
-    power: 17,
-    delay: 0.36,
-    range: 44,
+    power: 21,
+    delay: 0.32,
+    range: 38,
     color: "#c79bff",
     special: "Lua extra",
   },
@@ -54,7 +54,7 @@ export const weapons = [
     desc: "Fantasminhas perseguem, atacam e voltam.",
     unlock: "Vença o Guardião da Brasa",
     power: 25,
-    delay: 0.95,
+    delay: 1.08,
     range: 167,
     color: "#78ffcf",
     special: "Alma extra",
@@ -105,7 +105,7 @@ export const labels = [
   "de repulsão",
   "",
 ];
-export const units = [22, 15, 20, 20, 8, 7, 2, 2, 12, 12, 15, 18, 25, 1];
+export const units = [22, 15, 18, 20, 8, 7, 2, 1, 12, 12, 15, 18, 25, 1];
 export function fresh() {
   return {
     v: 1,
