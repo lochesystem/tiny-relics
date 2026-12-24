@@ -1,3 +1,4 @@
+import { badge } from "./icons";
 import Phaser from "phaser";
 import "./style.css";
 import {
@@ -83,6 +84,7 @@ function page(id: string, html: string, idx = 0) {
   cover.hidden =
     (!!run && paused) ||
     ["level", "chest", "win", "loss", "play", "pause"].includes(id);
+  ui.dataset.state = id;
   ui.className = id === "intro" || id === "play" ? "" : "shade";
   ui.innerHTML =
     id === "intro" || id === "play"
@@ -121,12 +123,35 @@ function menu() {
       btn("Jogar", "arsenal", "gold") +
       btn(
         "Arsenal  ·  " + unlocked(save).filter(Boolean).length + "/6",
-        "arsenal",
+        "collection",
       ) +
       btn("Relíquias  ·  " + save.coins + " moedas", "relics") +
       btn("Conquistas", "ach") +
       btn("Configurações", "settings") +
       btn("Tela inicial", "intro"),
+  );
+}
+function collection() {
+  const flags = unlocked(save);
+  page(
+    "collection",
+    tag("Arsenal • " + flags.filter(Boolean).length + "/6") +
+      title("Coleção de armas") +
+      weapons
+        .map((w, i) =>
+          btn(
+            icon(i) +
+              "<span>" +
+              w.name +
+              "<small>" +
+              (flags[i] ? "Disponível • " + w.desc : w.unlock) +
+              "</small></span>",
+            "w" + i,
+            "choice " + (flags[i] ? "" : "dormant"),
+          ),
+        )
+        .join("") +
+      back(),
   );
 }
 function arsenal() {
@@ -360,27 +385,7 @@ function choose() {
         .map(({ idx: i, tier, bonus: b }, j) => {
           const unit = [0, 1, 4, 5, 8, 9, 10, 11, 12].includes(i) ? "%" : "";
           return btn(
-            (i === 13
-              ? icon(selected)
-              : '<span class="medal" style="color:' +
-                colors[tier] +
-                '">' +
-                [
-                  "⚔",
-                  "»",
-                  "♥",
-                  "✦",
-                  "➜",
-                  "★",
-                  "⬟",
-                  "+",
-                  "◎",
-                  "❄",
-                  "ϟ",
-                  "♨",
-                  "»",
-                ][i] +
-                "</span>") +
+            (i === 13 ? icon(selected) : badge(i)) +
               '<span><small style="color:' +
               colors[tier] +
               '">' +
@@ -419,6 +424,7 @@ function finish() {
     win ? "win" : "loss",
     tag("As Ruínas da Brasa") +
       title(win ? "Vitória!" : "Fim da aventura") +
+      '<div class="endingHero"></div>' +
       "<h3>" +
       run.w.name +
       '</h3><div class="list small">' +
@@ -462,7 +468,11 @@ function action(a: string, dir = 1) {
     song("");
     intro();
   }
-  if (a === "arsenal") arsenal();
+  if (a === "collection") collection();
+  if (a === "arsenal") {
+    if (!unlocked(save)[selected]) selected = 0;
+    arsenal();
+  }
   if (/^w\d$/.test(a)) {
     selected = n;
     arsenal();
@@ -508,7 +518,7 @@ function action(a: string, dir = 1) {
     padPage();
   }
   if (a === "full") void fullscreen();
-  if (a === "begin") begin();
+  if (a === "begin" && unlocked(save)[selected]) begin();
   if (a === "resume") resume();
   if (a === "pause" && state === "play") pause();
   if (a === "quit")
@@ -538,6 +548,7 @@ async function fullscreen() {
   }
 }
 function navigate(a: string) {
+  if (state === "ending") return;
   if (a === "bound") {
     store();
     padPage(focus);
@@ -629,6 +640,42 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
     c.fillRect(-9, -2, 18, 4);
     player(c, elapsed, selected);
     c.restore();
+    c.save();
+    const u = (elapsed % 1.65) / 1.65;
+    c.fillStyle = weapons[selected].color;
+    if (selected === 3) {
+      for (let j = 0; j < 3; j++)
+        c.fillRect(
+          Math.round(19 + Math.cos(u * 6.283 + 2.094 * j) * 17),
+          Math.round(22 + Math.sin(u * 6.283 + 2.094 * j) * 8),
+          3,
+          3,
+        );
+    } else if (u < 0.6) {
+      c.globalAlpha = 1 - u / 0.6;
+      if (selected === 4 || selected === 0) {
+        c.strokeStyle = weapons[selected].color;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(
+          21,
+          26,
+          12 + u * 11,
+          selected === 4 ? 0 : -1.4,
+          selected === 4 ? Math.PI * 2 : 1.4,
+        );
+        c.stroke();
+      } else
+        for (let j = 0; j < (selected === 5 ? 2 : 1); j++)
+          c.fillRect(
+            Math.round(29 + u * 16),
+            Math.round(24 - u * 25 + j * 6),
+            selected === 2 ? 6 : 3,
+            selected === 2 ? 1 : 3,
+          );
+    }
+
+    c.restore();
   }
   if (state === "play") {
     acc += dt;
@@ -644,13 +691,38 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       uiTick = 0.08;
     }
     if (run.mode === "level" || run.mode === "chest") choose();
-    if (run.mode === "win" || run.mode === "loss") finish();
+    if (run.mode === "win" || run.mode === "loss") {
+      state = "ending";
+      hud.style.visibility = "hidden";
+      input.release();
+      const end = run.mode === "win" ? run.boss! : run.p;
+      run.effect(
+        end,
+        "burst",
+        run.mode === "win" ? "#ffd077" : "#ff8581",
+        0.85,
+        62,
+      );
+      run.effect(
+        end,
+        "ring",
+        run.mode === "win" ? "#ffe792" : "#ff8581",
+        0.85,
+        54,
+      );
+      window.setTimeout(finish, 900);
+    }
+  }
+  if (state === "ending") {
+    run.fx = run.fx.filter((f) => (f.age += dt) < f.ttl);
+    run.shake -= dt;
   }
   if (cover.hidden && run)
     view.draw(g, run, g.canvas.width, g.canvas.height, dt);
 }
 async function init() {
   await Promise.all([hero.decode(), mobs.decode()]);
+  app.style.setProperty("--hero", 'url("' + hero.src + '")');
   view = new View();
   let game: Phaser.Game;
   game = new Phaser.Game({

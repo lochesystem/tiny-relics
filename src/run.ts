@@ -74,6 +74,15 @@ export class Run {
   cooldown = 0;
   inv = 0;
   shake = 0;
+  private readonly spareEffects: Effect[] = [];
+  private readonly spareShots: Shot[] = [];
+  private recycle(b: Shot) {
+    b.home = undefined;
+    b.hits.clear();
+    this.spareShots.push(b);
+    return false;
+  }
+  bossBuffer = 0;
   spawnIn = 2;
   nextElite = 65;
   nextChest = 35;
@@ -142,7 +151,20 @@ export class Run {
     a = 0,
     label = "",
   ) {
-    if (this.fx.length < 200)
+    if (this.fx.length >= 200) return;
+    const f = this.spareEffects.pop();
+    if (f) {
+      f.x = p.x;
+      f.y = p.y;
+      f.kind = kind;
+      f.color = color;
+      f.age = 0;
+      f.ttl = ttl;
+      f.r = r;
+      f.a = a;
+      f.label = label;
+      this.fx.push(f);
+    } else
       this.fx.push({ x: p.x, y: p.y, kind, color, age: 0, ttl, r, a, label });
   }
   solid(p: Body) {
@@ -206,10 +228,16 @@ export class Run {
     const s = this.stats,
       crit = proc && rand() < (s[5] + (this.weapon === 2 ? 20 : 6)) / 100;
     const raw = this.power * factor * (crit ? 2 : 1);
-    const damage =
+    let damage =
       e.k === 8
         ? Math.max(1, Math.round((34 * raw) / (raw + 65)))
         : Math.round(raw);
+    // Limit simultaneous burst damage, especially from multiple spirits.
+    if (e.k === 8) {
+      damage = Math.min(damage, Math.floor(145 - this.bossBuffer));
+      if (damage <= 0) return;
+      this.bossBuffer += damage;
+    }
     this.damage += Math.min(e.hp, damage);
     e.hp -= damage;
     e.flash = 0.1;
@@ -287,6 +315,19 @@ export class Run {
     }
   }
   shoot(p: Point, k: number, a: number, v: number, life: number, home?: Enemy) {
+    const b = this.spareShots.pop();
+    if (b) {
+      b.x = p.x;
+      b.y = p.y;
+      b.a = a;
+      b.k = k;
+      b.v = v;
+      b.life = life;
+      b.back = false;
+      b.home = home;
+      this.shots.push(b);
+      return;
+    }
     this.shots.push({
       x: p.x,
       y: p.y,
@@ -455,6 +496,8 @@ export class Run {
       this.boss = this.spawn(8, false, 123);
       this.boss.hp = this.boss.max = 2500;
       this.boss.cd = 0.45;
+      this.effect(this.boss, "ring", "#ff965a", 1, 65);
+      this.effect(this.boss, "burst", "#ffdb7a", 1, 55);
       this.phase = 1;
       this.shake = 0.3;
       this.say("O Guardião despertou!");
@@ -465,6 +508,7 @@ export class Run {
       this.boss.hp <= this.boss.max / 2 &&
       this.phase === 1
     ) {
+      this.effect(this.boss, "ring", "#ff796a", 0.65, 88);
       this.phase = 2;
       this.boss.v *= 1.5;
       this.say("Fase II • Fúria da Brasa");
@@ -567,6 +611,7 @@ export class Run {
       return;
     }
     this.time += dt;
+    this.bossBuffer = Math.max(0, this.bossBuffer - 135 * dt);
     this.inv -= dt;
     this.shake -= dt;
     this.cooldown -= dt;
@@ -588,7 +633,12 @@ export class Run {
       this.solid(p);
     }
     this.hp = Math.min(this.max, this.hp + (dt * s[7]) / 5);
-    this.fx = this.fx.filter((f) => (f.age += dt) < f.ttl);
+    this.fx = this.fx.filter((f) => {
+      f.age += dt;
+      if (f.age < f.ttl) return true;
+      this.spareEffects.push(f);
+      return false;
+    });
     this.waves(dt);
     this.enemiesStep(dt);
     if (this.hp <= 0 || this.mode !== "play") return;
@@ -599,15 +649,15 @@ export class Run {
         b.back = true;
       if (b.back) {
         b.a = angle(b, p);
-        if (dist(p, b) < 6 || b.life < -2) return false;
-      } else if (b.life < 0) return false;
+        if (dist(p, b) < 6 || b.life < -2) return this.recycle(b);
+      } else if (b.life < 0) return this.recycle(b);
       else if ((b.k === 1 || b.k === 5) && b.home && b.home.hp > 0)
         b.a = angle(b, b.home);
       move(b, b.a, b.v * dt);
       if (b.k < 0) {
         if (dist(p, b) < 9) {
           this.hurt(11);
-          return false;
+          return this.recycle(b);
         }
       } else if (!b.back)
         for (const e of this.enemies)
@@ -618,7 +668,7 @@ export class Run {
               b.back = true;
               break;
             }
-            if (b.k !== 2 || b.hits.size >= 3 + s[13]) return false;
+            if (b.k !== 2 || b.hits.size >= 3 + s[13]) return this.recycle(b);
           }
       return true;
     });

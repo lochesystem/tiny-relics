@@ -60,7 +60,7 @@ img {
   pointer-events: none;
 }
 #cover {
-  background: #200e32 var(--camp) center/cover;
+  background: #200e32 center/cover;
   pointer-events: none;
 }
 #embers {
@@ -478,5 +478,74 @@ small,
   }
   #cover {
     background-size: 100% 100%;
+  }
+}
+.dormant img {
+  filter: grayscale(0.8) brightness(0.7);
+}
+[data-state="collection"] .choice {
+  font-size: 0.86em;
+  min-height: 8.8cqh;
+  padding-block: 1cqh;
+}
+[data-state="collection"] .panel {
+  gap: 1.2cqh;
+}
+[data-state="win"] h2,
+[data-state="chest"] h2 {
+  animation: prize 1.6s infinite alternate;
+}
+@keyframes prize {
+  to {
+    text-shadow:
+      0 3px #7d3546,
+      0 0 15px #ffab50;
+  }
+}
+[data-state="level"] .choice,
+[data-state="chest"] .choice {
+  animation: reveal 0.25s ease-out backwards;
+}
+.choice:nth-of-type(2) {
+  animation-delay: 80ms !important;
+}
+.choice:nth-of-type(3) {
+  animation-delay: 160ms !important;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+.endingHero {
+  background: var(--hero) 0 100% /800% 400%;
+  height: 10cqh;
+  aspect-ratio: 3/4;
+  align-self: center;
+  image-rendering: pixelated;
+  animation: breathe 1.6s steps(8) infinite;
+}
+[data-state="win"] .endingHero {
+  animation:
+    breathe 1.6s steps(8) infinite,
+    hop 0.65s ease-in-out infinite alternate;
+}
+[data-state="loss"] .endingHero {
+  filter: grayscale(0.7);
+  transform: rotate(-12deg);
+}
+[data-state="loss"] .scroll,
+[data-state="win"] .scroll {
+  max-height: 10cqh;
+}
+@keyframes breathe {
+  to {
+    background-position: 114.2857% 100%;
+  }
+}
+@keyframes hop {
+  to {
+    transform: translateY(-1.3cqh);
   }
 }
