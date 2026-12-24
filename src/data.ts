@@ -14,18 +14,18 @@ export const weapons = [
     desc: "Estrelas teleguiadas perseguem seus alvos.",
     unlock: "Derrote 100 inimigos no total",
     power: 16,
-    delay: 0.48,
-    range: 178,
+    delay: 0.6,
+    range: 100,
     color: "#79ceff",
     special: "Estrela extra",
   },
   {
     name: "Arco do Bosque",
-    desc: "Flechas rápidas atravessam a horda.",
+    desc: "Flechas perfurantes atravessam a horda.",
     unlock: "Sobreviva por 3 minutos",
     power: 15,
-    delay: 0.39,
-    range: 228,
+    delay: 0.48,
+    range: 112,
     color: "#b5ed91",
     special: "Perfuração",
   },
@@ -54,8 +54,8 @@ export const weapons = [
     desc: "Fantasminhas perseguem, atacam e voltam.",
     unlock: "Vença o Guardião da Brasa",
     power: 25,
-    delay: 1.08,
-    range: 167,
+    delay: 1.3,
+    range: 94,
     color: "#78ffcf",
     special: "Alma extra",
   },
@@ -145,3 +145,17 @@ export const clock = (t: number) =>
   Math.floor(t % 60)
     .toString()
     .padStart(2, "0");
+
+// Compare against the previous time-scaled health at the instant of spawning.
+export function monsterHealth(
+  hp: number,
+  time: number,
+  level: number,
+  elite: boolean,
+) {
+  const previous = Math.ceil(hp * (1 + time / 220) * (elite ? 6 : 1));
+  return (
+    2 * previous +
+    Math.round((previous * Math.min(20, Math.max(0, level - 1))) / 20)
+  );
+}

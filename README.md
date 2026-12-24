@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**As Ruínas da Brasa • Twin Tails • 0.1.2**
+**As Ruínas da Brasa • Twin Tails • 0.1.3**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -36,3 +36,15 @@ A arte inicial preserva sua proporção original. A fogueira, as mechas de cabel
 A primeira horda chega aos 30 segundos, o primeiro cavaleiro de elite aos 65 segundos e o Guardião aos 9 minutos. A contagem regressiva aparece no último minuto. O relógio para durante escolhas e pausas.
 
 Para comparar a progressão sem depender da velocidade do navegador, rode `node tests/balance.mjs 42` com uma semente de sua escolha. O simulador usa um jogador automático sem relíquias permanentes e sem obstáculos. Cada linha contém arma, resultado, tempo em segundos, nível final, abates, elites, vida restante, vida do Guardião e níveis a cada minuto.
+
+## Versão 0.1.3
+
+Monstros comuns e elites mantêm o aumento de vida pelo tempo decorrido. Sobre a vida da versão 0.1.2, aplica-se um multiplicador que começa em 2× e ganha 0,05 por nível do aventureiro até 3× no nível 21. O cálculo ocorre uma vez por criatura quando ela aparece. O Guardião continua com 2.150 PV.
+
+| Arma | Alcance base | Intervalo entre ataques | Velocidade do projétil |
+|---|---:|---:|---:|
+| Cajado de Estrelas | 100 px | 0,60 s | 146 px/s |
+| Arco do Bosque | 112 px | 0,48 s | 190 px/s |
+| Lanterna das Almas | 94 px | 1,30 s | 140 px/s |
+
+Os disparos respeitam a câmera mesmo com melhorias de alcance. O trajeto de ida é limitado pelo alcance da arma. As almas podem ultrapassar esse limite na volta, sem causar dano.

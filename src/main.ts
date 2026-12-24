@@ -110,7 +110,7 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.1.2") +
+    tag("Twin Tails • 0.1.3") +
       title("Tiny Relics") +
       "<small>As Ruínas da Brasa</small>" +
       btn("Jogar", "arsenal", "gold") +
@@ -686,6 +686,12 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
   if (state === "play") {
     acc += dt;
     const [x, y] = input.vector();
+    if (
+      !run.camera ||
+      run.camera.width !== g.canvas.width ||
+      run.camera.height !== g.canvas.height
+    )
+      view.draw(g, run, g.canvas.width, g.canvas.height, 0);
     while (acc >= 1 / 60) {
       run.stepGame(1 / 60, x, y);
       acc -= 1 / 60;

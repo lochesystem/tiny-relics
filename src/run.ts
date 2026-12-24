@@ -1,4 +1,4 @@
-import { weapons, monsters, units, type Save } from "./data.ts";
+import { monsterHealth, weapons, monsters, units, type Save } from "./data.ts";
 export type Point = { x: number; y: number };
 export type Body = Point & { r: number };
 export type Enemy = Body & {
@@ -119,6 +119,24 @@ export class Run {
   get w() {
     return weapons[this.weapon];
   }
+  camera?: { left: number; top: number; width: number; height: number };
+  get ranged() {
+    return this.weapon === 1 || this.weapon === 2 || this.weapon === 5;
+  }
+  visible(e: Enemy) {
+    const c = this.camera;
+    if (!c) return true;
+    const margin = e.r + 8;
+    return (
+      e.x >= c.left + margin &&
+      e.x <= c.left + c.width - margin &&
+      e.y >= c.top + Math.min(65, c.height * 0.1) + 2 * e.r + 10 &&
+      e.y <= c.top + c.height - 12
+    );
+  }
+  canAim(e: Enemy) {
+    return e.hp > 0 && dist(e, this.p) <= this.range && this.visible(e);
+  }
   get range() {
     return this.w.range * (1 + this.stats[8] / 100);
   }
@@ -188,9 +206,7 @@ export class Run {
       this.solid(p);
       if (dist(this.p, p) > d * 0.82) break;
     }
-    const max = boss
-      ? hp
-      : Math.ceil(hp * (1 + this.time / 220) * (elite ? 6 : 1));
+    const max = boss ? hp : monsterHealth(hp, this.time, this.lv, elite);
     const e: Enemy = {
       ...p,
       id: ++this.serial,
@@ -286,7 +302,12 @@ export class Run {
         for (let j = 0; j < 3; j++) {
           const next = this.enemies.find(
             (o) =>
-              o !== e && o !== at && o.hp > 0 && !o.flash && dist(o, at) < 96,
+              o !== e &&
+              o !== at &&
+              this.visible(o) &&
+              o.hp > 0 &&
+              !o.flash &&
+              dist(o, at) < 96,
           );
           if (!next) break;
           this.effect(
@@ -376,6 +397,7 @@ export class Run {
     let d = this.range + 6;
     this.target = undefined;
     for (const e of this.enemies) {
+      if (this.ranged && !this.canAim(e)) continue;
       const l = dist(e, p) - e.r;
       if (e.hp > 0 && l < d) {
         d = l;
@@ -406,19 +428,19 @@ export class Run {
     } else {
       this.sound(k === 2 ? "shot" : "magic");
       const count = k === 2 ? 1 : k === 5 ? 2 + n : 1 + n;
+      const speed = k === 2 ? 190 : k === 1 ? 146 : 140;
+      const others =
+        count > 1
+          ? this.enemies.filter((e) => e !== this.target && this.canAim(e))
+          : [];
       for (let i = 0; i < count; i++) {
-        let target =
-          i === 0
-            ? this.target
-            : this.enemies.filter((e) => e.hp > 0 && dist(p, e) < this.range)[
-                i
-              ] || this.target;
+        const target = (i === 0 ? this.target : others[i - 1]) || this.target;
         this.shoot(
           p,
           k,
           angle(p, target) + 0.11 * (i - (count - 1) / 2),
-          k === 2 ? 245 : 181,
-          this.range / 155 + 0.3,
+          speed,
+          this.range / speed,
           target,
         );
       }
@@ -663,7 +685,7 @@ export class Run {
     this.attack();
     this.shots = this.shots.filter((b) => {
       b.life -= dt;
-      if (b.k === 5 && (b.life < 0.1 || (b.home && b.home.hp <= 0)))
+      if (b.k === 5 && (b.life < 0 || (b.home && b.home.hp <= 0)))
         b.back = true;
       if (b.back) {
         b.a = angle(b, p);
@@ -679,7 +701,12 @@ export class Run {
         }
       } else if (!b.back)
         for (const e of this.enemies)
-          if (e.hp > 0 && !b.hits.has(e.id) && dist(e, b) < e.r + 4) {
+          if (
+            e.hp > 0 &&
+            this.visible(e) &&
+            !b.hits.has(e.id) &&
+            dist(e, b) < e.r + 4
+          ) {
             this.hit(e);
             b.hits.add(e.id);
             if (b.k === 5) {

@@ -100,3 +100,73 @@ test("XP e dano mínimo com armadura", () => {
   r.hurt(10);
   assert.equal(hp - r.hp, 4);
 });
+
+test("HP escala no nascimento e não cura os inimigos ao subir de nível", () => {
+  const r = make();
+  const first = r.spawn(0);
+  assert.equal(first.hp, 22);
+  first.hp = 4;
+  r.lv = 11;
+  assert.equal(r.spawn(1).hp, 20);
+  assert.equal(first.hp, 4);
+  assert.equal(first.max, 22);
+  r.time = 220;
+  r.lv = 21;
+  assert.equal(r.spawn(7, true).hp, 46 * 2 * 6 * 3);
+  r.lv = 40;
+  assert.equal(r.spawn(0).hp, 66);
+  r.time = 540;
+  r.waves(0);
+  assert.equal(r.boss.max, 2150);
+});
+for (const [id, range, delay, speed] of [
+  [1, 100, 0.6, 146],
+  [2, 112, 0.48, 190],
+  [5, 94, 1.3, 140],
+]) {
+  test("alcance efetivo e intervalo da arma " + id, () => {
+    const r = make(id);
+    r.enemies = [];
+    const e = r.spawn(0);
+    Object.assign(e, { x: r.p.x + range + 1, y: r.p.y });
+    r.attack();
+    assert.equal(r.shots.length, 0);
+    e.x--;
+    r.attack();
+    assert(r.shots.length > 0);
+    assert(Math.abs(r.cooldown - delay) < 1e-6);
+    assert.equal(r.shots[0].v, speed);
+    assert(Math.abs(r.shots[0].life * speed - range) < 1e-6);
+  });
+  test(
+    "a arma " +
+      id +
+      " respeita a câmera com melhorias, inclusive nos tiros adicionais",
+    () => {
+      const r = make(id);
+      r.stats[8] = 80;
+      r.stats[13] = 3;
+      r.camera = { left: 405, top: 0, width: 270, height: 480 };
+      r.enemies = [];
+      const outside = r.spawn(0);
+      Object.assign(outside, { x: r.p.x + 140, y: r.p.y });
+      r.attack();
+      assert.equal(r.shots.length, 0);
+      const inside = r.spawn(0);
+      Object.assign(inside, { x: r.p.x, y: r.p.y + 150 });
+      r.attack();
+      assert.equal(r.target, inside);
+      assert(r.shots.every((s) => s.home === inside));
+    },
+  );
+}
+test("flechas perfurantes não causam dano fora da tela", () => {
+  const r = make(2);
+  r.enemies = [];
+  r.camera = { left: 405, top: 0, width: 270, height: 480 };
+  const e = r.spawn(0);
+  Object.assign(e, { x: 682, y: 240, v: 0 });
+  r.shoot({ x: 677, y: 240 }, 2, 0, 190, 1);
+  r.stepGame(1 / 60);
+  assert.equal(e.hp, e.max);
+});

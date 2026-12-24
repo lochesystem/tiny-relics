@@ -79,6 +79,7 @@ export class View {
       top = Math.round(
         Math.max(0, Math.min(1440 - h, this.cy - h / 2 + jitter())),
       );
+    r.camera = { left: l, top, width: w, height: h };
     g.save();
     g.imageSmoothingEnabled = false;
     g.translate(-l, -top);
