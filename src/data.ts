@@ -114,6 +114,7 @@ export function fresh() {
     lv: 1,
     elites: 0,
     wins: 0,
+    forestWins: 0,
     runs: 0,
     coins: 0,
     perks: [0, 0, 0],
@@ -159,3 +160,19 @@ export function monsterHealth(
     Math.round((previous * Math.min(20, Math.max(0, level - 1))) / 20);
   return Math.round(scaled * 1.15);
 }
+
+export const realms = [
+  { name: "Ruínas da Brasa", boss: "Guardião da Brasa", hp: 2150 },
+  { name: "Floresta da Lua", boss: "Cervo do Eclipse", hp: 2450 },
+];
+export const forestMobs = [
+  [10, 21, 7, 7], // Broto saltador
+  [7, 34, 6, 6], // Mariposa
+  [17, 27, 9, 7], // Raposa de espinhos
+  [14, 21, 9, 7], // Coruja
+  [14, 25, 9, 7], // Fogo-fátuo
+  [20, 18, 11, 8], // Flor venenosa
+  [26, 16, 12, 8], // Ent
+  [42, 20, 15, 9], // Javali
+  [2450, 23, 20, 17],
+];

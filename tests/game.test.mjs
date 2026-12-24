@@ -190,3 +190,69 @@ for (const [id, damage, delay] of [
     assert.equal(volleys, Math.ceil(10 / delay));
   });
 }
+for (const forest of [false, true])
+  test(
+    "vitória, prorrogação e toque fatal • " + (forest ? "floresta" : "ruínas"),
+    () => {
+      const save = fresh();
+      const r = new Run(0, save, [], undefined, forest);
+      r.time = 540;
+      r.waves(0);
+      assert.equal(r.boss.hp, forest ? 2450 : 2150);
+      r.boss.hp = 1;
+      r.hit(r.boss);
+      assert.equal(r.mode, "win");
+      const coins = r.coins;
+      r.continueRun();
+      r.waves(0);
+      assert.equal(r.boss, undefined);
+      assert.equal(r.coins, coins);
+      r.time = 885;
+      r.waves(0);
+      assert(r.lastWarning);
+      r.time = 899.98;
+      r.hitStop = 0;
+      r.inv = 999;
+      r.stats[4] = 200;
+      r.stats[6] = 9999;
+      r.hp = r.max = 99999;
+      r.stepGame(1 / 60);
+      assert(!r.reaper);
+      r.stepGame(1 / 60);
+      assert(r.reaper);
+      for (let i = 0; i < 120 && r.mode === "play"; i++)
+        r.stepGame(1 / 60, 1, -1);
+      assert(r.reaped);
+      assert.equal(r.hp, 0);
+      assert.equal(r.mode, "loss");
+      assert.equal(save.wins, 1);
+      assert.equal(save.forestWins, +forest);
+    },
+  );
+test("o Ceifador chega mesmo com chefe vivo", () => {
+  const r = make();
+  r.time = 540;
+  r.waves(0);
+  assert(r.boss);
+  r.time = 900;
+  r.stepGame(1 / 60);
+  assert(r.reaper);
+  assert(!r.boss);
+  assert(!r.cleared);
+  assert.equal(r.save.wins, 0);
+});
+test("Cervo na segunda fase sinaliza raízes cruzadas e invoca mariposas", () => {
+  const r = new Run(0, fresh(), [], undefined, true);
+  r.time = 540;
+  r.waves(0);
+  Object.assign(r.boss, { x: r.p.x + 70, y: r.p.y, hp: 900, cd: 0 });
+  r.waves(0);
+  r.enemies = [r.boss];
+  r.enemiesStep(1 / 60);
+  assert.equal(r.zones.length, 17);
+  assert(r.zones.every((z) => z.duration >= z.ttl));
+  r.boss.cd = 0;
+  r.enemiesStep(1 / 60);
+  assert.equal(r.shots.filter((s) => s.k === -2).length, 7);
+  assert.equal(r.enemies.filter((e) => e.k === 1).length, 3);
+});

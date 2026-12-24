@@ -1,3 +1,5 @@
+import { forest } from "./forest";
+import { creatures } from "./creatures";
 import { Run, type Enemy, angle, dist } from "./run.ts";
 import { icons } from "./icons";
 import { dungeon } from "./dungeon";
@@ -61,7 +63,29 @@ export function player(
   g.restore();
 }
 export class View {
-  map = dungeon();
+  ruins = dungeon();
+  woods?: ReturnType<typeof forest>;
+  map: ReturnType<typeof dungeon> = this.ruins;
+  sprites = creatures();
+  terrain(wood: boolean) {
+    return wood ? (this.woods ??= forest()) : this.ruins;
+  }
+  preview(wood: boolean) {
+    const el = document.createElement("canvas");
+    el.width = 250;
+    el.height = 65;
+    const c = el.getContext("2d")!;
+    const map = this.terrain(wood),
+      x = 415,
+      y = wood ? 110 : 26;
+    c.translate(-x, -y);
+    c.drawImage(map.floor, 0, 0);
+    for (const b of map.obstacles)
+      if (b.x >= x - 35 && b.x < x + 285 && b.y >= y && b.y < y + 124)
+        map.drawFront(c, b.x, b.y);
+    map.draw(c, x, y, 250, 65, 0);
+    return el;
+  }
   cx = 540;
   cy = 240;
   draw(g: CanvasRenderingContext2D, r: Run, w: number, h: number, dt: number) {
@@ -106,10 +130,10 @@ export class View {
       g.stroke();
     }
     for (const z of r.zones) {
-      g.fillStyle = "#ff62634a";
+      g.fillStyle = r.forest ? "#fd69ac55" : "#ff62634a";
       ring(z.x, z.y, z.r, "#ff997c");
       g.fill();
-      ring(z.x, z.y, z.r * (1 - z.ttl / 1.1), "#ffe092", 2);
+      ring(z.x, z.y, z.r * (1 - z.ttl / z.duration), "#ffe092", 2);
     }
     for (const b of r.chests) {
       const { x, y } = b;
@@ -132,14 +156,18 @@ export class View {
       box(x - 1, y - 1, 2, 2, "#f7ffff");
     }
     const chars: (Enemy | null | { x: number; y: number })[] = [
-      ...r.enemies.filter(visible),
+      ...r.enemies.filter((e) => e.hp > 0 && visible(e)),
       ...this.map.obstacles.filter(visible),
     ];
     chars.push(null);
     chars.sort((a, b) => (a || p).y - (b || p).y);
     for (const e of chars) {
       if (e && !("k" in e)) {
+        g.save();
+        if (r.forest && Math.abs(p.x - e.x) < 32 && p.y < e.y && p.y > e.y - 70)
+          g.globalAlpha = 0.4;
         this.map.drawFront(g, e.x, e.y);
+        g.restore();
         continue;
       }
       const x = Math.round((e || p).x),
@@ -180,7 +208,7 @@ export class View {
         g.scale(e.face, 1);
         const drawMob = () =>
           g.drawImage(
-            mobs,
+            r.forest ? this.sprites : mobs,
             32 * (Math.floor(t * 7 + e.id) % 4),
             e.k * 32,
             32,
@@ -203,6 +231,31 @@ export class View {
       g.restore();
     }
     this.map.draw(g, l, top, w, h, t);
+    if (r.reaper) {
+      const x = Math.round(r.reaper.x),
+        y = Math.round(r.reaper.y);
+      box(l, top, w, h, "#29042555");
+      light(g, x, y - 24, 52, "#f62862");
+      g.save();
+      g.translate(x, y);
+      g.scale(x > p.x ? -2 : 2, 2);
+      g.drawImage(
+        this.sprites,
+        32 * (Math.floor(t * 9) % 4),
+        9 * 32,
+        32,
+        32,
+        -16,
+        -30,
+        32,
+        32,
+      );
+      g.restore();
+      if (r.reaped) {
+        ring(p.x, p.y - 9, 20, "#ffcede", 4, -2, 0.6);
+        light(g, p.x, p.y - 10, 44, "#ff3867");
+      }
+    }
     if (k === 3)
       for (const m of r.moons) {
         const x = m.x,
@@ -212,7 +265,7 @@ export class View {
       }
     for (const b of r.shots) {
       if (!visible(b)) continue;
-      const c = b.k < 0 ? "#ff6446" : col;
+      const c = b.k === -2 ? "#ff7aca" : b.k < 0 ? "#ff6446" : col;
       g.save();
       g.translate(Math.round(b.x), Math.round(b.y) - 7);
       light(g, 0, 0, 15, c);

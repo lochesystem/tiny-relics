@@ -1,4 +1,12 @@
-import { monsterHealth, weapons, monsters, units, type Save } from "./data.ts";
+import {
+  realms,
+  forestMobs,
+  monsterHealth,
+  weapons,
+  monsters,
+  units,
+  type Save,
+} from "./data.ts";
 export type Point = { x: number; y: number };
 export type Body = Point & { r: number };
 export type Enemy = Body & {
@@ -68,7 +76,7 @@ export class Run {
   drops: (Point & { value: number })[] = [];
   fx: Effect[] = [];
   chests: Point[] = [];
-  zones: (Point & { r: number; ttl: number })[] = [];
+  zones: (Point & { r: number; duration: number; ttl: number })[] = [];
   stats = units.map(() => 0);
   offers: { idx: number; tier: number; bonus: number }[] = [];
   cooldown = 0;
@@ -90,6 +98,53 @@ export class Run {
   nextWave = 30;
   serial = 0;
   boss?: Enemy;
+  cleared = false;
+  forest: boolean;
+  reaper?: Point;
+  reaped = false;
+  lastWarning = false;
+  get realm() {
+    return realms[Number(this.forest)];
+  }
+  continueRun() {
+    if (this.mode !== "win") return;
+    this.mode = "play";
+    this.boss = undefined;
+    this.enemies = this.enemies.filter((e) => e.hp > 0 && e.k !== 8);
+    this.target = undefined;
+    this.shots.length = this.zones.length = 0;
+    this.inv = 2;
+    this.nextElite = this.time + 25;
+    this.nextWave = this.time + 15;
+    this.nextChest = this.time + 45;
+    this.say("O Ceifador chega aos 15:00");
+  }
+  private hunt(dt: number) {
+    if (!this.reaper) {
+      // Arrive from the side with room to see the pursuit, even in a corner.
+      this.reaper = {
+        x: this.p.x + (this.p.x < 540 ? 92 : -92),
+        y: this.p.y + (this.p.y < 720 ? 145 : -145),
+      };
+      this.boss = undefined;
+      this.target = undefined;
+      this.shots.length = this.enemies.length = this.zones.length = 0;
+      this.shake = 0.25;
+      this.sound("magic");
+      this.say("O Ceifador chegou!");
+    }
+    const d = dist(this.reaper, this.p);
+    const step = Math.max(230, 84 * (1 + this.stats[4] / 100) * 1.9) * dt;
+    if (d <= step + 14) {
+      this.reaped = true;
+      this.hp = 0;
+      this.mode = "loss";
+      this.sound("hurt");
+      this.shake = 0.2;
+      return;
+    }
+    move(this.reaper, angle(this.reaper, this.p), step);
+  }
   target?: Enemy;
   phase = 0;
   bossAttack = 0;
@@ -106,7 +161,9 @@ export class Run {
     save: Save,
     obstacles: Body[],
     sound: (id: string) => void = () => {},
+    forest = false,
   ) {
+    this.forest = forest;
     this.weapon = weapon;
     this.save = save;
     this.obstacles = obstacles;
@@ -197,7 +254,7 @@ export class Run {
     }
   }
   spawn(k: number, elite = false, d = 260) {
-    const [hp, v, power, r] = monsters[k],
+    const [hp, v, power, r] = (this.forest ? forestMobs : monsters)[k],
       boss = k === 8;
     let p = { ...this.p };
     for (let i = 0; i < 20; i++) {
@@ -244,7 +301,7 @@ export class Run {
     if (!this.hp) this.mode = "loss";
   }
   hit(e: Enemy, factor = 1, proc = true) {
-    if (e.hp <= 0) return;
+    if (e.hp <= 0 || this.mode !== "play" || this.reaper) return;
     const s = this.stats,
       crit = proc && rand() < (s[5] + (this.weapon === 2 ? 20 : 6)) / 100;
     const raw = this.power * factor * (crit ? 2 : 1);
@@ -333,7 +390,10 @@ export class Run {
         this.say("Elite vencida • Baú liberado");
       }
       if (e.k === 8) {
-        this.coins += 200;
+        this.coins += this.forest ? 300 : 200;
+        this.cleared = true;
+        this.save.wins++;
+        if (this.forest) this.save.forestWins++;
         this.mode = "win";
         return;
       }
@@ -499,6 +559,10 @@ export class Run {
     }
   }
   waves(dt: number) {
+    if (this.time >= 885 && !this.lastWarning) {
+      this.lastWarning = true;
+      this.say("Ceifador em 15 s • Toque fatal");
+    }
     this.spawnIn -= dt;
     if (this.spawnIn <= 0) {
       this.spawnIn = this.boss
@@ -512,13 +576,13 @@ export class Run {
     if (this.time >= this.nextWave && !this.boss) {
       this.nextWave += 40;
       this.say("Uma horda se aproxima!");
-      for (let i = 0; i < 10 + this.time / 26; i++)
+      for (let i = 0; this.enemies.length < 210 && i < 10 + this.time / 26; i++)
         this.spawn(i % 5 === 4 && this.time >= 90 ? 2 : i % 2, false, 196);
     }
     if (this.time >= this.nextElite && !this.boss) {
       this.nextElite += 95;
       this.spawn(7, true, 154);
-      this.say("Cavaleiro de elite!");
+      this.say(this.forest ? "Javali de elite!" : "Cavaleiro de elite!");
     }
     if (this.time >= this.nextChest && !this.boss) {
       this.nextChest += 125;
@@ -530,17 +594,19 @@ export class Run {
     }
     if (this.time >= 525 && !this.warned) {
       this.warned = true;
-      this.say("Guardião em 15 segundos!");
+      this.say(
+        this.forest ? "Cervo em 15 segundos!" : "Guardião em 15 segundos!",
+      );
     }
-    if (this.time >= 540 && !this.boss) {
+    if (this.time >= 540 && !this.boss && !this.cleared) {
       this.boss = this.spawn(8, false, 123);
-      this.boss.hp = this.boss.max = 2150;
+      this.boss.hp = this.boss.max = this.realm.hp;
       this.boss.cd = 0.45;
       this.effect(this.boss, "ring", "#ff965a", 1, 65);
       this.effect(this.boss, "burst", "#ffdb7a", 1, 55);
       this.phase = 1;
       this.shake = 0.3;
-      this.say("O Guardião despertou!");
+      this.say(this.realm.boss + " despertou!");
     }
     if (
       this.boss &&
@@ -551,7 +617,9 @@ export class Run {
       this.effect(this.boss, "ring", "#ff796a", 0.65, 88);
       this.phase = 2;
       this.boss.v *= 1.5;
-      this.say("Fase II • Fúria da Brasa");
+      this.say(
+        this.forest ? "Fase II • Eclipse lunar" : "Fase II • Fúria da Brasa",
+      );
     }
   }
   enemiesStep(dt: number) {
@@ -597,7 +665,30 @@ export class Run {
         }
       e.face = p.x > e.x ? 1 : -1;
       e.cd -= dt;
-      if (e.charge > 0) {
+      if (this.forest && k === 8 && e.cd <= 0 && d < 205) {
+        // Hoofprints give the player time to leave each line of roots.
+        const stage = this.bossAttack++ % 3;
+        e.cd = this.phase === 1 ? 2.7 : 1.85;
+        if (stage === 0) {
+          for (let i = -4; i <= 4; i++) {
+            let z = { x: p.x, y: p.y, r: 16, ttl: 1.05 + Math.abs(i) * 0.07 };
+            move(z, a + Math.PI / 2, i * 27);
+            this.zones.push({ ...z, duration: z.ttl });
+            if (this.phase === 2 && i !== 0) {
+              let cross = { ...p, r: 14, ttl: 1.37 };
+              move(cross, a, i * 27);
+              this.zones.push({ ...cross, duration: cross.ttl });
+            }
+          }
+        } else if (stage === 1) {
+          for (let i = -3; i <= 3; i++)
+            this.shoot(e, -2, a + i * 0.24, 90, 2.65);
+          for (let i = 0; i < this.phase + 1; i++) this.spawn(1, false, 128);
+        } else {
+          e.angle = a;
+          e.charge = 1.15;
+        }
+      } else if (e.charge > 0) {
         e.charge -= dt;
         if (e.charge < 0.38) move(e, e.angle, dt * 216);
       } else if (e.cd <= 0 && d < 180 && (ranged || k >= 6)) {
@@ -609,15 +700,29 @@ export class Run {
           e.charge = 1.06;
         }
         if (pattern === 1) {
-          const count = k === 8 ? 8 + this.phase * 4 : 1;
+          const count = k === 8 ? 8 + this.phase * 4 : this.forest ? 2 : 1;
           for (let i = 0; i < count; i++)
-            this.shoot(e, -1, a + (i * tau) / count, 79, 3.2);
+            this.shoot(
+              e,
+              this.forest ? -2 : -1,
+              a + (this.forest ? (i - 0.5) * 0.26 : (i * tau) / count),
+              79,
+              3.2,
+            );
         }
         if (pattern === 2) {
+          if (this.forest && k === 5) {
+            for (let i = -1; i <= 1; i++) {
+              const z = { ...p, r: 15, ttl: 1.12 + i * 0.12 };
+              move(z, a, i * 29);
+              this.zones.push({ ...z, duration: z.ttl });
+            }
+            continue;
+          }
           for (let i = 0; i < (k === 8 ? 6 : 1); i++) {
             const z = { x: p.x, y: p.y, r: k === 8 ? 30 : 23, ttl: 1.1 };
             if (i) move(z, (tau * i) / 5, 55);
-            this.zones.push(z);
+            this.zones.push({ ...z, duration: z.ttl });
           }
         }
       } else if (!ranged || d > 107 || d < 64)
@@ -625,7 +730,12 @@ export class Run {
           e,
           heading +
             (k === 1 || k === 4 ? 0.66 * Math.sin(this.time * 5 + e.id) : 0),
-          dt * e.v * (ranged && d < 64 ? -0.65 : 1),
+          dt *
+            e.v *
+            (this.forest && k === 0
+              ? Math.max(0, 1 + 1.1 * Math.sin(this.time * 6 + e.id))
+              : 1) *
+            (ranged && d < 64 ? -0.65 : 1),
         );
       const cell = Math.floor(e.x / 30) + Math.floor(e.y / 30) * 64;
       for (const off of [-65, -64, -63, -1, 0, 1, 63, 64, 65])
@@ -679,10 +789,15 @@ export class Run {
       this.spareEffects.push(f);
       return false;
     });
+    if (this.time >= 900 - 1e-8) {
+      this.hunt(dt);
+      return;
+    }
     this.waves(dt);
     this.enemiesStep(dt);
     if (this.hp <= 0 || this.mode !== "play") return;
     this.attack();
+    if (this.mode !== "play") return;
     this.shots = this.shots.filter((b) => {
       b.life -= dt;
       if (b.k === 5 && (b.life < 0 || (b.home && b.home.hp <= 0)))

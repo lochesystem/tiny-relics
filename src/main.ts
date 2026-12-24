@@ -4,6 +4,7 @@ import { badge } from "./icons";
 import Phaser from "phaser";
 import "./style.css";
 import {
+  realms,
   fresh,
   unlocked,
   weapons,
@@ -27,6 +28,7 @@ const app = $("app"),
 let skipStudio: (() => void) | undefined;
 let state = "studio",
   save = fresh(),
+  woods = false,
   selected = 0,
   focus = 0,
   run: Run,
@@ -112,9 +114,9 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.1.5") +
+    tag("Twin Tails • 0.2.0") +
       title("Tiny Relics") +
-      "<small>As Ruínas da Brasa</small>" +
+      btn("Bioma • " + realms[+woods].name + " ›", "realms", "region") +
       btn("Jogar", "arsenal", "gold") +
       btn(
         "Arsenal  ·  " + unlocked(save).filter(Boolean).length + "/6",
@@ -124,6 +126,35 @@ function menu() {
       btn("Conquistas", "ach") +
       btn("Configurações", "settings") +
       btn("Tela inicial", "intro"),
+    1,
+  );
+}
+function regions() {
+  page(
+    "realms",
+    tag("Mapa da aventura") +
+      title("Escolha o bioma") +
+      realms
+        .map((r, i) =>
+          btn(
+            '<div class="landscape"></div><b>' +
+              r.name +
+              "</b><small>" +
+              (i && !save.wins
+                ? "Vença o Guardião da Brasa para liberar"
+                : r.boss + " • 09:00") +
+              "</small>",
+            "land" + i,
+            "land " + (i && !save.wins ? "fog" : ""),
+          ),
+        )
+        .join("") +
+      '<small id="mapHint">Aos 15:00, o Ceifador chega em ambos os biomas.</small>' +
+      back(),
+    +woods,
+  );
+  ui.querySelectorAll(".landscape").forEach((el, i) =>
+    el.append(view.preview(!!i)),
   );
 }
 function collection() {
@@ -154,7 +185,7 @@ function arsenal() {
     flags = unlocked(save);
   page(
     "arsenal",
-    tag("Arsenal • " + flags.filter(Boolean).length + " de 6") +
+    tag(realms[+woods].name) +
       title("Escolha sua arma") +
       '<canvas id="sample" width="42" height="39"></canvas><h3 style="color:' +
       w.color +
@@ -246,6 +277,7 @@ function ach() {
         )
         .join("") +
       '</div><div class="list small">' +
+      row("Cervo do Eclipse", save.forestWins + " vitórias") +
       row("Melhor tempo", clock(save.best)) +
       row("Maior nível", save.lv) +
       row("Inimigos", save.kills) +
@@ -326,7 +358,9 @@ function begin() {
   save.runs++;
   savedKills = savedElites = savedCoins = 0;
   store();
-  run = new Run(selected, save, view.map.obstacles, sfx);
+  woods = woods && save.wins > 0;
+  view.map = view.terrain(woods);
+  run = new Run(selected, save, view.map.obstacles, sfx, woods);
   view.cx = 540;
   view.cy = 240;
   hud.innerHTML =
@@ -360,7 +394,11 @@ function pause() {
       title("Pausa") +
       "<h3>" +
       run.w.name +
-      "</h3><small>Mova-se com o analógico, WASD, setas ou arrastando na tela. Colete cristais e sobreviva até o Guardião surgir aos 9 minutos.</small>" +
+      "</h3><small>" +
+      run.realm.name +
+      " • " +
+      (run.cleared ? "Vitória garantida" : run.realm.boss + " aos 09:00") +
+      ". O Ceifador surge aos 15:00 e mata ao tocar.</small>" +
       btn("Continuar", "resume", "gold") +
       btn("Configurações", "settings") +
       btn("Encerrar partida", "quit"),
@@ -408,21 +446,25 @@ function choose() {
 }
 function finish() {
   const win = run.mode === "win";
-  if (win) save.wins++;
+
   sync();
-  hud.innerHTML = "";
+  hud.style.visibility = "hidden";
   song(win ? "win" : "loss");
   const news = weapons
     .filter((_, i) => unlocked(save)[i] && !prior[i])
     .map((w) => w.name);
+  if (win && !run.forest && save.wins === 1) news.push("Floresta da Lua");
   page(
     win ? "win" : "loss",
-    tag("As Ruínas da Brasa") +
-      title(win ? "Vitória!" : "Fim da aventura") +
+    tag(run.realm.name) +
+      title(
+        win ? "Vitória!" : run.reaped ? "O Ceifador chegou" : "Fim da aventura",
+      ) +
       '<div class="endingHero"></div>' +
-      "<h3>" +
+      "<small>" +
+      (run.cleared && !win ? "Vitória preservada • " : "") +
       run.w.name +
-      '</h3><div class="list small">' +
+      '</small><div class="list small">' +
       row("Tempo", clock(run.time)) +
       row("Nível", run.lv) +
       row("Derrotados", run.kills) +
@@ -441,7 +483,16 @@ function finish() {
           news.join(", ") +
           "</small>"
         : "") +
-      btn("Jogar novamente", "begin", "gold") +
+      (win && !run.forest
+        ? btn("Entrar na Floresta da Lua", "travel", "gold")
+        : "") +
+      (win
+        ? btn(
+            "Continuar até o Ceifador • 15:00",
+            "overtime",
+            run.forest ? "gold" : "",
+          )
+        : btn("Jogar novamente", "begin", "gold")) +
       btn("Menu principal", "menu"),
   );
 }
@@ -456,6 +507,28 @@ function action(a: string, dir = 1) {
     else if (state === "menu") intro();
     else if (state === "settings" && paused) pause();
     else if (!["intro", "chest", "level"].includes(state)) menu();
+    return;
+  }
+  if (a === "realms") regions();
+  if (a === "land1" && !save.wins) {
+    $("mapHint").textContent = "O Guardião está nas Ruínas da Brasa.";
+    return;
+  }
+  if (a === "land0" || a === "land1") {
+    woods = a === "land1";
+    if (!unlocked(save)[selected]) selected = 0;
+    arsenal();
+    return;
+  }
+  if (a === "travel" && save.wins && state === "win") {
+    woods = true;
+    begin();
+    return;
+  }
+  if (a === "overtime" && state === "win") {
+    run.continueRun();
+    $("boss").innerHTML = "";
+    resume();
     return;
   }
   if (a === "menu") menu();
@@ -602,19 +675,26 @@ function updateHud() {
   $("life").style.width = (run.hp / run.max) * 100 + "%";
   $("exp").style.width = Math.min(100, (run.xp / run.need) * 100) + "%";
   $("time").textContent = clock(run.time);
-  $("arrival").textContent = run.boss
-    ? ""
-    : run.time >= 480
-      ? "Guardião em " + clock(Math.ceil(540 - run.time))
-      : run.time < 7
-        ? "Guardião • 09:00"
-        : "";
+  $("arrival").textContent = run.reaper
+    ? "Toque fatal"
+    : run.cleared || run.time >= 840
+      ? "Ceifador em " + clock(Math.ceil(900 - run.time))
+      : run.boss
+        ? ""
+        : run.time >= 480
+          ? (run.forest ? "Cervo em " : "Guardião em ") +
+            clock(Math.ceil(540 - run.time))
+          : run.time < 7
+            ? run.realm.boss + " • 09:00"
+            : "";
 
   $("kills").textContent = "⚔ " + run.kills;
   $("toast").textContent = run.toastTime > 0 ? run.toast : "";
-  if (run.boss)
+  if (run.reaper) $("boss").innerHTML = "";
+  else if (run.boss)
     $("boss").innerHTML =
-      "Guardião da Brasa • " +
+      run.realm.boss +
+      " • " +
       (run.phase === 2 ? "II" : "I") +
       '<div class="bar"><i style="width:' +
       Math.max(0, (run.boss.hp / run.boss.max) * 100) +
@@ -708,7 +788,9 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       run.stepGame(1 / 60, x, y);
       acc -= 1 / 60;
     }
-    song(run.boss ? "boss" : run.time > 240 ? "battle" : "dungeon");
+    song(
+      run.boss || run.reaper ? "boss" : run.time > 240 ? "battle" : "dungeon",
+    );
     uiTick -= dt;
     if (uiTick <= 0) {
       updateHud();
@@ -716,6 +798,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
     }
     if (run.mode === "level" || run.mode === "chest") choose();
     if (run.mode === "win" || run.mode === "loss") {
+      sync();
       state = "ending";
       hud.style.visibility = "hidden";
       input.release();

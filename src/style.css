@@ -587,3 +587,44 @@ small,
   border: 1px solid #d19463;
   border-radius: 4px;
 }
+.btn.region {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+  min-height: 3cqh;
+  color: #a5efcf;
+  font-size: 0.87em;
+}
+.btn.land {
+  display: block;
+  padding: 0 0 1cqh;
+  background: #271935;
+  overflow: hidden;
+}
+.landscape canvas {
+  display: block;
+  width: 100%;
+  margin-bottom: 1cqh;
+}
+.land small {
+  display: block;
+  color: #ffdda7;
+  font-weight: 500;
+}
+.fog canvas {
+  filter: saturate(0.3) brightness(0.6);
+}
+[data-state="win"] .panel,
+[data-state="loss"] .panel {
+  gap: 1.1cqh;
+  padding-block: 2cqh;
+}
+[data-state="win"] .scroll,
+[data-state="loss"] .scroll {
+  max-height: 6cqh;
+}
+[data-state="win"] .endingHero,
+[data-state="loss"] .endingHero {
+  height: 7cqh;
+}

@@ -1,10 +1,10 @@
 # Tiny Relics
 
-**As Ruínas da Brasa • Twin Tails • 0.1.5**
+**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.2.0**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
-Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa. Ele aparece aos nove minutos. As melhorias da partida duram até a derrota ou a vitória. As relíquias, as moedas e os desbloqueios ficam salvos neste navegador.
+Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa aos 09:00 para liberar a Floresta da Lua no menu Bioma. Vitórias anteriores também contam. Entrar na floresta começa outra partida no nível 1 com a mesma arma. Moedas, relíquias e desbloqueios ficam salvos neste navegador.
 
 | Arma | Como obter |
 |---|---|
@@ -56,3 +56,9 @@ A trilha do menu começa na tela inicial e continua ao entrar ou voltar do menu.
 ## Versão 0.1.5
 
 A vida de monstros comuns e elites aumenta 15% sobre o cálculo anterior, com arredondamento para pontos inteiros. O Guardião mantém 2.150 PV. O Arco do Bosque causa 13 de dano base a cada 0,80 s e o Cajado de Estrelas causa 14 a cada 0,96 s. Alcance, velocidade dos projéteis e bônus das relíquias permanecem iguais.
+
+## Versão 0.2.0
+
+A Floresta da Lua tem oito novos inimigos e um chefe aos 09:00. O Cervo do Eclipse marca linhas de raízes, dispara em leque, chama mariposas e investe. Quando a vida dele chega à metade, as raízes formam uma cruz.
+
+Depois da vitória, é possível continuar no mesmo bioma com as melhorias atuais. O aviso aparece aos 14:45. Aos 15:00, mesmo com o chefe vivo, o Ceifador atravessa obstáculos e mata ao tocar, independentemente da defesa. A vitória já registrada permanece.
