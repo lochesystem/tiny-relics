@@ -1,0 +1,147 @@
+export const weapons = [
+  {
+    name: "Espadinha de Carvalho",
+    desc: "Corta em arco e empurra grupos próximos.",
+    unlock: "Disponível desde o início",
+    power: 19,
+    delay: 0.62,
+    range: 58,
+    color: "#ffda89",
+    special: "Arco maior",
+  },
+  {
+    name: "Cajado de Estrelas",
+    desc: "Estrelas teleguiadas perseguem seus alvos.",
+    unlock: "Derrote 100 inimigos no total",
+    power: 16,
+    delay: 0.48,
+    range: 178,
+    color: "#79ceff",
+    special: "Estrela extra",
+  },
+  {
+    name: "Arco do Bosque",
+    desc: "Flechas rápidas atravessam a horda.",
+    unlock: "Sobreviva por 3 minutos",
+    power: 15,
+    delay: 0.39,
+    range: 228,
+    color: "#b5ed91",
+    special: "Perfuração",
+  },
+  {
+    name: "Grimório Lunar",
+    desc: "Luas giram ao redor de você e atingem em contato.",
+    unlock: "Alcance o nível 10",
+    power: 17,
+    delay: 0.36,
+    range: 44,
+    color: "#c79bff",
+    special: "Lua extra",
+  },
+  {
+    name: "Martelo de Mel",
+    desc: "Esmaga o chão e atordoa inimigos em volta.",
+    unlock: "Vença um inimigo de elite",
+    power: 44,
+    delay: 1.38,
+    range: 69,
+    color: "#ffb842",
+    special: "Atordoamento",
+  },
+  {
+    name: "Lanterna das Almas",
+    desc: "Fantasminhas perseguem, atacam e voltam.",
+    unlock: "Vença o Guardião da Brasa",
+    power: 25,
+    delay: 0.95,
+    range: 167,
+    color: "#78ffcf",
+    special: "Alma extra",
+  },
+];
+export const monsters = [
+  [11, 18, 7, 7],
+  [8, 38, 6, 6],
+  [19, 24, 10, 7],
+  [15, 20, 9, 7],
+  [13, 27, 8, 7],
+  [23, 18, 11, 8],
+  [28, 14, 12, 8],
+  [46, 17, 15, 9],
+  [1500, 20, 20, 17],
+];
+export const tiers = ["Comum", "Incomum", "Raro", "Épico", "Lendário"];
+export const colors = ["#e2d8e2", "#91ecae", "#8acfff", "#d6a0ff", "#ffcd68"];
+export const stats = [
+  "Força",
+  "Agilidade",
+  "Coração",
+  "Ímã",
+  "Passos",
+  "Sorte",
+  "Armadura",
+  "Vitalidade",
+  "Foco",
+  "Geada",
+  "Faísca",
+  "Brasa",
+  "Impacto",
+  "Maestria",
+];
+export const labels = [
+  "de dano",
+  "de velocidade de ataque",
+  "de vida e cura",
+  "de coleta",
+  "de movimento",
+  "de chance crítica",
+  "de defesa",
+  "de cura a cada 5 s",
+  "de alcance",
+  "de chance de congelar",
+  "de chance de raio em cadeia",
+  "de chance de incendiar",
+  "de repulsão",
+  "",
+];
+export const units = [22, 15, 20, 20, 8, 7, 2, 2, 12, 12, 15, 18, 25, 1];
+export function fresh() {
+  return {
+    v: 1,
+    kills: 0,
+    best: 0,
+    lv: 1,
+    elites: 0,
+    wins: 0,
+    runs: 0,
+    coins: 0,
+    perks: [0, 0, 0],
+    music: 0.36,
+    effects: 0.48,
+    dead: 0.18,
+    particles: true,
+    shake: true,
+    text: true,
+    buttons: [0, 1, 9, 4, 5],
+  };
+}
+export type Save = ReturnType<typeof fresh>;
+export function unlocked(s: Save) {
+  return [
+    true,
+    s.kills >= 100,
+    s.best >= 180,
+    s.lv >= 10,
+    s.elites > 0,
+    s.wins > 0,
+  ];
+}
+export const clock = (t: number) =>
+  Math.floor(t / 60)
+    .toString()
+    .padStart(2, "0") +
+  ":" +
+  Math.floor(t % 60)
+    .toString()
+    .padStart(2, "0");

@@ -1,2 +1,28 @@
-# tiny-relics
-Tiny Relics • As Ruínas da Brasa — roguelite de sobrevivência em pixel art da Twin Tails.
+# Tiny Relics
+
+**As Ruínas da Brasa • Twin Tails • 0.1.0**
+
+[Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
+
+Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa. Ele aparece aos nove minutos. As melhorias da partida duram até a derrota ou a vitória. As relíquias, as moedas e os desbloqueios ficam salvos neste navegador.
+
+| Arma | Como obter |
+|---|---|
+| Espadinha de Carvalho | Inicial |
+| Cajado de Estrelas | Derrote 100 criaturas ao longo das partidas |
+| Arco do Bosque | Sobreviva por três minutos |
+| Grimório Lunar | Chegue ao nível dez |
+| Martelo de Mel | Derrote uma elite |
+| Lanterna das Almas | Vença o Guardião |
+
+Arraste para andar, use WASD ou as setas, ou conecte um controle reconhecido pelo navegador. Os ataques são automáticos. No controle, use A para confirmar, B para voltar, Start para pausar e LB/RB para navegar no arsenal. Para diagnosticar um GameSir, aperte um botão com o jogo visível e abra Configurações → Testar e mapear controle. O mapeamento depende do modelo e do modo de conexão.
+
+## Desenvolvimento
+
+Use Node 24. Rode `npm ci` e depois `npm run dev`. As rotinas `npm test` e `npm run build` verificam os sprites, exercitam a simulação e geram o site em dist. Para gerar um pacote HTML local depois da build, rode `node tools/standalone.mjs`. Para simular partidas com um jogador automático em campo aberto, use `node tests/simulate.mjs`.
+
+O código usa TypeScript e Phaser 3 com renderização Canvas 2D. A simulação roda em passos fixos de 1/60 de segundo. O mundo tem 1080 × 1440 pixels nativos e o tamanho da câmera se ajusta à tela. O atlas do herói usa 24 × 32 pixels nativos por quadro, com exportação em escala 8×. O script `node tools/sprites.mjs` recria os atlas. O armazenamento local usa a chave twin.tiny.v1. As versões local e publicada têm origens diferentes e mantêm saves independentes.
+
+O workflow publica a pasta dist no GitHub Pages a cada push em main. O service worker mantém o jogo disponível offline após o primeiro carregamento completo. A opção de tela cheia e o bloqueio de orientação dependem do navegador.
+
+Arte de abertura e áudio produzidos para o projeto com ferramentas de geração da OpenAI. Fontes Pixelify Sans e Silkscreen sob a SIL Open Font License via Fontsource. Phaser sob licença MIT. Veja os textos de licença em public/licenses.
