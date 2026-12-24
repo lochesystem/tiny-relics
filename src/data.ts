@@ -3,7 +3,7 @@ export const weapons = [
     name: "Espadinha de Carvalho",
     desc: "Corta em arco e empurra grupos próximos.",
     unlock: "Disponível desde o início",
-    power: 19,
+    power: 7,
     delay: 0.58,
     range: 63,
     color: "#ffda89",
