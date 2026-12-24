@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**As Ruínas da Brasa • Twin Tails • 0.1.3**
+**As Ruínas da Brasa • Twin Tails • 0.1.4**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -48,3 +48,7 @@ Monstros comuns e elites mantêm o aumento de vida pelo tempo decorrido. Sobre a
 | Lanterna das Almas | 94 px | 1,30 s | 140 px/s |
 
 Os disparos respeitam a câmera mesmo com melhorias de alcance. O trajeto de ida é limitado pelo alcance da arma. As almas podem ultrapassar esse limite na volta, sem causar dano.
+
+## Versão 0.1.4
+
+A trilha do menu começa na tela inicial e continua ao entrar ou voltar do menu. Se o navegador aguardar uma interação, o botão Ativar som libera o áudio sem avançar. A configuração de volume da música é preservada.

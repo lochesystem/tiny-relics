@@ -156,3 +156,7 @@ export function sfx(name: string) {
     })
     .catch(() => {});
 }
+
+export function needsGesture() {
+  return ctx?.state !== "running";
+}

@@ -17,7 +17,7 @@ import { Run } from "./run.ts";
 import { View, hero, mobs, player } from "./draw";
 import { Input } from "./input";
 import { icon } from "./icons";
-import { music, sfx, volume, unlockAudio } from "./audio";
+import { music, sfx, volume, unlockAudio, needsGesture } from "./audio";
 
 const $ = (id: string) => document.getElementById(id)!;
 const app = $("app"),
@@ -49,7 +49,7 @@ function store() {
 }
 store();
 function song(t: string) {
-  if (track !== t) {
+  if (track !== t || t === "menu") {
     track = t;
     music(t);
   }
@@ -73,7 +73,8 @@ const row = (s: string, v: any) =>
 const logo = '<h1 class="logo"><span><b>✦</b> TINY <b>✦</b></span>RELICS</h1>';
 const padButtons = ["Confirmar", "Voltar", "Pausa", "Anterior", "Próxima"];
 const input = new Input(save, app, () => state === "play", navigate);
-const list = () => Array.from(ui.querySelectorAll("button"));
+const list = () =>
+  Array.from(ui.querySelectorAll<HTMLButtonElement>("button:not([hidden])"));
 function select(i: number) {
   const all = list();
   focus = (i + all.length) % all.length || 0;
@@ -96,10 +97,11 @@ function page(id: string, html: string, idx = 0) {
   select(idx);
 }
 function intro() {
+  song("menu");
   page(
     "intro",
     logo +
-      '<button class="start plain" data-a="menu">Toque para começar</button><footer>TWIN TAILS</footer>',
+      '<button class="start plain" data-a="menu">Toque para começar</button><button class="titleSound plain" data-a="sound" hidden>Ativar som</button><footer>TWIN TAILS</footer>',
   );
 }
 const animateCamp = camp($("living") as HTMLCanvasElement);
@@ -110,7 +112,7 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.1.3") +
+    tag("Twin Tails • 0.1.4") +
       title("Tiny Relics") +
       "<small>As Ruínas da Brasa</small>" +
       btn("Jogar", "arsenal", "gold") +
@@ -457,10 +459,7 @@ function action(a: string, dir = 1) {
     return;
   }
   if (a === "menu") menu();
-  if (a === "intro") {
-    song("");
-    intro();
-  }
+  if (a === "intro") intro();
   if (a === "collection") collection();
   if (a === "arsenal") {
     if (!unlocked(save)[selected]) selected = 0;
@@ -583,12 +582,17 @@ function navigate(a: string) {
   }
   if (["up", "down", "left", "right"].includes(a)) select(focus + dir);
 }
-app.addEventListener("pointerdown", () => {
+app.addEventListener("pointerdown", (e) => {
   input.last = "touch";
-  unlockAudio();
+  if (!(e.target as Element).closest(".titleSound")) unlockAudio();
 });
 app.addEventListener("click", (e) => {
   const a = (e.target as Element).closest("button")?.dataset.a;
+  if (a === "sound") {
+    music("menu");
+    select(0);
+    return;
+  }
   if (a) action(a);
   else if (state === "intro") action("menu");
 });
@@ -621,6 +625,14 @@ let elapsed = 0,
   uiTick = 0;
 function tick(g: CanvasRenderingContext2D, dt: number) {
   elapsed += dt;
+  if (state === "intro") {
+    const sound = ui.querySelector<HTMLButtonElement>(".titleSound")!;
+    const hide = !save.music || !needsGesture();
+    if (sound.hidden !== hide) {
+      sound.hidden = hide;
+      if (hide) select(0);
+    }
+  }
   if (!cover.hidden && state !== "studio") animateCamp(elapsed);
   input.poll(performance.now());
   if (state === "pad") {

@@ -577,3 +577,13 @@ small,
 .unmute {
   left: 5vw;
 }
+.titleSound {
+  position: absolute;
+  bottom: 6.3cqh;
+  font-size: min(3.8cqw, 2.1cqh);
+  padding: 1.2cqh 4cqw;
+  color: #ffe5a2;
+  background: #21102cc9;
+  border: 1px solid #d19463;
+  border-radius: 4px;
+}

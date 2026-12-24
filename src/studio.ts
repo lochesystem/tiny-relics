@@ -1,3 +1,4 @@
+import { unlockAudio } from "./audio";
 // Play once per page load. The title screen remains available on codec or network failure.
 export function studio(onFinish: () => void, volume: number) {
   const screen = document.getElementById("studio")!;
@@ -19,6 +20,7 @@ export function studio(onFinish: () => void, volume: number) {
   movie.onerror = finish;
   skip.onclick = finish;
   sound.onclick = () => {
+    unlockAudio();
     movie.muted = false;
     if (movie.volume === 0) movie.volume = 0.4;
     movie
