@@ -1,10 +1,12 @@
 # Tiny Relics
 
-**Ruínas da Brasa, Floresta da Lua e Dunas de Vidro • Twin Tails • 0.5.1**
+**Ruínas da Brasa, Floresta da Lua e Dunas de Vidro • Twin Tails • 0.5.2**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
 Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece aos 09:00 para liberar a Floresta da Lua no menu Bioma. Vitórias anteriores também contam. Entrar na floresta começa outra partida no nível 1 com a mesma arma. Moedas, relíquias e desbloqueios ficam salvos neste navegador.
+Na versão 0.5.2, as armas das Dunas ganharam animações de impacto, reflexo e cura. Na edição de treino, abra **Ver ataques** e use as setas para comparar 4 armas, 4 evoluções, 10 fusões e 8 maldições em velocidade normal ou reduzida.
+
 
 | Arma | Como obter |
 | --- | --- |
@@ -177,6 +179,8 @@ Guarde as duas armas no nível 8 sem evoluí-las. Abra um baú lendário e escol
 </details>
 
 ## Desenvolvimento
+
+Consulte o [padrão de arte e animação de combate](AGENTS.md) ao planejar novas armas, perks, evoluções, fusões e maldições.
 
 Use Node 24. Rode `npm ci` e depois `npm run dev`. As rotinas `npm test` e `npm run build` verificam os sprites, exercitam a simulação e geram o site em dist. Para gerar um pacote HTML local depois da build, rode `node tools/standalone.mjs`. Para simular partidas com um jogador automático em campo aberto, use `node tests/simulate.mjs`.
 

@@ -1,0 +1,20 @@
+# Tiny Relics • Direção de arte do combate
+
+Ao planejar uma arma, perk, evolução, fusão ou maldição, inclua no escopo a animação em combate e como o jogador vai reconhecer o efeito. Use o arsenal clássico de `src/combatArt.ts` e a revisão das Dunas da 0.5.2 em `src/surfArt.ts` como referências de acabamento.
+
+## Antes de implementar
+
+- Descreva a silhueta, o material, a paleta e o movimento que distinguem o ataque na escala real do jogo. Para uma fusão, identifique o traço herdado de cada arma e o gesto novo da combinação.
+- Defina as poses de preparação, execução, contato e dissipação. Sincronize o contato com o dano, a defesa ou a cura. Para efeitos passivos, indique o evento que ativa o sinal visual e quando ele termina.
+
+## Durante a implementação
+
+- Desenhe sprites de combate próprios em resolução nativa, com contorno, volume, luz e pixels nítidos. Reserve os ícones de inventário para a interface. Use pontos, círculos e partículas como acabamento. O gesto principal precisa ser legível por si só.
+- Use os 12 quadros do atlas como referência de ritmo. Varie a duração conforme o peso da ação. Reaproveite quadros em cache. Em feixes de comprimento variável, trabalhe a origem, o corpo e o impacto.
+- Mostre a mecânica no desenho. As presas do Dente de Rubi fecham sobre o alvo e a gota volta apenas quando há cura. Na Maré Reversa, os ponteiros mudam de sentido. Diferencie evoluções pela forma e pelo movimento, além da cor.
+
+## Antes de entregar
+
+- Inclua o efeito em **Ver ataques** na edição de treino. Compare com uma arma clássica e uma das Dunas em velocidade normal e a ½×. Revise os quadros para detectar cortes, saltos de posição e resíduos.
+- Confira no tamanho de tela do celular, em fundos claros e escuros e em horda com outras armas. Preserve a leitura do herói, dos projéteis hostis e dos avisos dos chefes. Reduza partículas secundárias primeiro se houver sobrecarga.
+- Estenda os testes do atlas e das mecânicas afetadas. Rode `npm test` e `npm run build`. Mostre uma prévia do combate real para avaliação visual e informe o que foi testado.

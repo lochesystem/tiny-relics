@@ -1,3 +1,4 @@
+import { bloom, blit, missile, boltId, sigil } from "./surfArt";
 import { tideFx, lighthouse } from "./tideFx";
 import { dunes } from "./dunes";
 import { reefMob } from "./reef";
@@ -570,6 +571,14 @@ export class View {
         light(g, x, y, id === 11 ? d * 0.44 : 11, c);
       g.save();
       g.translate(x, y);
+      const index = boltId(b);
+      if (index >= 0) {
+        const pose = Math.floor(t * 18) % 12;
+        if (index !== 13) g.rotate(a);
+        sprite(missile(index, pose), 0, 0, index === 13 ? b.size * 3.6 : 30);
+        g.restore();
+        continue;
+      }
       if (id === 9) g.rotate(15 * t + b.life * 2);
       else if (id === 6 || id === 3 || id === 5) {
         if (cos(a) < 0) g.scale(-1, 1);
@@ -588,24 +597,16 @@ export class View {
         g.arc(0, 0, 6, 0, tau);
         g.stroke();
       }
-      if (!evil && (b.fusion === 10 || b.weapon.leech))
-        sprite(
-          art("fusion", b.fusion === 10 ? 10 : 5, frame),
-          0,
-          0,
-          b.fusion === 10 ? 2 * b.size + 4 : 12,
-        );
-      else
-        sprite(
-          projectile(
-            id,
-            Math.floor(t * (id === 6 ? 26 : 12)),
-            b.fusion >= 0 ? 2 : b.evo ? 1 : 0,
-          ),
-          0,
-          0,
-          d,
-        );
+      sprite(
+        projectile(
+          id,
+          Math.floor(t * (id === 6 ? 26 : 12)),
+          b.fusion >= 0 ? 2 : b.evo ? 1 : 0,
+        ),
+        0,
+        0,
+        d,
+      );
       g.restore();
     }
     this.labels.clear();
@@ -641,7 +642,12 @@ export class View {
       g.save();
       g.globalAlpha =
         min(1, (1 - u) * 3) * (b && f.kind !== "number" ? 0.57 : 1);
-      if (f.kind === "slash") {
+      if (f.kind === "surf") {
+        if (detailed && pose < 4) light(g, x, y, rad, f.color);
+        if (detailed || rad > 24) blit(g, bloom(f.style, pose), x, y, rad * 2);
+      } else if (f.kind === "oath")
+        blit(g, sigil(f.style, pose), x, y, rad * 2);
+      else if (f.kind === "slash") {
         g.translate(round(x), round(y));
         g.rotate(f.a);
         sprite(slash(f.style, pose, Number(f.label)), 0, 0, (rad * 96) / 41);

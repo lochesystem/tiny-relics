@@ -1519,3 +1519,22 @@ small,
   overflow-y: auto;
   touch-action: pan-y;
 }
+#ui[data-state="effects"] .panel {
+  width: min(100%, 116cqh);
+  gap: min(1.5cqh, 1em);
+  padding-block: 2.4cqh;
+}
+#arenaStudy {
+  display: block;
+  width: 100%;
+  max-height: 51cqh;
+  aspect-ratio: 264/146;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+#ui[data-state="effects"] button {
+  min-height: 9cqh;
+}
+#ui[data-state="menu"] .panel:has([data-a="effects"]) .btn:not(.region) {
+  min-height: 7.7cqh;
+}

@@ -95,6 +95,7 @@ export class Pacts {
     if (this.id !== -1 || !this.choices.includes(i) || !this.legal(r, i))
       return;
     this.id = i;
+    r.effect(r.p, "oath", "#ffbde8", 0.8, 46, 0, "", i);
     this.start = r.time;
     this.initialCoins = r.coins;
     this.merchant = undefined;
@@ -116,15 +117,21 @@ export class Pacts {
     this.merchant = undefined;
   }
   step(r: Run) {
+    const previous = this.tier;
     if (this.id === 4)
       this.tier = Math.min(
         10,
         Math.floor(Math.max(0, r.coins - this.initialCoins) / 10),
       );
+    if (previous < this.tier)
+      r.effect(r.p, "oath", "#ffd067", 0.52, 34, 0, "", 4);
     if (this.id === 6 && r.hp >= r.max * 0.1) this.resting = false;
     if (this.id === 2) {
       const warn = this.cycle(r) >= 4;
-      if (warn && !this.warned) r.sound("select");
+      if (warn && !this.warned) {
+        r.sound("select");
+        r.effect(r.p, "oath", "#68ebff", 0.86, 35, 0, "", 2);
+      }
       this.warned = warn;
     }
     if (this.id >= 0 || !(r.dunes || (r.save.duneWins && r.save.market)))
@@ -167,7 +174,10 @@ export class Pacts {
     if (this.costs.length < 5) {
       this.costs.push(r.time);
       r.hp = Math.max(1, r.hp - 0.01 * r.max);
-      if (r.hp <= 1) this.resting = true;
+      if (r.hp <= 1) {
+        this.resting = true;
+        r.effect(r.p, "oath", "#fd5272", 0.55, 36, 0, "", 6);
+      }
     }
   }
   drain(r: Run, n: number) {
@@ -181,7 +191,7 @@ export class Pacts {
     if (amt > 1e-7) {
       if (!this.drainLog.length) {
         r.sound("drain");
-        r.effect(r.p, "ring", "#ff6296", 0.35, 15);
+        r.effect(r.p, "oath", "#ff6296", 0.46, 27, 0, "", 0);
       }
       r.hp += amt;
       this.drained += amt;

@@ -15,7 +15,7 @@ const apricot = ["#af402b", "#f58323", "#ffd549", "#fff493"],
   coral = ["#ac2947", "#ff6233", "#ffb83a", "#fff5be"];
 type Palette = string[];
 const cache = new Map<number, HTMLCanvasElement>();
-function raster(key: number, size: number, paint: (p: Pen) => void) {
+export function raster(key: number, size: number, paint: (p: Pen) => void) {
   let c = cache.get(key);
   if (c) return c;
   c = document.createElement("canvas");
@@ -26,8 +26,11 @@ function raster(key: number, size: number, paint: (p: Pen) => void) {
   cache.set(key, c);
   return c;
 }
-class Pen {
-  constructor(public g: CanvasRenderingContext2D) {}
+export class Pen {
+  g: CanvasRenderingContext2D;
+  constructor(g: CanvasRenderingContext2D) {
+    this.g = g;
+  }
   px(c: string, x: number, y: number, w = 1, h = 1) {
     this.g.fillStyle = c;
     this.g.fillRect(round(x), round(y), round(w), round(h));
@@ -56,15 +59,15 @@ class Pen {
   }
   // Pixel-aligned convex polygons, no edge smoothing.
   poly(c: string, ...v: number[]) {
-    let lo = 100,
-      hi = -100;
+    let lo = Infinity,
+      hi = -Infinity;
     for (let i = 1; i < v.length; i += 2) {
       lo = min(lo, v[i]);
       hi = max(hi, v[i]);
     }
     for (let y = Math.ceil(lo); y <= hi; y++) {
-      let left = 100,
-        right = -100;
+      let left = Infinity,
+        right = -Infinity;
       for (let i = 0; i < v.length; i += 2) {
         const j = (i + 2) % v.length,
           y1 = v[i + 1],
@@ -325,7 +328,14 @@ export function projectile(k: number, frame: number, variant = 0) {
 
 // The phase values describe impact timing, not a linear resize. Each layer
 // has its own angular velocity, depth, lifetime and color ramp.
-function sparks(p: Pen, f: number, c: Palette, n = 18, r = 42, start = 0) {
+export function sparks(
+  p: Pen,
+  f: number,
+  c: Palette,
+  n = 18,
+  r = 42,
+  start = 0,
+) {
   const t = (f + 1) / 12;
   for (let i = 0; i < n; i++) {
     const a = i * 2.399 + start,
@@ -342,7 +352,7 @@ function sparks(p: Pen, f: number, c: Palette, n = 18, r = 42, start = 0) {
     }
   }
 }
-function flash(p: Pen, f: number, c: Palette, r = 28) {
+export function flash(p: Pen, f: number, c: Palette, r = 28) {
   const burst = [0.6, 1, 0.87, 0.5, 0.3, 0.12, 0][f] || 0;
   if (!burst) return;
   for (let j = 0; j < 2; j++) {

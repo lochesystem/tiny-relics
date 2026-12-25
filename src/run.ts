@@ -501,6 +501,8 @@ export class Run {
     );
     if (this.pacts.id === 1) hit = Math.max(hit, Math.ceil(this.max / 2));
     if (this.pacts.id === 5 && (kind === "area" || kind === "touch")) hit *= 3;
+    if (this.pacts.id === 1 || (this.pacts.id === 4 && this.pacts.bonus > 0))
+      this.effect(this.p, "oath", "#ffd56e", 0.42, 30, 0, "", this.pacts.id);
     this.pacts.lose(this);
     this.hp = Math.max(0, this.hp - hit);
     this.inv = this.boss ? 0.96 : 0.92;
@@ -626,7 +628,18 @@ export class Run {
         0,
         String(damage) + (crit ? "!" : ""),
       );
-    this.effect(e, "burst", weapons[k].color, 0.24, crit ? 17 : 10);
+    if (k >= 12 && this.fx.length < 105)
+      this.effect(
+        e,
+        "surf",
+        weapons[k].color,
+        0.32,
+        crit ? 21 : 15,
+        0,
+        "",
+        w.fusion >= 5 ? w.fusion + 3 : k - 12 + (w.evo ? 4 : 0),
+      );
+    else this.effect(e, "burst", weapons[k].color, 0.24, crit ? 17 : 10);
     if (proc) {
       this.sound("hit");
       if (crit && this.time > this.lastPause + 0.38) {

@@ -29,9 +29,12 @@ export type Mark = {
   turn?: number;
   angle?: number;
   live?: boolean;
+  visual?: Strike;
+  branch?: boolean;
 };
 type Clock = {
   center: P;
+  start: number;
   rad: number;
   end: number;
   w: Strike;
@@ -58,9 +61,9 @@ export class Tide {
   facing = 0;
   private turned = -5;
   private refill = 0;
-  private held = 0;
+  held = 0;
   private release = 0;
-  private seeds = 0;
+  seeds = 0;
   private combo = 0;
   private bites = 0;
   private casts = 0;
@@ -177,8 +180,9 @@ export class Tide {
       w.leech ||
       (w.k === 12 && w.fusion === -1)
     ) {
+      const before = r.pacts.drained;
       r.pacts.drain(r, n);
-      if (r.time > this.lastMark) {
+      if (r.pacts.drained > before && r.time > this.lastMark) {
         this.mark("drop", e, r.p, 2, 0, 0.32);
         this.lastMark = r.time + 0.12;
       }
@@ -196,7 +200,7 @@ export class Tide {
     if (f === 9) {
       const pull = ++this.combo % 3 === 0;
       const arc = at(p, a, 70);
-      this.mark("rose", p, arc, 65, 0, 0.28);
+      this.mark("rose", p, arc, 70, 0, 0.37).visual = w;
       for (const enemy of near)
         if (Math.cos(dir(p, enemy) - a) > 0.12) {
           enemy.petals = min(4, (enemy.petals || 0) + 1);
@@ -228,7 +232,7 @@ export class Tide {
       let last = p;
       const count = h >= 1 ? 3 : 2;
       for (const q of near.slice(0, count)) {
-        this.mark("bite", last, q, 8, 0, 0.28);
+        this.mark("bite", last, q, 8, 0, 0.36).visual = w;
         r.hit(q, 1, true, w);
         last = q;
       }
@@ -236,7 +240,14 @@ export class Tide {
     } else if (k === 13 || f === 5) {
       this.casts++;
       const span = f === 12 ? 72 : w.range;
-      this.mark(f === 12 ? "honey" : "bash", p, at(p, a, span), span, 0, 0.24);
+      this.mark(
+        f === 12 ? "honey" : "bash",
+        p,
+        at(p, a, span),
+        span,
+        0,
+        0.36,
+      ).visual = w;
       let hits = 0;
       for (const q of near)
         if (
@@ -298,7 +309,8 @@ export class Tide {
         const tri = Array.from({ length: 3 }, (_, i) =>
           at(end, a + (i * 2 * PI) / 3, 42),
         );
-        for (const v of tri) r.effect(v, "sun", "#fff99e", 0.65, 14);
+        for (const v of tri)
+          r.effect(v, "surf", "#fff99e", 0.54, 22, 0, "", 16);
         lines = [[...tri, tri[0]]];
       }
       const left = f === 13 ? 6 : h >= 2 ? 4 : 3;
@@ -325,6 +337,7 @@ export class Tide {
       const rad = (38 + (h >= 1 ? 10 : 0)) * (1 + 0.1 * r.build.passives[4]);
       const z: Clock = {
         center: end,
+        start: r.time,
         rad,
         w,
         end: r.time + (h >= 2 ? 1.6 : 1.2) * (1 + 0.12 * r.build.passives[3]),
@@ -408,10 +421,19 @@ export class Tide {
       }
     } else this.plates.splice(this.plates.indexOf(plate), 1);
     r.sound("reflect");
-    r.effect(b, "burst", "#b9fff7", 0.24, 18);
+    r.effect(
+      b,
+      "surf",
+      "#b9fff7",
+      0.38,
+      32,
+      0,
+      "",
+      w && w.fusion >= 5 ? w.fusion + 3 : w?.evo ? 5 : 1,
+    );
     const enemy = b.source && b.source.hp > 0 ? b.source : r.nearest(b, 360);
     if (w?.evo && r.time - this.turned < 0.2) {
-      r.effect(r.p, "ring", "#aaffff", 0.38, 62);
+      r.effect(r.p, "surf", "#aaffff", 0.48, 67, 0, "", 5);
       for (const e of r.enemies)
         if (!e.elite && e.k !== 8 && gap(r.p, e) < 62) {
           Object.assign(e, at(e, dir(r.p, e), 22));
@@ -479,11 +501,20 @@ export class Tide {
           }
         }
       if (z.end > r.time) return true;
-      r.effect(z.center, "ring", "#67ffea", 0.32, z.rad);
+      r.effect(
+        z.center,
+        "surf",
+        "#67ffea",
+        0.44,
+        z.rad * 1.2,
+        0,
+        "",
+        z.w.evo ? 7 : 3,
+      );
       for (const [q, h] of z.targets) {
         if (q.hp <= 0 || gap(q, z.center) > z.rad + q.r) continue;
         if (z.w.evo && !q.elite && q.k !== 8) {
-          this.mark("drop", q, h.old, 3, 0, 0.25);
+          this.mark("rewind", q, h.old, 3, 0, 0.32);
           Object.assign(q, h.old);
           r.solid(q);
         }
@@ -514,7 +545,7 @@ export class Tide {
         for (let j = 1; j < path.length; j++) {
           const a = path[j - 1],
             b = path[j];
-          this.mark(
+          const pulse = this.mark(
             w.fusion === 6 ? "blood" : w.fusion === 13 ? "star" : "ray",
             a,
             b,
@@ -522,6 +553,8 @@ export class Tide {
             0,
             0.136,
           );
+          pulse.visual = w;
+          pulse.branch = n > 0;
           this.shatter(r, a, b, w);
           const candidates = r.enemies
             .filter(

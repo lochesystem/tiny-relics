@@ -5,7 +5,7 @@ import { camp } from "./camp";
 import { studio } from "./studio";
 import { reef } from "./reef";
 import { naur } from "./naurArt";
-import { affinities, enemies } from "./catalog";
+import { affinities, enemies, pairs, evolutions, fusions } from "./catalog";
 import { slot, discover } from "./progression";
 import {
   bag,
@@ -157,12 +157,13 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.5.1") +
+    tag("Twin Tails • 0.5.2") +
       title("Tiny Relics") +
       btn("Bioma • " + realms[region].name + " ›", "realms", "region") +
       btn("Jogar", "arsenal", "gold") +
       (demo
-        ? btn("Ver monstros", "gallery") +
+        ? btn("Ver ataques", "effects", "gold") +
+          btn("Ver monstros", "gallery") +
           btn("Treino • Nauro", "duel") +
           btn("Treino • Pactos", "merchant") +
           btn("Treino • Fusões", "combine")
@@ -691,6 +692,125 @@ function market(choice = -1) {
     choice < 0 ? 0 : 2,
   );
 }
+// Isolated real combat for the training build. Never write to the player's save.
+let demoId = 0,
+  slowMo = false,
+  studyRun: Run,
+  studyStep = 0,
+  studyAcc = 0;
+function resetCombat() {
+  const i = demoId,
+    id =
+      i < 8
+        ? 12 + (i % 4)
+        : i < 18
+          ? pairs[i - 3][0]
+          : [12, 14, 14, 14, 13, 13, 12, 14][i - 18];
+  view.map = view.terrain(2);
+  view.cx = 540;
+  view.cy = 240;
+  const local = fresh();
+  local.shake = false;
+  local.text = false;
+  const r = (studyRun = new Run(id, local, view.map.obstacles, sfx, 2));
+  r.enemies = [];
+  r.inv = 20;
+  r.time = 112;
+  r.spawnIn = 99;
+  r.nextChest = r.nextElite = r.nextWave = 999;
+  r.sea.prisms = [];
+  r.hp = 50;
+  r.need = 1e7;
+  Object.assign(r.build.slots[0], {
+    evolved: i >= 4 && i < 8,
+    level: i < 4 ? 5 : 8,
+    fusion: i >= 8 && i < 18 ? i - 3 : -1,
+    cooldown: 0.25,
+  });
+  if (i >= 18) {
+    if (i === 25) r.build.slots.push(slot(12));
+    r.pacts.choices = [i - 18];
+    r.pacts.seal(r, i - 18);
+    if (i === 18) r.hp = 12;
+    if (i === 20) r.pacts.start -= 3;
+  }
+  const places = [
+    [34, 1],
+    [63, -20],
+    [73, 26],
+    [104, 3],
+    [-58, -12],
+    [-85, 27],
+    [42, 40],
+    [-28, -31],
+    [104, -42],
+  ];
+  places.forEach(([dx, dy], j) =>
+    Object.assign(r.spawn((j + 1) % 8), {
+      x: 540 + dx,
+      y: 240 + dy,
+      cd: 60,
+      face: dx > 0 ? -1 : 1,
+      v: 3,
+      hp: 5000,
+      max: 5000,
+    }),
+  );
+  studyStep = 0;
+}
+function combatPage(idx = 2) {
+  resetCombat();
+  const i = demoId;
+  const titleText =
+    i < 4
+      ? weapons[12 + i].name
+      : i < 8
+        ? evolutions[i + 8][0]
+        : i < 18
+          ? fusions[i - 3][0]
+          : curses[i - 18][0];
+  page(
+    "effects",
+    tag(
+      ["Arma", "Evolução", "Fusão", "Maldição"][
+        i < 4 ? 0 : i < 8 ? 1 : i < 18 ? 2 : 3
+      ] +
+        " • " +
+        (i + 1) +
+        " / 26",
+    ) +
+      title(titleText) +
+      '<canvas id="arenaStudy" width="264" height="146"></canvas><div class="studyControls">' +
+      btn("‹", "prevFx") +
+      btn(slowMo ? "Velocidade ½×" : "Velocidade 1×", "speed", "gold") +
+      btn("›", "nextFx") +
+      "</div>" +
+      back(),
+    idx,
+  );
+}
+function animateCombat(dt: number) {
+  studyAcc += Math.min(0.07, dt) * (slowMo ? 0.5 : 1);
+  while (studyAcc >= 1 / 60) {
+    studyAcc -= 1 / 60;
+    if (studyStep >= 240) resetCombat();
+    const r = studyRun;
+    if (studyStep % 48 === 3 && [1, 5, 8, 10, 14, 15, 22, 23].includes(demoId))
+      r.shoot(r.enemies[3], -1, Math.PI + 0.026, 120, 1.6);
+    if (demoId === 22 && studyStep % 60 === 33) r.coins += 10;
+    if (demoId === 19 && studyStep === 80) {
+      r.inv = 0;
+      r.hp = r.max;
+      r.hurt(1);
+      r.inv = 20;
+    }
+    r.stepGame(1 / 60, 0, 0);
+    studyStep++;
+  }
+  const c = $("arenaStudy") as HTMLCanvasElement;
+  view.draw(c.getContext("2d")!, studyRun, c.width, c.height, dt);
+}
+
 let specimen = 1,
   poseIndex = 0;
 function gallery(idx = 2) {
@@ -762,6 +882,19 @@ function animateGallery() {
 }
 
 function action(a: string, dir = 1) {
+  if (demo && ["effects", "prevFx", "nextFx", "speed"].includes(a)) {
+    sfx("select");
+    if (a === "speed") {
+      slowMo = !slowMo;
+      ui.querySelector('[data-a="speed"]')!.textContent = slowMo
+        ? "Velocidade ½×"
+        : "Velocidade 1×";
+    } else {
+      if (a !== "effects") demoId = (demoId + (a === "nextFx" ? 1 : 25)) % 26;
+      combatPage(a === "prevFx" ? 0 : 2);
+    }
+    return;
+  }
   if (demo && ["gallery", "prevMob", "nextMob", "pose"].includes(a)) {
     sfx("select");
     if (a === "gallery") {
@@ -1156,6 +1289,7 @@ let elapsed = 0,
   uiTick = 0;
 function tick(g: CanvasRenderingContext2D, dt: number) {
   elapsed += dt;
+  if (demo && state === "effects") animateCombat(dt);
   if (demo && state === "gallery") animateGallery();
   const artFrame = Math.floor(elapsed * 7);
   if (artFrame !== lastArtFrame && state !== "play" && state !== "studio") {

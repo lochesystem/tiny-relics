@@ -13,7 +13,17 @@ import { tower, naur } from "./naurArt";
 import { Nauro } from "./nauro";
 import type { Run, Point } from "./run";
 import { at, dir, gap, moonAngle, moonRadius } from "./tide";
-import { art } from "./relicArt";
+import {
+  aegis,
+  blit,
+  beam,
+  missile,
+  variant,
+  surf,
+  tones,
+  lens,
+  seal,
+} from "./surfArt";
 const { cos, sin, PI, round, min, max } = Math;
 export function lighthouse(g: Ctx, r: Run) {
   const b = r.encounter;
@@ -38,6 +48,7 @@ export function tideFx(g: Ctx, r: Run, front: boolean) {
     b = r.encounter;
   const { dot, box, oval, orb, gem, line, star, path, poly } = pixels(g);
   const cam = r.camera!;
+  const phase = Math.floor(t * 18) % 12;
   const show = (q: Point) =>
     q.x > cam.left - 50 &&
     q.x < cam.left + cam.width + 50 &&
@@ -139,26 +150,33 @@ export function tideFx(g: Ctx, r: Run, front: boolean) {
       if (b.pose === "special" || b.move === 3) pointer(b.tower, R[4]);
     }
     for (const z of s.clocks) {
-      oval(z.center.x, z.center.y, z.rad, z.rad, "#2c78863d");
-      ring(z.center, z.rad, "#184566");
-      ring(z.center, z.rad - 2, J[5]);
-      for (let j = 0; j < 12; j++) {
-        const a = (j * PI) / 6,
-          u = at(z.center, a, z.rad - 4);
-        dot(u.x, u.y, B[5], 2);
-      }
-      const u = at(z.center, (z.end - t) * -5, z.rad - 8);
-      line(z.center.x, z.center.y, u.x, u.y, B[4], 2);
+      const life = (t - z.start) / (z.end - z.start),
+        id = variant(z.w);
+      blit(
+        g,
+        surf(id, Math.floor(life * 24) % 12),
+        z.center.x,
+        z.center.y,
+        z.rad * 2.46,
+      );
+      const hand = life * PI * 4 * (z.w.evo ? -1 : 1);
+      const v = at(z.center, hand, z.rad * 0.87);
+      blit(g, seal(2, phase), v.x, v.y, 20);
     }
     for (const v of s.plates) {
-      oval(v.p.x, v.p.y, 16, 10, "#aa4f16aa");
-      gem(v.p.x, v.p.y - 4, 11, 7, B);
+      oval(v.p.x, v.p.y, 16, 9, "#a6541a66");
+      blit(g, aegis(15, phase), v.p.x, v.p.y - 6, 34);
     }
-    for (const l of s.rays)
-      if (l.next - t < 0.2)
-        for (const a of l.lines)
-          for (let i = 1; i < a.length; i++)
-            line(a[i - 1].x, a[i - 1].y, a[i].x, a[i].y, "#d3ffff96");
+    for (const l of s.rays) {
+      const id = variant(l.w);
+      if (l.next - t > 0.19) continue;
+      if (l.next - t > 0.12)
+        for (const path of l.lines)
+          for (let j = 1; j < path.length; j++)
+            beam(g, path[j - 1], path[j], id, t, 0, false, true);
+      const q = l.lines[0][0];
+      blit(g, lens(id, phase), q.x, q.y - 6, 38);
+    }
   }
   for (const m of s.marks) {
     const { type: k, a, b: d, width: w } = m;
@@ -182,22 +200,19 @@ export function tideFx(g: Ctx, r: Run, front: boolean) {
       front !==
       (ray ||
         k === "drop" ||
+        k === "rewind" ||
         k === "bite" ||
         k === "moons" ||
         (hostile && active && k !== "glass"))
     )
       continue;
-    if (hostile || ray) {
+    if (ray) {
+      beam(g, a, d, m.visual ? variant(m.visual) : 2, t, q, !!m.branch);
+      continue;
+    }
+    if (hostile) {
       const cold = k === "glass" && age > 0.4;
-      const bright = cold
-        ? J[4]
-        : ray
-          ? k === "blood"
-            ? R[3]
-            : k === "star"
-              ? B[4]
-              : J[4]
-          : R[3];
+      const bright = cold ? J[4] : R[3];
       if (k === "facet") continue;
       if (k === "sweep" || k === "beam") pointer(a, R[4]);
       if (w > 9 || k === "glass") {
@@ -222,9 +237,9 @@ export function tideFx(g: Ctx, r: Run, front: boolean) {
             gem(j, 3 * sin(j), 3, active && !cold ? 8 : 3, cold ? J : R);
         g.restore();
       } else if (active) {
-        line(a.x, a.y, d.x, d.y, ray ? "#1328498a" : "#831a46ab", 2 * w + 3);
+        line(a.x, a.y, d.x, d.y, "#831a46ab", 2 * w + 3);
         line(a.x, a.y, d.x, d.y, bright, 2 * w);
-        line(a.x, a.y, d.x, d.y, salt, ray ? 1 : 3);
+        line(a.x, a.y, d.x, d.y, salt, 3);
         for (let j = 0; j < len; j += 21) {
           const u = at(a, ang, (j + t * 110) % len);
           star(u.x, u.y, bright, 3);
@@ -247,34 +262,52 @@ export function tideFx(g: Ctx, r: Run, front: boolean) {
       g.globalAlpha = 0.68;
       g.drawImage(reef(10, t), round(a.x) - 32, round(a.y) - 56);
       g.globalAlpha = 1;
-    } else if (k === "drop" || k === "bite") {
-      const u = at(a, ang, len * q);
-      if (k === "drop") {
-        orb(u.x, u.y - 8 - sin(q * PI) * 10, w, w, R);
-      } else {
-        for (let j = -1; j <= 1; j += 2)
-          for (let i = -1; i <= 1; i++)
-            gem(d.x + i * 6, d.y - 7 + j * (3 + 8 * (1 - q)), 3, 4, R);
+    } else if (k === "drop" || k === "rewind") {
+      const dest = k === "drop" ? p : d;
+      for (let j = 4; j >= 0; j--) {
+        const z = max(0, q - 0.041 * j),
+          x = a.x + (dest.x - a.x) * z,
+          y = a.y + (dest.y - a.y) * z - 7 - 13 * sin(PI * z);
+        if (j) dot(x, y, k === "rewind" ? J[4] : R[4], 5 - j);
+        else
+          blit(
+            g,
+            missile(k === "rewind" ? 7 : 8, phase),
+            x,
+            y,
+            w === 4 ? 24 : 18,
+            ang,
+          );
       }
+    } else if (k === "bite") {
+      const id = m.visual ? variant(m.visual) : 0;
+      blit(g, surf(id, q * 12), d.x, d.y - 8, id === 4 ? 78 : 64);
     } else if (k === "moons") {
-      ring(p, moonRadius(age, m.life), "#b18efa88");
       for (let i = 0; i < 6; i++) {
-        const u = at(p, moonAngle(age, m.life, i), moonRadius(age, m.life));
-        orb(u.x, u.y, 6, 6, I);
-        oval(u.x + 2, u.y - 1, 3, 4, J[1]);
-        star(u.x - 2, u.y - 3, salt);
+        for (let j = 6; j >= 0; j--) {
+          const dt = max(0, age - 0.018 * j),
+            a = moonAngle(dt, m.life, i),
+            u = at(p, a, moonRadius(dt, m.life));
+          if (j) dot(u.x, u.y - 5, j > 3 ? I[2] : I[5], j > 3 ? 2 : 3);
+          else blit(g, missile(17, (phase + i * 2) % 12), u.x, u.y - 5, 34);
+        }
       }
     } else if (k === "bash" || k === "rose" || k === "honey") {
-      const col = k === "rose" ? R : k === "honey" ? B : J;
-      for (let j = 0; j < 48; j++) {
-        const u = at(
-          a,
-          ang + (j / 47 - 0.5) * (k === "honey" ? 6.28 : 2.6),
-          w * (0.48 + 0.5 * q),
-        );
-        dot(u.x, u.y, col[4], 3);
-        dot(u.x, u.y, salt);
+      const id = m.visual ? variant(m.visual) : 1;
+      // Wide fusion hits travel at full radius, without upscaling the whole sprite.
+      const radius = min(w, 78);
+      const travel = (w - radius) * min(1, q * 1.7);
+      const shift = at(a, ang, travel);
+      g.save();
+      g.globalAlpha *= min(1, (1 - q) * 4) * (w > 90 ? 0.83 : 1);
+      blit(g, surf(id, q * 12), shift.x, shift.y - 5, radius * 2.4, ang);
+      if (w > 90) {
+        for (let j = -2; j <= 2; j++) {
+          const pt = at(a, ang + j * 0.55, w * min(1, 0.4 + q * 0.89));
+          blit(g, missile(id, phase), pt.x, pt.y - 5, 22, ang + j * 0.55);
+        }
       }
+      g.restore();
     } else {
       oval(
         a.x,
@@ -326,26 +359,33 @@ export function tideFx(g: Ctx, r: Run, front: boolean) {
     const full = r.pacts.id === 5,
       w = s.shield,
       h = full ? PI : w && w.rank >= 2 ? 1.18 : 0.915;
+    const id = full ? 5 : w ? variant(w) : 1,
+      c = tones[id],
+      ready = full || s.charges > 0;
     for (let j = 0; j < (w?.evo && !full ? 2 : 1); j++) {
-      for (let i = -h; i <= h; i += 0.055) {
-        const v = at(p, s.facing + i + j * PI, 22);
-        dot(v.x, v.y - 4, ink, 3);
-        dot(v.x + 1, v.y - 3, full || s.charges ? J[5] : SILVER, 1);
+      const a = s.facing + j * PI;
+      for (let i = -h; i <= h; i += 0.04) {
+        const u = at(p, a + i, 22);
+        dot(u.x, u.y - 5, ready ? c[0] : "#453a57", 3);
+        dot(u.x, u.y - 5, ready ? c[2] : "#91859a");
+        if (ready && sin(i * 5 - 6 * t) > 0.18) {
+          const v = at(p, a + i, 24);
+          dot(v.x, v.y - 5, c[3]);
+        }
       }
-      if (w) {
-        let v = at(p, s.facing + j * PI, 22);
-        g.drawImage(
-          art(
-            w.fusion >= 0 ? "fusion" : w.evo ? "evolution" : "weapon",
-            w.fusion >= 0 ? w.fusion : 13,
-            t * 8,
-          ),
-          round(v.x - 8),
-          round(v.y - 12),
-          16,
-          16,
-        );
-      }
+      const u = at(p, a, 22);
+      g.globalAlpha = ready ? 1 : 0.55;
+      blit(g, aegis(id, phase), u.x, u.y - 5, w?.evo ? 28 : 24);
+      g.globalAlpha = 1;
+      if (id === 10 || id === 14)
+        for (let n = 0; n < (id === 10 ? s.held : s.seeds); n++) {
+          let q = at(
+            p,
+            a + (n % 2 ? 1 : -1) * (0.55 + Math.floor(n / 2) * 0.2),
+            22,
+          );
+          blit(g, missile(id, phase), q.x, q.y - 5, 14);
+        }
     }
     if (!full)
       for (let i = 0; i < s.charges; i++)
@@ -353,4 +393,3 @@ export function tideFx(g: Ctx, r: Run, front: boolean) {
   }
   g.restore();
 }
-const SILVER = "#9f8599";
