@@ -582,15 +582,6 @@ small,
   border: 1px solid #d19463;
   border-radius: 4px;
 }
-.btn.region {
-  border: 0;
-  box-shadow: none;
-  background: none;
-  padding: 0;
-  min-height: 3cqh;
-  color: #a5efcf;
-  font-size: 0.87em;
-}
 .btn.land {
   display: block;
   padding: 0 0 1cqh;
@@ -788,9 +779,6 @@ small,
   .desc {
     min-height: 1.25em;
   }
-  .btn.region {
-    min-height: 7cqh;
-  }
   #ui:is(
       [data-state="collection"],
       [data-state="realms"],
@@ -833,7 +821,7 @@ small,
     gap: 1.2cqh;
     padding-block: 1.75cqh;
   }
-  #ui[data-state="menu"] .btn:not(.region) {
+  #ui[data-state="menu"] .btn {
     min-height: 9.6cqh;
   }
 }
@@ -855,7 +843,7 @@ small,
 #ui[data-state="menu"] .panel {
   gap: 1.25cqh;
 }
-#ui[data-state="menu"] .btn:not(.region) {
+#ui[data-state="menu"] .btn {
   min-height: 5.6cqh;
 }
 #ui[data-state="arsenal"] .panel {
@@ -1129,10 +1117,10 @@ small,
     width: min(100%, 123cqh);
     row-gap: 2.1cqh;
   }
-  #ui[data-state="menu"] :is(.gold, .region, [data-a="intro"]) {
+  #ui[data-state="menu"] :is(.gold, [data-a="intro"]) {
     grid-column: 1/-1;
   }
-  #ui[data-state="menu"] .btn:not(.region) {
+  #ui[data-state="menu"] .btn {
     min-height: 10cqh;
   }
   #ui[data-state="arsenal"] .panel {
@@ -1490,7 +1478,7 @@ small,
     row-gap: 1.25cqh;
     padding-block: 1.8cqh;
   }
-  #ui[data-state="menu"] .panel:has([data-a="duel"]) .btn:not(.region) {
+  #ui[data-state="menu"] .panel:has([data-a="duel"]) .btn {
     min-height: 8.9cqh;
   }
 }
@@ -1535,7 +1523,7 @@ small,
 #ui[data-state="effects"] button {
   min-height: 9cqh;
 }
-#ui[data-state="menu"] .panel:has([data-a="effects"]) .btn:not(.region) {
+#ui[data-state="menu"] .panel:has([data-a="effects"]) .btn {
   min-height: 7.7cqh;
 }
 #ui[data-state="bells"] [data-a^="ring"] {

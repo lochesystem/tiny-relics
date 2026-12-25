@@ -257,10 +257,9 @@ function menu() {
       profile
         ? "Teste • " +
             (profile === "mapas" ? "Mapas livres" : "Confronto final")
-        : "Twin Tails • 0.6.1",
+        : "Twin Tails • 0.6.2",
     ) +
       title("Tiny Relics") +
-      btn("Bioma • " + realms[region].name + " ›", "realms", "region") +
       (profile
         ? (count(save) === 5
             ? btn("Enfrentar o Ceifador", "finalFight", "gold")
@@ -274,7 +273,7 @@ function menu() {
         : "") +
       btn(
         profile ? "Jogar do início" : "Jogar",
-        "arsenal",
+        "realms",
         profile ? "" : "gold",
       ) +
       btn("Campanário  ·  " + count(save) + "/5", "bells") +
@@ -298,7 +297,6 @@ function menu() {
       btn("Conquistas", "ach") +
       btn("Configurações", "settings") +
       btn("Tela inicial", "intro"),
-    1,
   );
 }
 function regions() {
@@ -1385,6 +1383,7 @@ function action(a: string, dir = 1) {
     else if (state === "pause" || state === "quit") resume();
     else if (state === "pad") settings(6);
     else if (state === "menu") intro();
+    else if (state === "arsenal") regions();
     else if (state === "settings" && paused) pause();
     else if (!["intro", "chest", "level"].includes(state)) menu();
     return;
@@ -1468,11 +1467,6 @@ function action(a: string, dir = 1) {
   if (a === "menu") menu();
   if (a === "intro") intro();
   if (a === "collection") collection();
-  if (a === "arsenal") {
-    endless = false;
-    if (!unlocked(save)[selected]) selected = 0;
-    arsenal();
-  }
   if (/^w\d+$/.test(a)) {
     selected = Number(a.slice(1));
     arsenal();
