@@ -26,7 +26,7 @@ function arena(id = 0) {
 function tick(r, n) {
   for (let i = 0; i < n; i++) r.stepGame(1 / 60);
 }
-for (let id = 0; id < 12; id++)
+for (let id = 0; id < weapons.length; id++)
   test(
     weapons[id].name +
       ": base e evolução causam dano e respeitam a própria cadência",

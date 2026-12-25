@@ -1,3 +1,9 @@
+import { tideFx, lighthouse } from "./tideFx";
+import { dunes } from "./dunes";
+import { reefMob } from "./reef";
+import { tower } from "./naurArt";
+import { enemies } from "./catalog";
+import { officers } from "./tide";
 import { boarRow } from "./boar.ts";
 import { actor } from "./bossStage.ts";
 import { drawBossFx } from "./bossFx.ts";
@@ -122,10 +128,12 @@ export class View {
   woods?: ReturnType<typeof forest>;
   map: ReturnType<typeof dungeon> = this.ruins;
   sprites = creatures();
-  terrain(wood: boolean) {
+  sand?: ReturnType<typeof dunes>;
+  terrain(wood: boolean | number) {
+    if (wood === 2) return (this.sand ??= dunes());
     return wood ? (this.woods ??= forest()) : this.ruins;
   }
-  preview(wood: boolean) {
+  preview(wood: boolean | number, lit = false) {
     const el = document.createElement("canvas");
     el.width = 250;
     el.height = 65;
@@ -139,6 +147,13 @@ export class View {
       if (b.x >= x - 35 && b.x < x + 285 && b.y >= y && b.y < y + 124)
         map.drawFront(c, b.x, b.y);
     map.draw(c, x, y, 250, 65, 0);
+    if (wood === 2) {
+      c.save();
+      c.translate(x + 162, y + 65);
+      c.scale(0.75, 0.75);
+      tower(c, 0, 0, 0, lit, !lit);
+      c.restore();
+    }
     return el;
   }
   private labels = new Set<number>();
@@ -309,7 +324,16 @@ export class View {
       if (r.inv > 0 && Math.floor(t * 14) % 2) g.globalAlpha = 0.64;
       player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1, lead);
     };
-    if (b) drawBossFx(g, r, false);
+    tideFx(g, r, false);
+    if (r.pacts.id === 3)
+      for (const d of [-1, 1]) {
+        g.save();
+        g.translate(round(p.x) + d * 22, round(p.y) - 6);
+        g.globalAlpha = 0.6;
+        drawHero();
+        g.restore();
+      }
+    if (b && !r.dunes) drawBossFx(g, r, false);
     const chars: (Enemy | null | { x: number; y: number })[] = [
       ...r.enemies.filter((e) => e.hp > 0 && visible(e) && !(b && e.k === 8)),
       ...this.map.obstacles.filter(visible),
@@ -320,7 +344,8 @@ export class View {
     chars.sort((a, b) => (a || p).y - (b || p).y);
     for (const e of chars) {
       if (b && e === b) {
-        actor(g, r);
+        if (r.dunes) lighthouse(g, r);
+        else actor(g, r);
         continue;
       }
       if (e === r.slime) {
@@ -334,7 +359,7 @@ export class View {
       if (e && !("k" in e)) {
         g.save();
         if (
-          (r.forest &&
+          ((r.forest || r.dunes) &&
             Math.abs(p.x - e.x) < 32 &&
             p.y < e.y &&
             p.y > e.y - 70) ||
@@ -347,18 +372,21 @@ export class View {
       }
       const x = Math.round((e || p).x),
         y = Math.round((e || p).y),
-        scale = e?.k === 8 ? 2 : e?.elite ? 1.4 : 1;
+        scale = r.dunes ? 1 : e?.k === 8 ? 2 : e?.elite ? 1.4 : 1;
       g.save();
       g.translate(x, y);
       const boar = r.forest && e?.k === 7;
       const rank = r.forest && e?.elite;
       g.scale(scale, scale);
-      box(-7, -2, 14, 4, "#27133166");
+      if (r.dunes && e?.elite) {
+        box(-16, -3, 32, 5, "#38123355");
+        box(-12, -4, 24, 7, "#39163838");
+      } else box(-7, -2, 14, 4, "#27133166");
       box(-5, 2, 10, 1, "#28143442");
       if (e) {
         if (Math.abs(e.x - p.x) < e.r + 8 && Math.abs(e.y - p.y) < e.r + 9)
           overlapping = true;
-        if (e.charge > 0.38) {
+        if (!r.dunes && e.charge > 0.38) {
           g.save();
           g.rotate(e.angle);
           box(0, -6, boar ? 83 / scale : 83, 12, "#ff6b6755");
@@ -378,11 +406,26 @@ export class View {
           for (const i of [-3, 0, 3]) box(i, -31, 1, 3, "#fff395");
           box(0, -29, 1, 1, "#47ffe7");
         }
-        if ((rank || e.hp < e.max) && e.k !== 8) {
-          box(-8, -26, 16, 3, "#271530");
+        if (r.dunes && e.elite) {
+          g.save();
+          g.font = "bold 8px Pixelify Sans, sans-serif";
+          g.textAlign = "center";
+          g.lineWidth = 2;
+          g.strokeStyle = "#1a122a";
+          g.fillStyle = "#fff0b1";
+          const label = enemies[28 + officers.indexOf(e.k)] ?? "Elite";
+          g.strokeText(label, 0, -46);
+          g.fillText(label, 0, -46);
+          box(-18, -43, 36, 4, "#271530");
+          box(-17, -42, Math.ceil((34 * e.hp) / e.max), 2, "#ffce6f");
+          g.restore();
+        }
+        if (!(r.dunes && e.elite) && (rank || e.hp < e.max) && e.k !== 8) {
+          const barY = r.dunes ? -29 : -26;
+          box(-8, barY, 16, 3, "#271530");
           box(
             -7,
-            -25,
+            barY + 1,
             Math.ceil((e.hp / e.max) * 14),
             1,
             e.elite ? "#ffce6f" : "#ff736c",
@@ -401,22 +444,26 @@ export class View {
         const row = boar ? boarRow(e.elite, action) : e.k;
         g.scale(action ? (cos(e.angle) < 0 ? -1 : 1) : e.face, 1);
         const drawMob = () =>
-          g.drawImage(
-            r.forest ? this.sprites : mobs,
-            32 *
-              (Math.floor(
-                t * (action === 2 ? 16 : action === 1 ? 10 : 7) + e.id,
-              ) %
-                4),
-            row * 32,
-            32,
-            32,
-            -16,
-            -30,
-            32,
-            32,
-          );
+          r.dunes
+            ? reefMob(g, e.k, e.elite, t + e.id, e.charge)
+            : g.drawImage(
+                r.forest ? this.sprites : mobs,
+                32 *
+                  (Math.floor(
+                    t * (action === 2 ? 16 : action === 1 ? 10 : 7) + e.id,
+                  ) %
+                    4),
+                row * 32,
+                32,
+                32,
+                -16,
+                -30,
+                32,
+                32,
+              );
         drawMob();
+        if (e.petals || (e.ruby && e.ruby > t))
+          sprite(art("fusion", 9, frame), 0, -25, 13);
         if (e.frozen > 0) sprite(prop("ice", frame), 0, -6);
         if (e.burn > 0) sprite(prop("burn", frame), -5, -12);
         if (e.flash > 0) {
@@ -534,16 +581,31 @@ export class View {
         box(-11, -1, 2, 1, c);
         box(-13, 1, 1, 1, c);
       }
-      sprite(
-        projectile(
-          id,
-          Math.floor(t * (id === 6 ? 26 : 12)),
-          b.fusion >= 0 ? 2 : b.evo ? 1 : 0,
-        ),
-        0,
-        0,
-        d,
-      );
+      if (evil) {
+        g.strokeStyle = "#fffbe5";
+        g.lineWidth = 1;
+        g.beginPath();
+        g.arc(0, 0, 6, 0, tau);
+        g.stroke();
+      }
+      if (!evil && (b.fusion === 10 || b.weapon.leech))
+        sprite(
+          art("fusion", b.fusion === 10 ? 10 : 5, frame),
+          0,
+          0,
+          b.fusion === 10 ? 2 * b.size + 4 : 12,
+        );
+      else
+        sprite(
+          projectile(
+            id,
+            Math.floor(t * (id === 6 ? 26 : 12)),
+            b.fusion >= 0 ? 2 : b.evo ? 1 : 0,
+          ),
+          0,
+          0,
+          d,
+        );
       g.restore();
     }
     this.labels.clear();
@@ -678,7 +740,11 @@ export class View {
       }
       g.restore();
     }
-    if (b) {
+    tideFx(g, r, true);
+    if (b && r.dunes) overlapping ||= dist(p, b) < 62;
+    if (r.sea.marks.length || r.sea.shield || r.pacts.id === 5)
+      overlapping = true;
+    if (b && !r.dunes) {
       drawBossFx(g, r, true);
       overlapping ||= b.hazards.some(
         (h) => Math.abs(h.x - p.x) < 28 && Math.abs(h.y - p.y) < 46,

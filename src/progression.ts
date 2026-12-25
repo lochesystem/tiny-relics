@@ -90,7 +90,7 @@ export class Build {
       r.stats[9] && r.stats[10] && r.stats[11]
         ? 6
         : scores.indexOf(Math.max(...scores)) ||
-          [1, 5, 4, 3, 4, 3, 4, 2, 5, 4, 1, 2][r.weapon];
+          [1, 5, 4, 3, 4, 3, 4, 2, 5, 4, 1, 2, 2, 5, 6, 3][r.weapon];
     discover(r.save, "slime", this.slime);
     r.say(slimes[this.slime][0] + " • " + slimes[this.slime][1]);
     r.sound("morph");
@@ -140,13 +140,16 @@ export class Build {
     flags.forEach((ok, id) => {
       const s = this.slots.find((v) => v.id === id);
       if (
-        s ? s.level < 8 : ok && this.slots.length < 4 && !this.consumed.has(id)
+        s
+          ? s.level < 8
+          : ok && this.slots.length < r.pacts.limit && !this.consumed.has(id)
       )
         pool.push(token("weapon", id, tier));
     });
     const has = (...ids: number[]) =>
       this.slots.some((s) => ids.includes(s.id));
     this.passives.forEach((lv, id) => {
+      if (id === 6 && r.pacts.id === 0) return;
       if (lv >= 5 || (!lv && this.full)) return;
       if (
         id === 2 &&
@@ -156,7 +159,7 @@ export class Build {
         return;
       if (
         id === 3 &&
-        !has(3, 4, 6, 7, 8, 11) &&
+        !has(3, 4, 6, 7, 8, 11, 15) &&
         !r.stats[9] &&
         !r.stats[11] &&
         this.slime !== 1
@@ -164,7 +167,7 @@ export class Build {
         return;
       if (id === 5 && !has(5, 6) && this.slime !== 3 && this.slime !== 6)
         return;
-      if (id === 4 && !has(0, 1, 3, 4, 7, 8, 11)) return;
+      if (id === 4 && !has(0, 1, 3, 4, 7, 8, 11, 13, 15)) return;
       pool.push(token("passive", id, tier, delta[id]));
     });
     for (let id = 9; id <= 11; id++)
@@ -193,13 +196,16 @@ export class Build {
       if (o && picks.length < 3 && !picks.includes(o)) picks.push(o);
     };
     take(own[0]);
+    if (r.dunes && own.length > 1 && r.time > 190 && Math.random() < 0.48)
+      take(own[1]);
     take(matched && Math.random() < 0.52 ? matched : support[0]);
     if (found.length && (this.slots.length === 1 || Math.random() < 0.62))
       take(found[0]);
     fresh.forEach(take);
     eligible.forEach(take);
     shuffle(picks);
-    if (picks.length < 3 && r.hp < r.max) picks.push(token("heal", 0, 2, 30));
+    if (r.pacts.id !== 0 && picks.length < 3 && r.hp < r.max)
+      picks.push(token("heal", 0, 2, 30));
     if (picks.length < 3) picks.push(token("coins", 0, 3, 45));
     r.offers = picks;
   }
@@ -209,6 +215,8 @@ export class Build {
       this.slots.some((s) => ids.includes(s.id));
     const options = Array.from({ length: 12 }, (_, i) => i).filter(
       (i) =>
+        !(r.pacts.id === 0 && (i === 2 || i === 10)) &&
+        !(r.pacts.id === 3 && i === 6) &&
         !this.blessings.includes(i) &&
         (i !== 1 ||
           has(11) ||
@@ -261,8 +269,9 @@ export class Build {
       this.passives[id]++;
       if (attr[id] >= 0) r.stats[attr[id]] += bonus;
       if (id === 9) {
-        r.max += bonus;
-        r.hp += bonus;
+        const gain = r.pacts.id === 0 ? Math.ceil(0.45 * bonus) : bonus;
+        r.max += gain;
+        if (r.pacts.id !== 0) r.hp += gain;
       }
     } else if (kind === "element") r.stats[id] += bonus;
     else if (kind === "evolution" && s) {
@@ -283,7 +292,8 @@ export class Build {
         r.stats[0] += 65;
       }
     } else if (kind === "coins") r.coins += bonus;
-    else if (kind === "heal") r.hp = Math.min(r.max, r.hp + bonus);
+    else if (kind === "heal" && r.pacts.id !== 0)
+      r.hp = Math.min(r.max, r.hp + bonus);
     if (!["coins", "heal", "element"].includes(kind)) {
       if (
         !r.save.seen.includes(kind + ":" + id) &&

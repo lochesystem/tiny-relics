@@ -1354,3 +1354,168 @@ small,
       0 0 1em var(--core);
   }
 }
+
+#hud #visit {
+  position: absolute;
+  left: 50%;
+  bottom: 17%;
+  transform: translateX(-50%);
+  font: inherit;
+  font-size: clamp(13px, 3.5cqmin, 20px);
+  color: #fff2ae;
+  background: #402343f5;
+  border: 2px solid #ffba7a;
+  width: auto;
+  height: auto;
+  padding: 0.6em 1em;
+  white-space: nowrap;
+}
+#oath {
+  position: absolute;
+  right: 3%;
+  bottom: 9%;
+  color: #ffcfad;
+  text-shadow: 1px 1px #170d28;
+}
+.pact {
+  border-color: #b76b9b;
+  background: #321832;
+}
+.pact .gain {
+  color: #90f4ce;
+}
+.pact .cost {
+  color: #ffaa99;
+}
+.pact small {
+  display: block;
+  margin-top: 0.3em;
+}
+#ui[data-state="arsenal"] .weapons {
+  grid-template-columns: repeat(4, 1fr);
+}
+#ui[data-state="book"] .shelf:has(button:nth-child(20)) {
+  grid-template-columns: repeat(7, 1fr);
+}
+@media (orientation: landscape) {
+  #ui[data-state="arsenal"] .weapons {
+    grid-template-columns: repeat(8, 1fr);
+  }
+  #ui[data-state="realms"] .panel {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: min(100%, 156cqh);
+    gap: 2cqh;
+  }
+  #ui[data-state="realms"] .panel > :not(.land) {
+    grid-column: 1/-1;
+  }
+  #ui[data-state="realms"] .land {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  #ui[data-state="realms"] .landscape {
+    width: 100%;
+  }
+  #ui[data-state="market"] .panel {
+    width: min(100%, 148cqh);
+  }
+}
+
+@media (orientation: landscape) {
+  #ui[data-state="arsenal"] .panel > h2 {
+    grid-column: 1;
+  }
+  #ui[data-state="arsenal"] .panel > h3 {
+    grid-column: 2;
+  }
+  #ui[data-state="realms"] .land small {
+    font-size: 0.76em;
+  }
+}
+
+#ui[data-state="chest"] .panel:has(.choice:nth-of-type(4)) {
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+#ui[data-state="chest"] .panel:has(.choice:nth-of-type(4)) > * {
+  flex-shrink: 0;
+  touch-action: pan-y;
+}
+#ui[data-state="chest"] .panel:has(.choice:nth-of-type(4)) .choice {
+  min-height: max-content;
+}
+#ui[data-state="market"] .panel {
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+#ui[data-state="market"] .choice {
+  flex-shrink: 0;
+}
+#ui[data-state="shore"] .icon {
+  align-self: center;
+  width: 5em;
+  height: 5em;
+}
+#boss.nacre:not(:empty) {
+  --rim: #79efd5;
+  --core: #20b29c;
+  --shine: #fff5d5;
+  --low: #385186;
+}
+#boss.nacre span {
+  display: inline-block;
+  font-size: 0.85em;
+}
+@media (orientation: landscape) {
+  #ui[data-state="chest"] .panel:has(.choice:nth-of-type(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    width: min(100%, 169cqh);
+  }
+  #ui[data-state="chest"] .panel:has(.choice:nth-of-type(4)) .choice {
+    flex-direction: row;
+    padding: 1.3cqh;
+    text-align: left;
+    font-size: 0.88em;
+  }
+  #ui[data-state="chest"] .panel:has(.choice:nth-of-type(4)) .icon {
+    width: 10cqh;
+    height: 10cqh;
+  }
+  #ui[data-state="menu"] .panel:has([data-a="duel"]) {
+    row-gap: 1.25cqh;
+    padding-block: 1.8cqh;
+  }
+  #ui[data-state="menu"] .panel:has([data-a="duel"]) .btn:not(.region) {
+    min-height: 8.9cqh;
+  }
+}
+#ui[data-state="gallery"] .panel {
+  width: min(100%, 116cqh);
+  gap: min(2cqh, 1em);
+}
+#study {
+  display: block;
+  width: 100%;
+  max-height: 49cqh;
+  aspect-ratio: 240/124;
+  object-fit: contain;
+  image-rendering: pixelated;
+  align-self: center;
+}
+.studyControls {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  gap: 0.5em;
+}
+#ui[data-state="gallery"] button {
+  min-height: 9cqh;
+}
+#ui[data-state="menu"] .panel:has([data-a="gallery"]) {
+  overflow-y: auto;
+  touch-action: pan-y;
+}

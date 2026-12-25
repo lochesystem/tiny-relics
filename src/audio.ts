@@ -120,6 +120,27 @@ export function music(track: string) {
 
 // Layer and retime the game's own recordings, retaining the same voice limit.
 const variation: Record<string, [string, number, number, number][]> = {
+  glass: [
+    ["hit", 1.6, 0.42, 0],
+    ["collect", 1.72, 0.4, 0.03],
+  ],
+  reflect: [
+    ["hit", 1.4, 0.64, 0],
+    ["chest", 1.9, 0.46, 0.02],
+  ],
+  drain: [["collect", 0.72, 0.48, 0]],
+  bite: [
+    ["shot", 0.8, 0.42, 0],
+    ["hit", 0.83, 0.32, 0.05],
+  ],
+  bell: [
+    ["chest", 0.71, 0.84, 0],
+    ["level", 0.78, 0.36, 0.05],
+  ],
+  prism: [
+    ["magic", 1.42, 0.55, 0],
+    ["shot", 1.37, 0.56, 0.18],
+  ],
   "sun-intro": [
     ["hurt", 0.44, 0.74, 0],
     ["chest", 0.58, 0.75, 0.3],

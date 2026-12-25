@@ -1,7 +1,14 @@
 // Original 32-pixel illustrations. Coordinates are in the atlas' native grid.
 // Ramps run from dark edge to reflected light; outlines are added at the end.
+import { seaIcon } from "./seaIcons";
 export type ArtKind =
-  "weapon" | "evolution" | "fusion" | "passive" | "blessing" | "slime";
+  | "curse"
+  | "weapon"
+  | "evolution"
+  | "fusion"
+  | "passive"
+  | "blessing"
+  | "slime";
 const cache = new Map<string, HTMLCanvasElement>();
 const ramp = (v: string) => v.split(" ").map((s) => "#" + s);
 const ink = "#20152f",
@@ -47,7 +54,7 @@ class Mini {
       const xs: number[] = [];
       for (let i = 0; i < v.length; i += 2) {
         const j = (i + 2) % v.length;
-        if ((v[i + 1] > y) !== (v[j + 1] > y))
+        if (v[i + 1] > y !== v[j + 1] > y)
           xs.push(
             v[i] + ((y - v[i + 1]) * (v[j] - v[i])) / (v[j + 1] - v[i + 1]),
           );
@@ -2163,6 +2170,15 @@ export function art(kind: ArtKind, id: number, frame = 0): HTMLCanvasElement {
   const key = kind + "." + id + "." + f;
   const saved = cache.get(key);
   if (saved) return saved;
+  if (
+    kind === "curse" ||
+    (kind === "fusion" && id >= 5) ||
+    (["weapon", "evolution"].includes(kind) && id >= 12)
+  ) {
+    const c = seaIcon(kind, id, f);
+    cache.set(key, c);
+    return c;
+  }
   const s = new Mini();
   switch (kind) {
     case "weapon":

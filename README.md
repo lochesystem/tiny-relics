@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.4.2**
+**Ruínas da Brasa, Floresta da Lua e Dunas de Vidro • Twin Tails • 0.5.1**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -20,8 +20,32 @@ Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece
 | Bumerangue de Biscoito | Derrote 12 inimigos no total |
 | Girassol Mágico | Derrote 500 inimigos no total |
 | Bolhas de Slime | Vença o Cervo do Eclipse |
+| Dente de Rubi | Vença um elite das Dunas |
+| Escudo de Nácar | Entre nas Dunas de Vidro |
+| Prisma de Bolso | Vença o Cervo do Eclipse |
+| Ampulheta de Maré | Vença os três elites diferentes das Dunas |
 
 Arraste para andar, use WASD ou as setas, ou conecte um controle reconhecido pelo navegador. Os ataques são automáticos. No controle, use A para confirmar, B para voltar, Start para pausar e LB/RB para navegar no arsenal. Para diagnosticar um GameSir, aperte um botão com o jogo visível e abra Configurações → Testar e mapear controle. O mapeamento depende do modelo e do modo de conexão.
+
+## Versão 0.5.1 · Bestiário das Dunas
+
+Oito criaturas e três elites receberam novos sprites. A versão de treino inclui **Ver monstros** para alternar entre movimento, preparação e ataque. Use as setas da galeria para examinar as doze criaturas, incluindo Nauro.
+
+O Siri de Lata mantém a direção da pinça até o fim do beliscão. O aviso agora alcança até 22 pixels à frente do corpo. O Almirante Ferrugem mantém a investida longa. Os testes verificam direção e alcance do beliscão e percorrem os 264 quadros das criaturas comuns e elites para identificar cortes e partes desconectadas.
+
+## Versão 0.5.0 · Dunas de Vidro
+
+Vença o Cervo do Eclipse para liberar a terceira região. Uma vitória registrada em versão anterior também vale. O Mercado Submerso oferece dois pactos às 03:30 e retorna às 06:30 se você ainda não tiver selado nenhum. Cada maldição dura uma partida. Ao vencer Nauro, o Último Faroleiro, você pode habilitar o Mercado nas regiões anteriores pelo seletor de biomas.
+
+O arsenal ganhou quatro armas, quatro evoluções e dez fusões. No baú lendário, escolha o par que quer fundir ou conserve as armas. Na luta com Nauro, observe a direção das pinças e use o intervalo após a queda para atacar o núcleo. A torre fica na areia na segunda fase. Continue mirando no caranguejo.
+
+### Verificação local
+
+- `npm test` verifica o combate, as receitas, a progressão e as rotas de esquiva.
+- `node tests/nauro-balance.mjs 3` compara oito builds com dois padrões de movimentação, em arena sem obstáculos. Cada linha mostra resultados, tempos, vida restante, cura por drenagem, dano ao chefe e segundos no ar.
+- `node tests/benchmark.mjs --perks --dunes 0 3 12 13 14 15` simula partidas com seis armas iniciais.
+- `npm run build && node tools/portable.mjs /tmp/Tiny-Relics-Completo.html --release` gera a versão portátil com progressão normal.
+- `npx vite build --mode showcase && node tools/portable.mjs /tmp/Tiny-Relics-Treino.html` gera o treino com save separado e atalhos para Nauro, pactos e fusões. Execute em seguida `npm run build` para restaurar a distribuição normal em dist.
 
 ## Versão 0.4.2 · Javali da Floresta da Lua
 

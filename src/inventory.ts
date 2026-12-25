@@ -1,3 +1,6 @@
+import { curses } from "./pacts";
+import { reef } from "./reef";
+import { naur } from "./naurArt";
 import { drawBoss } from "./bossArt.ts";
 import { art, type ArtKind } from "./relicArt";
 import {
@@ -23,6 +26,7 @@ const pages = [
   "Bênçãos",
   "Slimes",
   "Bestiário",
+  "Maldições",
 ];
 const kinds = [
   "weapon",
@@ -32,6 +36,7 @@ const kinds = [
   "blessing",
   "slime",
   "enemy",
+  "curse",
 ] as const;
 type Category = (typeof kinds)[number];
 const info = {
@@ -40,13 +45,17 @@ const info = {
   evolution: evolutions,
   fusion: fusions,
   blessing: boons,
+  curse: curses.map(([n, p, c]) => [n, p + " " + c]),
   slime: slimes,
   enemy: enemies.map((name, i) => [
     name,
-    i === 18
-      ? "Aparece aos 15 minutos. Um toque encerra a partida."
-      : (i >= 9 ? "Floresta da Lua" : "Ruínas da Brasa") +
-        (i % 9 === 8 ? " • Chefe aos 09:00" : ""),
+    i >= 19
+      ? "Dunas de Vidro" +
+        (i === 27 ? " • Chefe aos 09:00" : i >= 28 ? " • Elite" : "")
+      : i === 18
+        ? "Aparece aos 15 minutos. Um toque encerra a partida."
+        : (i >= 9 ? "Floresta da Lua" : "Ruínas da Brasa") +
+          (i % 9 === 8 ? " • Chefe aos 09:00" : ""),
   ]),
 };
 export function picture(kind: Category, id: number, animate = false) {
@@ -78,7 +87,23 @@ export function paint(
         g = c.getContext("2d")!;
       g.clearRect(0, 0, 32, 32);
       g.imageSmoothingEnabled = false;
-      if (k === "enemy" && (id === 8 || id === 17)) {
+      if (k === "enemy" && id >= 19) {
+        if (id === 27) {
+          g.save();
+          g.scale(0.28, 0.28);
+          naur(g, 54, 103, frame / 7, 1, "idle", 0, 0, 0);
+          g.restore();
+        } else {
+          const s = id > 27 ? (id === 30 ? 48 : 32) : 64;
+          g.drawImage(
+            reef(id > 27 ? id - 20 : id - 19, frame / 7),
+            16 - s / 2,
+            (id > 27 ? 28 : 26) - s * 0.875,
+            s,
+            s,
+          );
+        }
+      } else if (k === "enemy" && (id === 8 || id === 17)) {
         g.save();
         g.scale(0.31, 0.31);
         drawBoss(g, id === 17, 52, 55, frame / 7, 1, "idle", 0, 0);
@@ -120,14 +145,17 @@ export function belt(r: Run) {
     ).join("") +
     "</div>";
   return (
-    rack(b.slots.map(slotIcon), 4) +
+    rack(b.slots.map(slotIcon), r.pacts.limit) +
     rack(
       b.passives.flatMap((v, i) => (v ? [picture("passive", i)] : [])),
       4,
     ) +
     rack(
-      b.blessings.map((id) => picture("blessing", id)),
-      3,
+      [
+        ...b.blessings.map((id) => picture("blessing", id)),
+        ...(r.pacts.id >= 0 ? [picture("curse", r.pacts.id)] : []),
+      ],
+      r.pacts.id >= 0 ? 4 : 3,
     )
   );
 }
@@ -173,6 +201,12 @@ export function bag(r: Run) {
           : "",
       )
       .join("") +
+    (r.pacts.id >= 0
+      ? line(
+          picture("curse", r.pacts.id),
+          ...(info.curse[r.pacts.id] as [string, string]),
+        )
+      : "") +
     b.blessings
       .map((id) =>
         line(
@@ -227,8 +261,18 @@ export function offerView(o: Offer, r: Run) {
     top = v ? "Passivo • " + v + " → " + (v + 1) : "Novo passivo";
     if (s) sub += " • Combina com " + name(s);
   } else if (kind === "fusion") top = "Fusão • libera 1 espaço";
-  else if (kind === "evolution") top = "Evolução";
-  else top = "Bênção";
+  else if (kind === "evolution") {
+    top = "Evolução";
+    const blocked = pairs.flatMap((pair, i) =>
+      pair.includes(id) &&
+      b.slots.some(
+        (s) => s.id !== id && pair.includes(s.id) && !s.evolved && s.fusion < 0,
+      )
+        ? [fusions[i][0]]
+        : [],
+    );
+    if (blocked.length) sub += " • Impede " + blocked.join(", ");
+  } else top = "Bênção";
   return [top, n, sub, picture(kind, id, true)];
 }
 export function ingredients(o: Offer) {
@@ -249,7 +293,10 @@ export function book(s: Save, p: number, i: number) {
   );
   const total = kinds.reduce((n, kind) => n + info[kind].length, 0);
   let [n, d] = entries[i],
-    hint = "Continue explorando os dois biomas.";
+    hint =
+      k === "curse"
+        ? "Visite o Mercado Submerso nas Dunas."
+        : "Continue explorando os biomas.";
   const seen = known(k, i);
   if (k === "weapon") {
     hint = weapons[i].unlock;

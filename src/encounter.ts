@@ -461,8 +461,25 @@ export class Encounter {
         x = h.x += Math.cos(h.angle) * dt * h.speed;
         y = h.y += Math.sin(h.angle) * dt * h.speed;
       }
+      if (
+        h.speed &&
+        (h.kind === "ember" || h.kind === "moth") &&
+        (r.sea.shield || r.pacts.id === 5) &&
+        r.sea.reflect(
+          r,
+          { x, y, source: r.boss, weapon: r.strike() },
+          {
+            x: x - Math.cos(h.angle) * dt * h.speed,
+            y: y - Math.sin(h.angle) * dt * h.speed,
+          },
+        )
+      ) {
+        n--;
+        this.pool.push(h);
+        continue;
+      }
       if (r.inv <= 0 && Math.hypot(r.p.x - x, r.p.y - y) < h.r + 2) {
-        r.hurt(h.speed ? 8 : h.length ? 12 : 10);
+        r.hurt(h.speed ? 8 : h.length ? 12 : 10, h.speed ? "bullet" : "area");
       }
     }
     this.hazards.length = n;

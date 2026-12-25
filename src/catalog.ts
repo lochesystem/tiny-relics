@@ -11,6 +11,10 @@ export const affinities = [
   ["Confeiteiro", "Na volta, os biscoitos causam +50% de dano."],
   ["Jardineiro", "Duas sementes extras por disparo."],
   ["Soprador", "O raio das explosões de bolhas aumenta 30%."],
+  ["Hematita", "Uma mordida extra a cada quatro ataques."],
+  ["Guarda de Maré", "Acerte três alvos para adiantar a recarga."],
+  ["Lapidador", "+20% no último pulso."],
+  ["Contracorrente", "A onda puxa inimigos comuns."],
 ];
 export const passiveInfo = [
   ["Pedra de Amolar", "+18% de dano"],
@@ -26,7 +30,7 @@ export const passiveInfo = [
   ["Medalhão Magnético", "+18 de alcance de coleta"],
   ["Casca de Carvalho", "+1 de defesa"],
 ];
-export const recipes = [0, 1, 2, 3, 4, 5, 4, 6, 1, 2, 0, 6];
+export const recipes = [0, 1, 2, 3, 4, 5, 4, 6, 1, 2, 0, 6, 9, 11, 1, 3];
 export const evolutions = [
   [
     "Espada da Floresta Ancestral",
@@ -43,6 +47,10 @@ export const evolutions = [
   ["Festival de Biscoitos", "Vários biscoitos em trajetórias curvas."],
   ["Sol Nascente", "Raios de sol e sementes incendiárias."],
   ["Slime Colossal", "Bolhas gigantes se dividem ao estourar."],
+  ["Mandíbula de Coral", "Marca a presa. Outra arma pode drenar sua vida."],
+  ["Bastião das Marés", "Placas opostas e onda de defesa perfeita."],
+  ["Aurora Polar", "Divide a luz em dois raios laterais."],
+  ["Maré Reversa", "Rebobina criaturas comuns dentro da zona."],
 ];
 export const pairs = [
   [0, 1],
@@ -50,6 +58,16 @@ export const pairs = [
   [3, 5],
   [2, 8],
   [7, 11],
+  [12, 13],
+  [12, 14],
+  [13, 15],
+  [14, 15],
+  [12, 0],
+  [12, 9],
+  [13, 10],
+  [13, 4],
+  [14, 1],
+  [15, 3],
 ];
 export const fusions = [
   ["Lâmina Celestial", "Ondas de energia explodem em estrelas."],
@@ -57,6 +75,16 @@ export const fusions = [
   ["Cortejo Lunar", "Fantasmas saem da órbita para caçar e voltam."],
   ["Arco da Aurora", "Alvos congelados explodem em fragmentos."],
   ["Slime Tóxico", "Slimes saltitantes deixam uma trilha de veneno."],
+  ["Pérola Vampira", "Defesas e pancadas soltam pérolas que drenam."],
+  ["Fio de Sangue", "Liga três presas em um feixe vampírico."],
+  ["Maré Suspensa", "Armazena quatro balas e devolve em leque."],
+  ["Horizonte Partido", "Grava um laser e o refaz ao contrário."],
+  ["Rosa de Espinhos", "O terceiro corte atrai pétalas e cura."],
+  ["Banquete Rubro", "O biscoito cresce e traz vida na volta."],
+  ["Girassol Sentinela", "Balas viram sementes de luz."],
+  ["Colmeia de Bronze", "Marteladas deixam placas de mel refletoras."],
+  ["Constelação Viva", "Liga três estrelas com lasers."],
+  ["Relógio das Luas", "Luas orbitais invertem o sentido a cada volta."],
 ];
 export const boons = [
   ["Espelho Encantado", "Repete cada quinto ataque."],
@@ -107,4 +135,16 @@ export const enemies = [
   "Javali",
   "Cervo do Eclipse",
   "Ceifador",
+  "Sardinha de Areia",
+  "Siri de Lata",
+  "Pulga de Coral",
+  "Baiacu de Sal",
+  "Enguia de Âmbar",
+  "Caramujo Prismático",
+  "Arraia de Véu",
+  "Polvo Cartógrafo",
+  "Nauro, o Último Faroleiro",
+  "Almirante Ferrugem",
+  "Matriarca das Velas",
+  "Abade das Mil Faces",
 ];

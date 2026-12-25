@@ -1,7 +1,12 @@
+import { curses } from "./pacts";
+import { picture } from "./inventory";
+import { moves } from "./nauro";
 import { camp } from "./camp";
 import { studio } from "./studio";
-import { affinities } from "./catalog";
-import { discover } from "./progression";
+import { reef } from "./reef";
+import { naur } from "./naurArt";
+import { affinities, enemies } from "./catalog";
+import { slot, discover } from "./progression";
 import {
   bag,
   belt,
@@ -29,7 +34,7 @@ const app = $("app"),
 let skipStudio: (() => void) | undefined;
 let state = "studio",
   save = fresh(),
-  woods = false,
+  region = 0,
   selected = 0,
   focus = 0,
   run: Run,
@@ -40,10 +45,25 @@ let state = "studio",
   savedKills = 0,
   savedElites = 0,
   savedCoins = 0;
-const key = "twin.tiny.v1";
+const demo = import.meta.env.MODE === "showcase";
+const key = demo ? "twin.tiny.dunes.preview" : "twin.tiny.v1";
 try {
   Object.assign(save, JSON.parse(localStorage.getItem(key) || "{}"));
 } catch {}
+if (demo) {
+  Object.assign(save, {
+    wins: Math.max(save.wins, 2),
+    forestWins: Math.max(save.forestWins, 1),
+    visitedDunes: true,
+    duneElites: 7,
+    kills: Math.max(save.kills, 500),
+    elites: Math.max(save.elites, 3),
+    best: Math.max(save.best, 540),
+    lv: Math.max(save.lv, 20),
+  });
+  region = 2;
+  selected = 14;
+}
 save.v = 2;
 if (!Array.isArray(save.seen)) save.seen = [];
 discover(save, "slime", 0);
@@ -137,12 +157,18 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.4.2") +
+    tag("Twin Tails • 0.5.1") +
       title("Tiny Relics") +
-      btn("Bioma • " + realms[+woods].name + " ›", "realms", "region") +
+      btn("Bioma • " + realms[region].name + " ›", "realms", "region") +
       btn("Jogar", "arsenal", "gold") +
+      (demo
+        ? btn("Ver monstros", "gallery") +
+          btn("Treino • Nauro", "duel") +
+          btn("Treino • Pactos", "merchant") +
+          btn("Treino • Fusões", "combine")
+        : "") +
       btn(
-        "Arsenal  ·  " + unlocked(save).filter(Boolean).length + "/12",
+        "Arsenal  ·  " + unlocked(save).filter(Boolean).length + "/16",
         "collection",
       ) +
       btn("Relíquias  ·  " + save.coins + " moedas", "relics") +
@@ -164,28 +190,38 @@ function regions() {
             '<div class="landscape"></div><b>' +
               r.name +
               "</b><small>" +
-              (i && !save.wins
-                ? "Vença o Guardião da Brasa para liberar"
-                : r.boss + " • 09:00") +
+              (i === 2 && !save.forestWins
+                ? "Vença o Cervo do Eclipse para liberar"
+                : i && !save.wins
+                  ? "Vença o Guardião da Brasa para liberar"
+                  : r.boss + " • 09:00") +
               "</small>",
             "land" + i,
-            "land " + (i && !save.wins ? "fog" : ""),
+            "land " +
+              ((i === 2 ? !save.forestWins : i && !save.wins) ? "fog" : ""),
           ),
         )
         .join("") +
-      '<small id="mapHint">Aos 15:00, o Ceifador chega em ambos os biomas.</small>' +
+      (save.duneWins
+        ? btn(
+            "Mercado em outros biomas • " +
+              (save.market ? "Ativo" : "Desligado"),
+            "toggleMarket",
+          )
+        : "") +
+      '<small id="mapHint">Aos 15:00, o Ceifador chega em todos os biomas.</small>' +
       back(),
-    +woods,
+    region,
   );
   ui.querySelectorAll(".landscape").forEach((el, i) =>
-    el.append(view.preview(!!i)),
+    el.append(view.preview(i, !!save.duneWins)),
   );
 }
 function collection() {
   const flags = unlocked(save);
   page(
     "collection",
-    tag("Arsenal • " + flags.filter(Boolean).length + "/12") +
+    tag("Arsenal • " + flags.filter(Boolean).length + "/16") +
       title("Coleção de armas") +
       weapons
         .map((w, i) =>
@@ -209,7 +245,7 @@ function arsenal() {
     flags = unlocked(save);
   page(
     "arsenal",
-    tag(realms[+woods].name) +
+    tag(realms[region].name) +
       title("Escolha sua arma") +
       '<canvas id="sample" width="42" height="39"></canvas><h3 style="color:' +
       w.color +
@@ -248,7 +284,11 @@ function arsenal() {
       "</span></div>" +
       (flags[selected]
         ? btn(
-            woods ? "Entrar na floresta" : "Entrar nas ruínas",
+            region === 2
+              ? "Entrar nas dunas"
+              : region
+                ? "Entrar na floresta"
+                : "Entrar nas ruínas",
             "begin",
             "gold",
           )
@@ -310,6 +350,11 @@ function ach() {
         .join("") +
       '</div><div class="list small">' +
       row("Cervo do Eclipse", save.forestWins + " vitórias") +
+      row("Nauro", save.duneWins + " vitórias") +
+      row(
+        "Elites das Dunas",
+        save.duneElites.toString(2).split("1").length - 1 + " / 3",
+      ) +
       row("Melhor tempo", clock(save.best)) +
       row("Maior nível", save.lv) +
       row("Inimigos", save.kills) +
@@ -390,9 +435,10 @@ function begin() {
   save.runs++;
   savedKills = savedElites = savedCoins = 0;
   store();
-  woods = woods && save.wins > 0;
-  view.map = view.terrain(woods);
-  run = new Run(selected, save, view.map.obstacles, sfx, woods);
+  if ((region === 2 && !save.forestWins) || (region === 1 && !save.wins))
+    region = 0;
+  view.map = view.terrain(region);
+  run = new Run(selected, save, view.map.obstacles, sfx, region);
   banning = false;
   view.cx = 540;
   view.cy = 240;
@@ -401,7 +447,7 @@ function begin() {
     '<span id="mainWeapon">' +
     icon(selected) +
     "</span>" +
-    '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="belt"></div><div id="boss"></div><div id="arrival"></div><div id="toast"></div>';
+    '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="belt"></div><button hidden id="visit" data-a="visit">Mercado</button><div id="oath"></div><div id="boss"></div><div id="arrival"></div><div id="toast"></div>';
   run.say(
     input.last === "touch"
       ? "Arraste para andar • Ataque automático"
@@ -517,7 +563,9 @@ function choose() {
             ? "O baú lendário está no campo. A aventura continua!"
             : "Vale até o fim da partida."
           : chest
-            ? "+20 moedas e até 15 de vida • Escolha uma recompensa"
+            ? run.pacts.id === 0
+              ? "+20 moedas • Escolha uma recompensa"
+              : "+20 moedas e até 15 de vida • Escolha uma recompensa"
             : "Escolha uma melhoria") +
       "</small>" +
       choices +
@@ -564,7 +612,7 @@ function finish() {
   const news = weapons
     .filter((_, i) => unlocked(save)[i] && !prior[i])
     .map((w) => w.name);
-  if (win && !run.forest && !prior[5]) news.push("Floresta da Lua");
+  if (win && run.region === 0 && !prior[5]) news.push("Floresta da Lua");
   page(
     win ? "win" : "loss",
     tag(run.realm.name) +
@@ -588,6 +636,7 @@ function finish() {
       row("Nível", run.lv) +
       row("Derrotados", run.kills) +
       row("Dano", run.damage) +
+      (run.pacts.id >= 0 ? row("Maldição", curses[run.pacts.id][0]) : "") +
       row("Moedas", "+" + run.coins) +
       "</div>" +
       (news.length
@@ -595,16 +644,194 @@ function finish() {
           news.join(", ") +
           "</small>"
         : "") +
-      (win && !run.forest
-        ? btn("Entrar na Floresta da Lua", "travel", "gold")
+      (win && run.region < 2
+        ? btn(
+            run.forest
+              ? "Entrar nas Dunas de Vidro"
+              : "Entrar na Floresta da Lua",
+            "travel",
+            "gold",
+          )
         : "") +
-      btn("Jogar novamente", "begin", win && !run.forest ? "" : "gold") +
+      btn("Jogar novamente", "begin", win && run.region < 2 ? "" : "gold") +
       btn("Menu principal", "menu"),
   );
 }
+function market(choice = -1) {
+  paused = true;
+  hud.style.visibility = "hidden";
+  input.release();
+  const choices = choice === -1 ? run.pacts.choices : [choice];
+  page(
+    "market",
+    tag("Mercado Submerso • Um único pacto") +
+      title(choice === -1 ? "Aceita o preço?" : "Até o fim da partida") +
+      choices
+        .map((i) => {
+          const [name, gain, cost] = curses[i];
+          return btn(
+            picture("curse", i, true) +
+              "<span><b>" +
+              name +
+              '</b><small class="gain">' +
+              gain +
+              '</small><small class="cost">' +
+              cost +
+              "</small><small>" +
+              run.pacts.preview(run, i) +
+              "</small></span>",
+            "oath" + i,
+            "choice pact",
+          );
+        })
+        .join("") +
+      (choice === -1
+        ? btn("Ir embora", "decline")
+        : btn("Selar pacto", "seal" + choice, "gold") + btn("Voltar", "visit")),
+    choice < 0 ? 0 : 2,
+  );
+}
+let specimen = 1,
+  poseIndex = 0;
+function gallery(idx = 2) {
+  const n = specimen;
+  const name = enemies[n === 11 ? 27 : n >= 8 ? n + 20 : n + 19];
+  const kind = n === 11 ? "Chefe" : n >= 8 ? "Elite" : "Recife";
+  const pose = ["Movimento", "Preparação", "Ataque"][poseIndex];
+  page(
+    "gallery",
+    tag(kind + " • " + (n + 1) + " / 12") +
+      title(name) +
+      '<canvas id="study" width="240" height="124"></canvas><div class="studyControls">' +
+      btn("‹", "prevMob") +
+      btn(pose + " ↻", "pose", "gold") +
+      btn("›", "nextMob") +
+      "</div>" +
+      back(),
+    idx,
+  );
+}
+function animateGallery() {
+  const canvas = $("study") as HTMLCanvasElement;
+  const g = canvas.getContext("2d")!;
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = "#392644";
+  g.fillRect(0, 0, 240, 124);
+  g.fillStyle = "#53314c";
+  g.fillRect(0, 81, 240, 43);
+  g.fillStyle = "#855065";
+  g.fillRect(0, 81, 240, 1);
+  for (let n = 0; n < 48; n++) {
+    g.fillStyle = n % 2 ? "#693849" : "#94525d";
+    g.fillRect((n * 67) % 240, 85 + ((n * 43) % 39), 1 + (n % 4), 1);
+  }
+  g.fillStyle = "#281935";
+  g.beginPath();
+  g.ellipse(
+    120,
+    105,
+    specimen === 11 ? 41 : specimen >= 8 ? 37 : 28,
+    6,
+    0,
+    0,
+    Math.PI * 2,
+  );
+  g.fill();
+  if (specimen === 11)
+    naur(
+      g,
+      120,
+      104,
+      elapsed,
+      1,
+      ["walk", "wind", "strike"][poseIndex],
+      elapsed % 1,
+      0,
+      0,
+    );
+  else {
+    const zoom = specimen >= 8 ? 2 : 3;
+    g.drawImage(
+      reef(specimen, elapsed, poseIndex === 1, poseIndex === 2),
+      120 - 32 * zoom,
+      105 - 56 * zoom,
+      64 * zoom,
+      64 * zoom,
+    );
+  }
+}
+
 function action(a: string, dir = 1) {
+  if (demo && ["gallery", "prevMob", "nextMob", "pose"].includes(a)) {
+    sfx("select");
+    if (a === "gallery") {
+      specimen = 1;
+      poseIndex = 0;
+    } else if (a === "pose") poseIndex = (poseIndex + 1) % 3;
+    else specimen = (specimen + (a === "prevMob" ? 11 : 1)) % 12;
+    gallery(a === "prevMob" ? 0 : a === "pose" ? 1 : 2);
+    return;
+  }
+
   sfx("select");
   const n = Number(a.slice(-1));
+  if (demo && ["duel", "merchant", "combine"].includes(a)) {
+    region = 2;
+    selected = a === "combine" ? 12 : 14;
+    begin();
+    run.lv = 22;
+    run.need = 160;
+    run.enemies = [];
+    run.time = a === "duel" ? 539.5 : a === "merchant" ? 210 : 360;
+    run.nextChest = run.nextWave = run.nextElite = run.time + 35;
+    run.spawnIn = 1.8;
+    run.build.blessings = [0, 4];
+    run.stats[0] = 36;
+    run.stats[1] = 28;
+    run.build.slots = (
+      a === "duel"
+        ? [14, 13, 12, 15]
+        : a === "combine"
+          ? [12, 13, 14, 15]
+          : [14, 12]
+    ).map((id) => ({ ...slot(id), level: a === "merchant" ? 5 : 8 }));
+    run.pacts.step(run);
+    if (a === "merchant") {
+      run.build.blessings = [0];
+      run.pacts.merchant = { x: run.p.x + 30, y: run.p.y };
+      market();
+      return;
+    }
+    if (a === "combine") {
+      run.build.offer(run, true, true);
+      choose();
+      return;
+    }
+    run.say("Treino • Nauro");
+    resume();
+    return;
+  }
+  if (
+    a === "visit" &&
+    (state === "play" || state === "market") &&
+    run.pacts.nearby(run)
+  ) {
+    market();
+    return;
+  }
+  if (state === "market") {
+    if (a.startsWith("oath")) market(n);
+    else if (a.startsWith("seal")) {
+      run.pacts.seal(run, n);
+      sync();
+      resume();
+    } else if (a === "decline" || a === "back") {
+      run.pacts.decline();
+      resume();
+    }
+    return;
+  }
+  if (state === "shore" && a === "back") return;
   if (a === "back") {
     input.bind = -1;
     if (state === "reveal") {
@@ -643,7 +870,7 @@ function action(a: string, dir = 1) {
     return;
   }
   if (a === "prevPage" || a === "nextPage") {
-    pageNo = (pageNo + (a === "prevPage" ? 6 : 1)) % 7;
+    pageNo = (pageNo + (a === "prevPage" ? 7 : 1)) % 8;
     entryNo = 0;
     codex();
     return;
@@ -675,14 +902,24 @@ function action(a: string, dir = 1) {
     $("mapHint").textContent = "O Guardião está nas Ruínas da Brasa.";
     return;
   }
-  if (a === "land0" || a === "land1") {
-    woods = a === "land1";
+  if (a === "toggleMarket" && save.duneWins) {
+    save.market = !save.market;
+    store();
+    regions();
+    return;
+  }
+  if (a === "land2" && !save.forestWins) {
+    $("mapHint").textContent = "Vença o Cervo na Floresta da Lua.";
+    return;
+  }
+  if (/^land[012]$/.test(a)) {
+    region = n;
     if (!unlocked(save)[selected]) selected = 0;
     arsenal();
     return;
   }
   if (a === "travel" && save.wins && state === "win") {
-    woods = true;
+    region = run.region + 1;
     begin();
     return;
   }
@@ -740,6 +977,14 @@ function action(a: string, dir = 1) {
   if (a === "full") void fullscreen();
   if (a === "begin" && unlocked(save)[selected]) begin();
   if (a === "resume") resume();
+  if (a === "sail") {
+    resume();
+    return;
+  }
+  if (a === "shore") {
+    finish();
+    return;
+  }
   if (a === "pause" && state === "play") pause();
   if (a === "quit")
     page(
@@ -750,7 +995,7 @@ function action(a: string, dir = 1) {
         btn("Sair", "menu"),
     );
   if (a.startsWith("pick")) {
-    pick(n);
+    pick(Number(a.slice(4)));
   }
 }
 async function fullscreen() {
@@ -786,7 +1031,10 @@ function navigate(a: string) {
     action("back");
     return;
   }
-  if (state === "play") return;
+  if (state === "play") {
+    if (a === "ok" && run.pacts.nearby(run)) action("visit");
+    return;
+  }
   if (a === "ok") {
     unlockAudio();
     list()[focus]?.click();
@@ -832,6 +1080,23 @@ app.addEventListener("click", (e) => {
   else if (state === "intro") action("menu");
 });
 function updateHud() {
+  const o = run.pacts;
+  $("visit").hidden = !o.nearby(run);
+  $("visit").textContent =
+    input.last === "touch"
+      ? "Ver pactos"
+      : "Mercado • " + (input.last === "pad" ? "A" : "Enter");
+  $("oath").textContent =
+    o.id === 2
+      ? (o.silent(run) ? "Silêncio " : "Surto ") +
+        Math.ceil((o.silent(run) ? 8 : 5) - o.cycle(run)) +
+        "s"
+      : o.id === 4
+        ? "Moedas • " + o.bonus + "/10"
+        : o.resting
+          ? "Pavio apagado"
+          : "";
+
   $("health").textContent = "♥ " + Math.ceil(run.hp) + "/" + run.max;
   $("level").textContent = "Nv. " + run.lv;
   $("life").style.width = (run.hp / run.max) * 100 + "%";
@@ -849,8 +1114,11 @@ function updateHud() {
       : run.boss
         ? ""
         : run.time >= 480
-          ? (run.forest ? "Cervo em " : "Guardião em ") +
-            clock(Math.ceil(540 - run.time))
+          ? (run.dunes
+              ? "Nauro em "
+              : run.forest
+                ? "Cervo em "
+                : "Guardião em ") + clock(Math.ceil(540 - run.time))
           : run.time < 7
             ? run.realm.boss + " • 09:00"
             : "";
@@ -861,13 +1129,21 @@ function updateHud() {
   if (run.reaper || !run.boss) bar.replaceChildren();
   else {
     if (!bar.firstElementChild) {
-      bar.className = run.forest ? "lunar" : "solar";
+      bar.className = run.dunes ? "nacre" : run.forest ? "lunar" : "solar";
       bar.innerHTML =
         "<strong>" +
-        run.realm.boss +
+        (run.dunes ? "Nauro" : run.realm.boss) +
         '</strong> <span></span><div class="bar"><i></i><b></b></div>';
     }
-    bar.querySelector("span")!.textContent = run.phase === 2 ? "II" : "I";
+    const fight = run.encounter;
+    bar.querySelector("span")!.textContent =
+      run.dunes && fight && ["special", "wind", "recover"].includes(fight.pose)
+        ? fight.pose === "recover"
+          ? "Núcleo exposto"
+          : moves[fight.move]
+        : run.phase === 2
+          ? "II"
+          : "I";
     bar.classList.toggle("awakened", run.phase === 2);
     bar.style.setProperty(
       "--remaining",
@@ -880,6 +1156,7 @@ let elapsed = 0,
   uiTick = 0;
 function tick(g: CanvasRenderingContext2D, dt: number) {
   elapsed += dt;
+  if (demo && state === "gallery") animateGallery();
   const artFrame = Math.floor(elapsed * 7);
   if (artFrame !== lastArtFrame && state !== "play" && state !== "studio") {
     lastArtFrame = artFrame;
@@ -934,7 +1211,11 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       acc -= 1 / 60;
     }
     song(
-      run.boss || run.reaper ? "boss" : run.time > 240 ? "battle" : "dungeon",
+      run.boss || run.reaper
+        ? "boss"
+        : run.time > 240 || (run.dunes && run.time > 55)
+          ? "battle"
+          : "dungeon",
     );
     uiTick -= dt;
     if (uiTick <= 0) {
@@ -946,10 +1227,36 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       run.continueRun();
       $("boss").innerHTML = "";
       run.say(
-        !run.forest && save.wins === 1
-          ? "Floresta da Lua liberada!"
-          : "Vitória garantida • Encontre o baú!",
+        run.forest && save.forestWins === 1
+          ? "Dunas de Vidro liberadas!"
+          : run.region === 0 && save.wins === 1
+            ? "Floresta da Lua liberada!"
+            : "Vitória garantida • Encontre o baú!",
       );
+    }
+    if (
+      run.dunes &&
+      run.cleared &&
+      !run.encounter &&
+      !run.reaper &&
+      run.mode === "play" &&
+      !run.victorySeen
+    ) {
+      run.victorySeen = true;
+      paused = true;
+      hud.style.visibility = "hidden";
+      sync();
+      song("win");
+      page(
+        "shore",
+        tag("Dunas de Vidro • Vitória") +
+          title("O farol voltou a brilhar") +
+          picture("fusion", 13, true) +
+          "<small>Nauro fugiu! Continue para abrir o baú lendário e receber a última bênção ou volte ao acampamento com suas recompensas.</small>" +
+          btn("Continuar até o Ceifador", "sail", "gold") +
+          btn("Concluir aventura", "shore"),
+      );
+      return;
     }
     if (
       run.mode === "play" &&

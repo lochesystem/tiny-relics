@@ -5,7 +5,7 @@ import { fresh, unlocked } from "../src/data.ts";
 const make = (k = 0) => new Run(k, fresh(), []);
 test("unlock thresholds and permanent state", () => {
   const s = fresh();
-  assert.deepEqual(unlocked(s), [true, ...Array(11).fill(false)]);
+  assert.deepEqual(unlocked(s), [true, ...Array(15).fill(false)]);
   Object.assign(s, {
     kills: 500,
     lv: 10,
@@ -13,6 +13,8 @@ test("unlock thresholds and permanent state", () => {
     best: 300,
     wins: 1,
     forestWins: 1,
+    visitedDunes: true,
+    duneElites: 7,
   });
   assert(unlocked(JSON.parse(JSON.stringify(s))).every(Boolean));
 });

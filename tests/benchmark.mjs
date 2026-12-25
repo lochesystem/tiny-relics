@@ -5,6 +5,7 @@ Math.random = () =>
   (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
 const { Run, dist, angle } = await import("../src/run.ts");
 const { fresh, weapons } = await import("../src/data.ts");
+const { segment } = await import("../src/tide.ts");
 const { slot } = await import("../src/progression.ts");
 function prepare(k, stress) {
   const save = fresh();
@@ -17,7 +18,13 @@ function prepare(k, stress) {
       elites: 15,
       best: 900,
     });
-  const r = new Run(k, save, [], undefined, process.argv.includes("--forest"));
+  const r = new Run(
+    k,
+    save,
+    [],
+    undefined,
+    process.argv.includes("--dunes") ? 2 : process.argv.includes("--forest"),
+  );
   if (stress) {
     r.time = 710;
     r.nextWave = 750;
@@ -84,6 +91,11 @@ function avoid(r) {
     for (const e of r.enemies)
       if (Math.abs(e.x - probe.x) < 45 && Math.abs(e.y - probe.y) < 45)
         risk += Math.max(0, e.r + 19 - dist(e, probe)) * 0.4;
+    for (const m of r.sea.marks) {
+      if (m.age - m.wait < -0.5 || m.age > m.wait + 0.42 || !m.power) continue;
+      const reach = m.width + 12;
+      risk += Math.max(0, reach - segment(probe, m.a, m.b)) * 0.53;
+    }
     for (const e of r.zones)
       risk += Math.max(0, e.r + 10 - dist(e, probe)) * 0.6;
     for (const e of r.shots)
@@ -105,6 +117,18 @@ for (const k of stress
   for (const moving of stress ? [true] : [false, true]) {
     seed = 21946 + k;
     const r = prepare(k, stress);
+    const hits = {};
+    const hurt = r.hurt.bind(r);
+    r.hurt = (power, type = "contact") => {
+      const prev = r.hp;
+      hurt(power, type);
+      if (prev > r.hp) hits[type] = (hits[type] || 0) + Math.round(prev - r.hp);
+    };
+    if (process.argv.includes("--perks")) {
+      r.max = r.hp = 125;
+      r.stats[0] = 20;
+      r.stats[3] = 30;
+    }
     let n = 0,
       a = 0,
       peak = 0,
@@ -129,7 +153,9 @@ for (const k of stress
     console.log(
       JSON.stringify({
         k,
-        forest: r.forest,
+        region: r.region,
+        hits,
+        slots: r.build.slots.map((s) => [s.id, s.level, s.fusion]),
         moving,
         seconds: Math.round(r.time),
         kills: r.kills,
