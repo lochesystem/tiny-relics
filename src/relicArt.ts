@@ -1,6 +1,7 @@
 // Original 32-pixel illustrations. Coordinates are in the atlas' native grid.
 // Ramps run from dark edge to reflected light; outlines are added at the end.
-import { seaIcon } from "./seaIcons";
+import { midnightIcon } from "./midnightFx.ts";
+import { seaIcon } from "./seaIcons.ts";
 export type ArtKind =
   | "curse"
   | "weapon"
@@ -2170,6 +2171,14 @@ export function art(kind: ArtKind, id: number, frame = 0): HTMLCanvasElement {
   const key = kind + "." + id + "." + f;
   const saved = cache.get(key);
   if (saved) return saved;
+  if (
+    (kind === "fusion" && id >= 15) ||
+    ((kind === "weapon" || kind === "evolution") && id >= 16)
+  ) {
+    const c = midnightIcon(kind, id, f);
+    cache.set(key, c);
+    return c;
+  }
   if (
     kind === "curse" ||
     (kind === "fusion" && id >= 5) ||

@@ -90,7 +90,9 @@ export class Build {
       r.stats[9] && r.stats[10] && r.stats[11]
         ? 6
         : scores.indexOf(Math.max(...scores)) ||
-          [1, 5, 4, 3, 4, 3, 4, 2, 5, 4, 1, 2, 2, 5, 6, 3][r.weapon];
+          [1, 5, 4, 3, 4, 3, 4, 2, 5, 4, 1, 2, 2, 5, 6, 3, 5, 5, 1, 4, 3, 3, 6][
+            r.weapon
+          ];
     discover(r.save, "slime", this.slime);
     r.say(slimes[this.slime][0] + " • " + slimes[this.slime][1]);
     r.sound("morph");
@@ -153,21 +155,22 @@ export class Build {
       if (lv >= 5 || (!lv && this.full)) return;
       if (
         id === 2 &&
-        !has(1, 2, 5, 6, 9, 10, 11) &&
+        !has(1, 2, 5, 6, 9, 10, 11, 16, 21, 22) &&
         !this.slots.some((s) => s.fusion >= 0)
       )
         return;
       if (
         id === 3 &&
-        !has(3, 4, 6, 7, 8, 11, 15) &&
+        !has(3, 4, 6, 7, 8, 11, 15, 20, 22) &&
         !r.stats[9] &&
         !r.stats[11] &&
         this.slime !== 1
       )
         return;
-      if (id === 5 && !has(5, 6) && this.slime !== 3 && this.slime !== 6)
+      if (id === 5 && !has(5, 6, 21) && this.slime !== 3 && this.slime !== 6)
         return;
-      if (id === 4 && !has(0, 1, 3, 4, 7, 8, 11, 13, 15)) return;
+      if (id === 4 && !has(0, 1, 3, 4, 7, 8, 11, 13, 15, 17, 18, 19, 20))
+        return;
       pool.push(token("passive", id, tier, delta[id]));
     });
     for (let id = 9; id <= 11; id++)

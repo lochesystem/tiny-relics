@@ -134,9 +134,18 @@ export class Pacts {
       }
       this.warned = warn;
     }
-    if (this.id >= 0 || !(r.dunes || (r.save.duneWins && r.save.market)))
+    if (
+      this.id >= 0 ||
+      r.reaper ||
+      !(r.infinite || r.dunes || (r.save.duneWins && r.save.market))
+    )
       return;
-    if (r.time >= this.next && this.next <= 390) {
+    if (r.infinite && this.next !== r.infinite.cycle + 390)
+      this.next = r.infinite.cycle + 210;
+    if (
+      r.time >= this.next &&
+      this.next <= (r.infinite?.cycle ?? 0) + (r.infinite ? 210 : 390)
+    ) {
       const date = this.next;
       this.next += 180;
       if (r.time >= date + 45) return;
@@ -145,8 +154,14 @@ export class Pacts {
       this.merchant = loc;
       const options = curses
         .map((_, i) => i)
-        .filter((i) => this.legal(r, i) && !this.choices.includes(i));
+        .filter(
+          (i) => this.legal(r, i) && (r.infinite || !this.choices.includes(i)),
+        );
       this.choices = [];
+      if (!options.length) {
+        this.merchant = undefined;
+        return;
+      }
       while (options.length && this.choices.length < 2)
         this.choices.push(
           options.splice(Math.floor(Math.random() * options.length), 1)[0],
@@ -181,7 +196,7 @@ export class Pacts {
     }
   }
   drain(r: Run, n: number) {
-    if (r.hp >= r.max || n <= 0) return;
+    if ((r.reaper && !r.ritual?.duel) || r.hp >= r.max || n <= 0) return;
     this.drainLog = this.drainLog.filter((d) => d.t > r.time - 1);
     const hollow = this.id === 0;
     const cap =

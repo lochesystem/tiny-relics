@@ -1,3 +1,7 @@
+import { mist } from "./mist";
+import { spells } from "./midnightFx";
+import { heights, skyline } from "./heights";
+import { ritualFX } from "./ritualFx";
 import { bloom, blit, missile, boltId, sigil } from "./surfArt";
 import { tideFx, lighthouse } from "./tideFx";
 import { dunes } from "./dunes";
@@ -130,7 +134,11 @@ export class View {
   map: ReturnType<typeof dungeon> = this.ruins;
   sprites = creatures();
   sand?: ReturnType<typeof dunes>;
+  ice?: ReturnType<typeof heights>;
+  dusk?: ReturnType<typeof heights>;
   terrain(wood: boolean | number) {
+    if (wood === 3) return (this.ice ??= heights(true));
+    if (wood === 4) return (this.dusk ??= heights(false));
     if (wood === 2) return (this.sand ??= dunes());
     return wood ? (this.woods ??= forest()) : this.ruins;
   }
@@ -173,8 +181,9 @@ export class View {
     const b = r.encounter;
     const focus = (d: number, axis: number) =>
       Math.max(-axis * 0.22, Math.min(axis * 0.22, d * 0.41));
-    const ax = b ? focus(b.x - p.x, w) : 0,
-      ay = b ? focus(b.y - p.y, h) - h * 0.047 : 0;
+    const point = r.ritual?.body ?? b;
+    const ax = point ? focus(point.x - p.x, w) : 0,
+      ay = point ? focus(point.y - p.y, h) - h * 0.047 : 0;
     this.cx += (p.x + ax - this.cx) * (1 - Math.exp(-dt * 10));
     this.cy += (p.y + ay - this.cy) * (1 - Math.exp(-dt * 10));
     const l = Math.round(
@@ -188,6 +197,11 @@ export class View {
     g.imageSmoothingEnabled = false;
     g.translate(-l, -top);
     g.drawImage(this.map.floor, l, top, w, h, l, top, w, h);
+    if (r.region >= 3 && top < 69) skyline(g, r.region === 3, l, w, t);
+    if (r.reaper) {
+      g.fillStyle = "#160b2d5e";
+      g.fillRect(l, top, w, h);
+    }
     const box = (x: number, y: number, b: number, h: number, c: string) => {
       g.fillStyle = c;
       g.fillRect(Math.round(x), Math.round(y), b, h);
@@ -308,7 +322,7 @@ export class View {
         rare ? 32 : 24,
       );
     }
-    if (r.echo && !r.reaper) {
+    if (r.echo) {
       const { x, y } = r.echo;
       light(g, x, y - 9, 20, "#5ed4ff");
       g.save();
@@ -336,12 +350,14 @@ export class View {
       }
     if (b && !r.dunes) drawBossFx(g, r, false);
     const chars: (Enemy | null | { x: number; y: number })[] = [
-      ...r.enemies.filter((e) => e.hp > 0 && visible(e) && !(b && e.k === 8)),
+      ...r.enemies.filter(
+        (e) => e.hp > 0 && visible(e) && !((b || r.ritual) && e.k === 8),
+      ),
       ...this.map.obstacles.filter(visible),
     ];
     if (b) chars.push(b);
     chars.push(null);
-    if (!r.reaper) chars.push(r.slime);
+    if (!r.ritual?.outro) chars.push(r.slime);
     chars.sort((a, b) => (a || p).y - (b || p).y);
     for (const e of chars) {
       if (b && e === b) {
@@ -360,7 +376,7 @@ export class View {
       if (e && !("k" in e)) {
         g.save();
         if (
-          ((r.forest || r.dunes) &&
+          (r.region > 0 &&
             Math.abs(p.x - e.x) < 32 &&
             p.y < e.y &&
             p.y > e.y - 70) ||
@@ -373,13 +389,14 @@ export class View {
       }
       const x = Math.round((e || p).x),
         y = Math.round((e || p).y),
-        scale = r.dunes ? 1 : e?.k === 8 ? 2 : e?.elite ? 1.4 : 1;
+        scale =
+          (e?.homeRegion ?? 0) >= 2 ? 1 : e?.k === 8 ? 2 : e?.elite ? 1.4 : 1;
       g.save();
       g.translate(x, y);
-      const boar = r.forest && e?.k === 7;
-      const rank = r.forest && e?.elite;
+      const boar = e?.homeRegion === 1 && e?.k === 7;
+      const rank = e?.homeRegion === 1 && e?.elite;
       g.scale(scale, scale);
-      if (r.dunes && e?.elite) {
+      if ((e?.homeRegion ?? 0) >= 2 && e?.elite) {
         box(-16, -3, 32, 5, "#38123355");
         box(-12, -4, 24, 7, "#39163838");
       } else box(-7, -2, 14, 4, "#27133166");
@@ -387,7 +404,18 @@ export class View {
       if (e) {
         if (Math.abs(e.x - p.x) < e.r + 8 && Math.abs(e.y - p.y) < e.r + 9)
           overlapping = true;
-        if (!r.dunes && e.charge > 0.38) {
+        if (e.echoFrom && e.charge > 0) {
+          g.save();
+          g.globalAlpha = 0.42;
+          g.translate(
+            round((e.echoFrom.x - e.x) * 0.68),
+            round((e.echoFrom.y - e.y) * 0.68),
+          );
+          g.scale(cos(e.angle) < 0 ? -1 : 1, 1);
+          mist(g, 3, 6, true, t + 0.21, e.charge);
+          g.restore();
+        }
+        if (e.homeRegion !== 2 && e.charge > 0.38) {
           g.save();
           g.rotate(e.angle);
           box(0, -6, boar ? 83 / scale : 83, 12, "#ff6b6755");
@@ -407,21 +435,30 @@ export class View {
           for (const i of [-3, 0, 3]) box(i, -31, 1, 3, "#fff395");
           box(0, -29, 1, 1, "#47ffe7");
         }
-        if (r.dunes && e.elite) {
+        if ((e.homeRegion ?? 0) >= 2 && e.elite) {
           g.save();
           g.font = "bold 8px Pixelify Sans, sans-serif";
           g.textAlign = "center";
           g.lineWidth = 2;
           g.strokeStyle = "#1a122a";
           g.fillStyle = "#fff0b1";
-          const label = enemies[28 + officers.indexOf(e.k)] ?? "Elite";
+          const label =
+            enemies[
+              (e.homeRegion ?? 2) >= 3
+                ? 40 + 12 * (e.homeRegion! - 3) + officers.indexOf(e.k)
+                : 28 + officers.indexOf(e.k)
+            ] ?? "Elite";
           g.strokeText(label, 0, -46);
           g.fillText(label, 0, -46);
           box(-18, -43, 36, 4, "#271530");
           box(-17, -42, Math.ceil((34 * e.hp) / e.max), 2, "#ffce6f");
           g.restore();
         }
-        if (!(r.dunes && e.elite) && (rank || e.hp < e.max) && e.k !== 8) {
+        if (
+          !((e.homeRegion ?? 0) >= 2 && e.elite) &&
+          (rank || e.hp < e.max) &&
+          e.k !== 8
+        ) {
           const barY = r.dunes ? -29 : -26;
           box(-8, barY, 16, 3, "#271530");
           box(
@@ -443,25 +480,36 @@ export class View {
         if (e.burn > 0) light(g, 0, -7, 15, "#ff8148");
         const action = boar && e.charge > 0 ? (e.charge > 0.38 ? 1 : 2) : 0;
         const row = boar ? boarRow(e.elite, action) : e.k;
-        g.scale(action ? (cos(e.angle) < 0 ? -1 : 1) : e.face, 1);
+        g.scale(
+          action || ((e.homeRegion ?? 0) >= 3 && e.charge > 0)
+            ? cos(e.angle) < 0
+              ? -1
+              : 1
+            : e.face,
+          1,
+        );
+        if ((e.guardUntil ?? 0) > t)
+          sprite(art("passive", 11, frame), -8, -18, 12);
         const drawMob = () =>
-          r.dunes
-            ? reefMob(g, e.k, e.elite, t + e.id, e.charge)
-            : g.drawImage(
-                r.forest ? this.sprites : mobs,
-                32 *
-                  (Math.floor(
-                    t * (action === 2 ? 16 : action === 1 ? 10 : 7) + e.id,
-                  ) %
-                    4),
-                row * 32,
-                32,
-                32,
-                -16,
-                -30,
-                32,
-                32,
-              );
+          (e.homeRegion ?? 0) >= 3
+            ? mist(g, e.homeRegion!, e.k, e.elite, t + e.id, e.charge)
+            : e.homeRegion === 2
+              ? reefMob(g, e.k, e.elite, t + e.id, e.charge)
+              : g.drawImage(
+                  e.homeRegion === 1 ? this.sprites : mobs,
+                  32 *
+                    (Math.floor(
+                      t * (action === 2 ? 16 : action === 1 ? 10 : 7) + e.id,
+                    ) %
+                      4),
+                  row * 32,
+                  32,
+                  32,
+                  -16,
+                  -30,
+                  32,
+                  32,
+                );
         drawMob();
         if (e.petals || (e.ruby && e.ruby > t))
           sprite(art("fusion", 9, frame), 0, -25, 13);
@@ -478,39 +526,6 @@ export class View {
       g.restore();
     }
     this.map.draw(g, l, top, w, h, t);
-    if (r.reaper) {
-      const x = Math.round(r.reaper.x),
-        y = Math.round(r.reaper.y);
-      box(l, top, w, h, "#29042555");
-      sprite(vfx(15, Math.floor(18 * t) % 12), x, y - 9, 66);
-      if (detailed)
-        for (let j = 0; j < 14; j++) {
-          const u = (t * 1.5 + j * 0.382) % 1;
-          box(x + 28 * sin(j * 2.4 + u), y - u * 48, 1, 3, "#fa4078");
-        }
-      light(g, x, y - 24, 52, "#f62862");
-      g.save();
-      g.translate(x, y);
-      g.scale(x > p.x ? -2 : 2, 2);
-      g.drawImage(
-        this.sprites,
-        32 * (Math.floor(t * 9) % 4),
-        9 * 32,
-        32,
-        32,
-        -16,
-        -30,
-        32,
-        32,
-      );
-      g.restore();
-      if (r.reaped) {
-        ring(p.x, p.y - 9, 20, "#ffcede", 4, -2, 0.6);
-        light(g, p.x, p.y - 10, 44, "#ff3867");
-      }
-      g.restore();
-      return;
-    }
     const flower = r.build.slots.find((s) => s.id === 10);
     if (flower) {
       const x = min(l + w - 13, max(l + 13, p.x - r.face * 14)),
@@ -609,6 +624,7 @@ export class View {
       );
       g.restore();
     }
+    spells(g, r);
     this.labels.clear();
     for (const f of r.fx) {
       const u = min(1, max(0, f.age / f.ttl)),
@@ -747,6 +763,8 @@ export class View {
       g.restore();
     }
     tideFx(g, r, true);
+    ritualFX(g, r);
+    if (r.ritual && !r.ritual.outro) overlapping = true;
     if (b && r.dunes) overlapping ||= dist(p, b) < 62;
     if (r.sea.marks.length || r.sea.shield || r.pacts.id === 5)
       overlapping = true;
@@ -756,7 +774,7 @@ export class View {
         (h) => Math.abs(h.x - p.x) < 28 && Math.abs(h.y - p.y) < 46,
       );
     }
-    if (overlapping) {
+    if (overlapping && !r.ritual?.outro) {
       const s = r.slime;
       g.save();
       g.globalAlpha = 0.9;

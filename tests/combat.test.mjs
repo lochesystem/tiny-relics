@@ -40,7 +40,8 @@ for (let id = 0; id < weapons.length; id++)
         }
         r.stepGame(1 / 60);
         assert(s.cooldown > 0);
-        if (!evolved && id !== 3) assert.equal(s.cooldown, weapons[id].delay);
+        if (!evolved && id !== 3)
+          assert.equal(s.cooldown, weapons[id].delay * (id === 19 ? 0.85 : 1));
         tick(r, 122);
         assert(r.damage > 0);
         assert(r.enemies.every((e) => Number.isFinite(e.hp)));
@@ -104,6 +105,11 @@ test("último suspiro funciona com vários disparos no mesmo quadro e não afeta
   fatal.build.blessings.push(9);
   fatal.time = 900;
   tick(fatal, 110);
+  assert(!fatal.reaped && fatal.hp > 0);
+  fatal.hp = 1;
+  fatal.inv = 0;
+  fatal.soulHit(45, "Colheita");
+  tick(fatal, 1);
   assert(fatal.reaped && !fatal.revived);
 });
 test("morfose, coleta e seguidor em movimento", () => {

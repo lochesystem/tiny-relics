@@ -9,7 +9,7 @@ import {
   jade as J,
   steel as S,
   ruby as R,
-} from "./pixels";
+} from "./pixels.ts";
 export function seaIcon(kind: string, id: number, f: number) {
   const c = surface(32),
     { dot, box, path, line, oval, orb, gem, poly, star } = pixels(c);

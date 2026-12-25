@@ -268,6 +268,13 @@ const variation: Record<string, [string, number, number, number][]> = {
 };
 export function sfx(name: string) {
   if (!effectsVolume || document.hidden) return;
+  if (name.startsWith("sino")) {
+    const i = Number(name.slice(-1)),
+      rate = [0.67, 0.8, 1, 1.19, 1.34, 1.59][i];
+    playCue("chest", name, rate, 0.81);
+    playCue(i === 3 ? "magic" : "level", name + "b", rate, 0.35, 0.06);
+    return;
+  }
   const mix = variation[name];
   if (!mix) {
     playCue(name, name);

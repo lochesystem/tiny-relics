@@ -1,3 +1,7 @@
+import { bells, clues } from "./ritual";
+import { realms } from "./data";
+import { sovereign, deathArt, bell } from "./bellArt";
+import { mist } from "./mist";
 import { curses } from "./pacts";
 import { reef } from "./reef";
 import { naur } from "./naurArt";
@@ -27,6 +31,7 @@ const pages = [
   "Slimes",
   "Bestiário",
   "Maldições",
+  "Sinos",
 ];
 const kinds = [
   "weapon",
@@ -37,9 +42,11 @@ const kinds = [
   "slime",
   "enemy",
   "curse",
+  "bell",
 ] as const;
 type Category = (typeof kinds)[number];
 const info = {
+  bell: bells.map((n, i) => [n, realms[i].name + " • " + clues[i]]),
   weapon: weapons.map((w) => [w.name, w.desc]),
   passive: passiveInfo,
   evolution: evolutions,
@@ -49,13 +56,16 @@ const info = {
   slime: slimes,
   enemy: enemies.map((name, i) => [
     name,
-    i >= 19
-      ? "Dunas de Vidro" +
-        (i === 27 ? " • Chefe aos 09:00" : i >= 28 ? " • Elite" : "")
-      : i === 18
-        ? "Aparece aos 15 minutos. Um toque encerra a partida."
-        : (i >= 9 ? "Floresta da Lua" : "Ruínas da Brasa") +
-          (i % 9 === 8 ? " • Chefe aos 09:00" : ""),
+    i >= 31
+      ? (i >= 43 ? "Campanário do Ocaso" : "Geleira dos Ecos") +
+        ((i - 31) % 12 === 8 ? " • Chefe" : (i - 31) % 12 > 8 ? " • Elite" : "")
+      : i >= 19
+        ? "Dunas de Vidro" +
+          (i === 27 ? " • Chefe aos 09:00" : i >= 28 ? " • Elite" : "")
+        : i === 18
+          ? "Às 15:00, fuja da foice. Com cinco sinos e o chefe vencido, conduza a lâmina ao sino."
+          : (i >= 9 ? "Floresta da Lua" : "Ruínas da Brasa") +
+            (i % 9 === 8 ? " • Chefe aos 09:00" : ""),
   ]),
 };
 export function picture(kind: Category, id: number, animate = false) {
@@ -87,7 +97,24 @@ export function paint(
         g = c.getContext("2d")!;
       g.clearRect(0, 0, 32, 32);
       g.imageSmoothingEnabled = false;
-      if (k === "enemy" && id >= 19) {
+      if (k === "bell") bell(g, 16, 17, id, frame / 7);
+      else if (k === "enemy" && (id === 18 || id >= 31)) {
+        const n = (id - 31) % 12,
+          zone = id >= 43 ? 4 : 3;
+        g.save();
+        g.translate(16, n === 8 || id === 18 ? 18 : 28);
+        if (id === 18) {
+          g.scale(0.42, 0.42);
+          deathArt(g, -5, 4, frame / 7);
+        } else if (n === 8) {
+          g.scale(0.27, 0.27);
+          sovereign(g, zone - 2, 0, 0, frame / 7, 1, 0, 0);
+        } else {
+          if (n > 8) g.scale(0.56, 0.56);
+          mist(g, zone, n > 8 ? [1, 6, 5][n - 9] : n, n > 8, frame / 7);
+        }
+        g.restore();
+      } else if (k === "enemy" && id >= 19) {
         if (id === 27) {
           g.save();
           g.scale(0.28, 0.28);
@@ -286,7 +313,11 @@ export function book(s: Save, p: number, i: number) {
     entries = info[k],
     flags = unlocked(s);
   const known = (kind: Category, id: number) =>
-    kind === "weapon" ? flags[id] : s.seen.includes(kind + ":" + id);
+    kind === "bell"
+      ? !!(s.sinos & (1 << id))
+      : kind === "weapon"
+        ? flags[id]
+        : s.seen.includes(kind + ":" + id);
   const count = kinds.reduce(
     (n, kind) => n + info[kind].filter((_, id) => known(kind, id)).length,
     0,
@@ -298,6 +329,8 @@ export function book(s: Save, p: number, i: number) {
         ? "Visite o Mercado Submerso nas Dunas."
         : "Continue explorando os biomas.";
   const seen = known(k, i);
+  if (k === "bell")
+    hint = "Vença " + realms[i].boss + " em " + realms[i].name + ".";
   if (k === "weapon") {
     hint = weapons[i].unlock;
     d += " • " + affinities[i][0];

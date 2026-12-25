@@ -1538,3 +1538,38 @@ small,
 #ui[data-state="menu"] .panel:has([data-a="effects"]) .btn:not(.region) {
   min-height: 7.7cqh;
 }
+#ui[data-state="bells"] [data-a^="ring"] {
+  flex: 1;
+  min-width: 0;
+}
+#ui[data-state="trials"] .panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#ui[data-state="trials"] :is(.tag, h2, [data-a="back"]),
+#ui[data-state="menu"] .btn[data-a="trials"] {
+  grid-column: 1/-1;
+}
+#ui[data-state="trials"] .btn {
+  font-size: clamp(14px, 2.9vh, 18px);
+  padding: 5px 2px;
+}
+@media (orientation: portrait) {
+  #ui[data-state="arsenal"] .weapons {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.25em;
+  }
+  #ui[data-state="arsenal"] .weapons button {
+    padding: 0.08em;
+  }
+  #ui[data-state="arsenal"] .locked:after {
+    font-size: 0.68em;
+  }
+  #ui[data-state="arsenal"] #sample {
+    max-width: 23cqw;
+  }
+  #ui[data-state="arsenal"] .panel {
+    gap: 0.86cqh;
+  }
+}

@@ -1,3 +1,7 @@
+import { migrate, count, clues, bells } from "./ritual";
+import { chimes } from "./chimes";
+import { mist } from "./mist";
+import { sovereign } from "./bellArt";
 import { curses } from "./pacts";
 import { picture } from "./inventory";
 import { moves } from "./nauro";
@@ -45,16 +49,55 @@ let state = "studio",
   savedKills = 0,
   savedElites = 0,
   savedCoins = 0;
-const demo = import.meta.env.MODE === "showcase";
-const key = demo ? "twin.tiny.dunes.preview" : "twin.tiny.v1";
+import {
+  testProfile,
+  profileKey,
+  seedProfile,
+  type Profile,
+} from "./validation";
+let profile = testProfile(
+  location.search,
+  import.meta.env.MODE === "validation",
+);
+const demo = !profile && import.meta.env.MODE === "showcase";
+let key = profile
+  ? profileKey(profile)
+  : demo
+    ? "twin.tiny.dunes.preview"
+    : "twin.tiny.v1";
+function switchProfile(id: Profile, reset = false) {
+  profile = id;
+  key = profileKey(id);
+  Object.assign(save, seedProfile(id));
+  if (!reset)
+    try {
+      Object.assign(save, JSON.parse(localStorage.getItem(key) || "{}"));
+    } catch {}
+  region = selected = 0;
+  discover(save, "slime", 0);
+  store();
+  menu();
+}
+if (profile) Object.assign(save, seedProfile(profile));
 try {
-  Object.assign(save, JSON.parse(localStorage.getItem(key) || "{}"));
+  const old = JSON.parse(localStorage.getItem(key) || "{}");
+  Object.assign(save, old);
+  if (!old.v && (old.wins || old.forestWins || old.duneWins)) save.v = 1;
+  const migrating = save.v < 3;
+  migrate(save);
+  if (migrating) store();
 } catch {}
 if (demo) {
   Object.assign(save, {
     wins: Math.max(save.wins, 2),
     forestWins: Math.max(save.forestWins, 1),
     visitedDunes: true,
+    sinos: 31,
+    duneWins: 1,
+    iceWins: 1,
+    towerWins: 1,
+    soulWins: 1,
+    cycles: 1,
     duneElites: 7,
     kills: Math.max(save.kills, 500),
     elites: Math.max(save.elites, 3),
@@ -64,7 +107,7 @@ if (demo) {
   region = 2;
   selected = 14;
 }
-save.v = 2;
+
 if (!Array.isArray(save.seen)) save.seen = [];
 discover(save, "slime", 0);
 if (save.wins) discover(save, "enemy", 8);
@@ -150,26 +193,104 @@ function intro() {
   );
 }
 const animateCamp = camp($("living") as HTMLCanvasElement);
+
+let endless = false,
+  ringAt = 0,
+  ringId = 0;
+let fastBoss = false,
+  shortcut = "";
+const unlockedMap = (i: number) =>
+  !!profile || !i || !!(save.sinos & (1 << (i - 1)));
+const chimeArt =
+  '<canvas id="chimes" width="270" height="86" style="width:100%;image-rendering:pixelated"></canvas>';
+function belfry(i = 0) {
+  ringAt = elapsed;
+  ringId = i;
+  const has = !!(save.sinos & (1 << i)),
+    full = count(save) === 5;
+  if (has) sfx(i === 4 && !full ? "hit" : "sino" + i);
+  page(
+    "bells",
+    tag(
+      count(save) +
+        "/5 peças • " +
+        (full ? "Sexta Badalada desperta" : "A Sexta Badalada"),
+    ) +
+      title("Campanário") +
+      chimeArt +
+      '<div style="display:flex;gap:4px">' +
+      bells
+        .map((_, k) =>
+          btn(
+            ["I", "II", "III", "IV", "V"][k],
+            "ring" + k,
+            i === k ? "gold" : "",
+          ),
+        )
+        .join("") +
+      "</div><h3>" +
+      (has ? bells[i] : realms[i].name) +
+      "</h3><small>" +
+      (has
+        ? clues[i]
+        : "Vença " + realms[i].boss + " para encontrar este sino.") +
+      "</small><small>" +
+      (full
+        ? "Vença o chefe local e resista até 15:00. Um golpe fatal será perdoado."
+        : "Os cinco sinos permitem desafiar a Morte.") +
+      "</small>" +
+      back(),
+    i,
+  );
+}
 function menu() {
+  fastBoss = false;
+  shortcut = "";
+  endless = false;
   volume(save.music, save.effects);
   paused = false;
   hud.innerHTML = "";
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.5.2") +
+    tag(
+      profile
+        ? "Teste • " +
+            (profile === "mapas" ? "Mapas livres" : "Confronto final")
+        : "Twin Tails • 0.6.0",
+    ) +
       title("Tiny Relics") +
       btn("Bioma • " + realms[region].name + " ›", "realms", "region") +
-      btn("Jogar", "arsenal", "gold") +
+      (profile
+        ? (count(save) === 5
+            ? btn("Enfrentar o Ceifador", "finalFight", "gold")
+            : "") +
+          btn(
+            "Ir direto ao chefe",
+            "bossSelect",
+            count(save) === 5 ? "" : "gold",
+          ) +
+          btn("Perfis de teste", "profiles")
+        : "") +
+      btn(
+        profile ? "Jogar do início" : "Jogar",
+        "arsenal",
+        profile ? "" : "gold",
+      ) +
+      btn("Campanário  ·  " + count(save) + "/5", "bells") +
+      (save.soulWins
+        ? btn("Infinito  ·  " + clock(save.infinite[0]), "endless")
+        : "") +
+      (demo ? btn("Treino • Chefes e Morte", "trials") : "") +
       (demo
-        ? btn("Ver ataques", "effects", "gold") +
+        ? btn("Ver ataques", "effects") +
           btn("Ver monstros", "gallery") +
           btn("Treino • Nauro", "duel") +
           btn("Treino • Pactos", "merchant") +
           btn("Treino • Fusões", "combine")
         : "") +
       btn(
-        "Arsenal  ·  " + unlocked(save).filter(Boolean).length + "/16",
+        "Arsenal  ·  " + unlocked(save).filter(Boolean).length + "/23",
         "collection",
       ) +
       btn("Relíquias  ·  " + save.coins + " moedas", "relics") +
@@ -183,23 +304,34 @@ function menu() {
 function regions() {
   page(
     "realms",
-    tag("Mapa da aventura") +
-      title("Escolha o bioma") +
+    tag(
+      fastBoss
+        ? "Teste • Chefe às 09:00"
+        : endless
+          ? "Infinito • Nível 1"
+          : "Mapa da aventura",
+    ) +
+      title(fastBoss ? "Escolha o chefe" : "Escolha o bioma") +
       realms
         .map((r, i) =>
           btn(
             '<div class="landscape"></div><b>' +
               r.name +
               "</b><small>" +
-              (i === 2 && !save.forestWins
-                ? "Vença o Cervo do Eclipse para liberar"
-                : i && !save.wins
-                  ? "Vença o Guardião da Brasa para liberar"
-                  : r.boss + " • 09:00") +
+              (!unlockedMap(i)
+                ? "Vença " + realms[i - 1].boss
+                : r.boss +
+                  " • " +
+                  (fastBoss
+                    ? save.sinos & (1 << i)
+                      ? "Sino obtido"
+                      : "Sino pendente"
+                    : endless
+                      ? "04:00"
+                      : "09:00")) +
               "</small>",
             "land" + i,
-            "land " +
-              ((i === 2 ? !save.forestWins : i && !save.wins) ? "fog" : ""),
+            "land " + (!unlockedMap(i) ? "fog" : ""),
           ),
         )
         .join("") +
@@ -210,7 +342,14 @@ function regions() {
             "toggleMarket",
           )
         : "") +
-      '<small id="mapHint">Aos 15:00, o Ceifador chega em todos os biomas.</small>' +
+      '<small id="mapHint">' +
+      (endless
+        ? "Recordes • Início " +
+          clock(save.infinite[0]) +
+          " • Continuação " +
+          clock(save.infinite[1])
+        : "Aos 15:00, o Ceifador chega em todos os biomas.") +
+      "</small>" +
       back(),
     region,
   );
@@ -222,7 +361,7 @@ function collection() {
   const flags = unlocked(save);
   page(
     "collection",
-    tag("Arsenal • " + flags.filter(Boolean).length + "/16") +
+    tag("Arsenal • " + flags.filter(Boolean).length + "/23") +
       title("Coleção de armas") +
       weapons
         .map((w, i) =>
@@ -246,7 +385,7 @@ function arsenal() {
     flags = unlocked(save);
   page(
     "arsenal",
-    tag(realms[region].name) +
+    tag((endless ? "Infinito • " : "") + realms[region].name) +
       title("Escolha sua arma") +
       '<canvas id="sample" width="42" height="39"></canvas><h3 style="color:' +
       w.color +
@@ -285,11 +424,7 @@ function arsenal() {
       "</span></div>" +
       (flags[selected]
         ? btn(
-            region === 2
-              ? "Entrar nas dunas"
-              : region
-                ? "Entrar na floresta"
-                : "Entrar nas ruínas",
+            (endless ? "Infinito" : "Entrar") + " • " + realms[region].name,
             "begin",
             "gold",
           )
@@ -352,6 +487,13 @@ function ach() {
       '</div><div class="list small">' +
       row("Cervo do Eclipse", save.forestWins + " vitórias") +
       row("Nauro", save.duneWins + " vitórias") +
+      row("Iria", save.iceWins) +
+      row("Vésper", save.towerWins) +
+      row("Escapadas", save.escapes) +
+      row("Ceifador vencido", save.soulWins) +
+      row("Ciclos completos", save.cycles) +
+      row("Infinito • nível 1", clock(save.infinite[0])) +
+      row("Infinito • continuação", clock(save.infinite[1])) +
       row(
         "Elites das Dunas",
         save.duneElites.toString(2).split("1").length - 1 + " / 3",
@@ -421,6 +563,8 @@ function padPage(i = 0) {
   );
 }
 function sync() {
+  run.dirty = false;
+  run.record();
   save.kills += run.kills - savedKills;
   save.coins += run.coins - savedCoins;
   save.elites += run.elites - savedElites;
@@ -436,10 +580,10 @@ function begin() {
   save.runs++;
   savedKills = savedElites = savedCoins = 0;
   store();
-  if ((region === 2 && !save.forestWins) || (region === 1 && !save.wins))
-    region = 0;
+  if (!unlockedMap(region)) region = 0;
   view.map = view.terrain(region);
   run = new Run(selected, save, view.map.obstacles, sfx, region);
+  if (endless) run.startInfinite();
   banning = false;
   view.cx = 540;
   view.cy = 240;
@@ -484,8 +628,14 @@ function pause() {
       "</h3><small>" +
       run.realm.name +
       " • " +
-      (run.cleared ? "Vitória garantida" : run.realm.boss + " aos 09:00") +
-      ". O Ceifador surge aos 15:00 e mata ao tocar.</small>" +
+      (run.infinite
+        ? "Ciclo " + (run.infinite.stage + 1)
+        : run.reaper
+          ? "Atraia o corte ao sino e saia de lado. Com maldições, cada impacto ainda tem limite de 70% dos PV."
+          : (run.cleared
+              ? "Vitória garantida"
+              : run.realm.boss + " aos 09:00") + " • Ceifador às 15:00") +
+      "</small>" +
       btn("Continuar", "resume", "gold") +
       btn("Mochila e receitas", "bag") +
       btn("Configurações", "settings") +
@@ -605,24 +755,66 @@ function pick(index: number) {
     }, 2450);
   } else resume();
 }
+function prepareChallenge(final: boolean) {
+  selected = 16;
+  begin();
+  Object.assign(run, {
+    time: final ? 900 : 540,
+    warned: true,
+    cleared: final,
+    lv: 25,
+    need: 99999,
+    nextChest: 9999,
+    nextWave: 9999,
+    nextElite: 9999,
+    spawnIn: 9999,
+    enemies: [],
+    hp: 125,
+    max: 125,
+  });
+  run.build.slots = [16, 12, 17, 13].map((id) => ({
+    ...slot(id),
+    level: 8,
+    evolved: true,
+  }));
+  run.build.blessings = [0, 4, 1];
+  run.build.morph(run);
+  run.toastTime = 0;
+}
+function startChallenge(final: boolean) {
+  fastBoss = false;
+  endless = false;
+  shortcut = final ? "finalFight" : "bossSelect";
+  prepareChallenge(final);
+  if (final) run.arrive();
+  else run.summon();
+  resume();
+}
 function finish() {
-  const win = run.cleared;
+  const win =
+    run.cleared && !run.infinite && !(shortcut === "finalFight" && run.reaped);
+  volume(save.music, save.effects);
   sync();
   hud.style.visibility = "hidden";
   song(win ? "win" : "loss");
   const news = weapons
     .filter((_, i) => unlocked(save)[i] && !prior[i])
     .map((w) => w.name);
-  if (win && run.region === 0 && !prior[5]) news.push("Floresta da Lua");
+  if (!profile && win && run.newlyFound && run.region < 4)
+    news.push(realms[run.region + 1].name);
   page(
     win ? "win" : "loss",
     tag(run.realm.name) +
       title(
-        win
-          ? "Aventura concluída"
-          : run.reaped
-            ? "O Ceifador chegou"
-            : "Fim da aventura",
+        run.infinite
+          ? "Fim do Infinito"
+          : run.mode === "escaped"
+            ? "Você escapou da Morte"
+            : win
+              ? "Aventura concluída"
+              : run.reaped
+                ? "O Ceifador chegou"
+                : "Fim da aventura",
       ) +
       '<div class="endingHero"></div><small>' +
       (win
@@ -633,7 +825,12 @@ function finish() {
       '</small><div class="rack">' +
       belt(run) +
       '</div><div class="list small">' +
-      row("Tempo", clock(run.time)) +
+      row("Tempo total", clock(run.time)) +
+      (run.infinite
+        ? row("Infinito", clock(run.endlessTime)) +
+          row("Recorde", clock(save.infinite[run.infinite.entry]))
+        : "") +
+      (run.reaped ? row("Golpe final", run.cause) : "") +
       row("Nível", run.lv) +
       row("Derrotados", run.kills) +
       row("Dano", run.damage) +
@@ -645,16 +842,20 @@ function finish() {
           news.join(", ") +
           "</small>"
         : "") +
-      (win && run.region < 2
+      (!shortcut && win && run.region < 4
+        ? btn("Entrar • " + realms[run.region + 1].name, "travel", "gold")
+        : "") +
+      (shortcut
         ? btn(
-            run.forest
-              ? "Entrar nas Dunas de Vidro"
-              : "Entrar na Floresta da Lua",
-            "travel",
+            shortcut === "finalFight" ? "Repetir duelo" : "Escolher chefe",
+            shortcut,
             "gold",
           )
-        : "") +
-      btn("Jogar novamente", "begin", win && run.region < 2 ? "" : "gold") +
+        : btn(
+            "Jogar novamente",
+            "begin",
+            win && run.region < 4 ? "" : "gold",
+          )) +
       btn("Menu principal", "menu"),
   );
 }
@@ -693,7 +894,7 @@ function market(choice = -1) {
   );
 }
 // Isolated real combat for the training build. Never write to the player's save.
-let demoId = 0,
+let demoId = 26,
   slowMo = false,
   studyRun: Run,
   studyStep = 0,
@@ -701,18 +902,28 @@ let demoId = 0,
 function resetCombat() {
   const i = demoId,
     id =
-      i < 8
-        ? 12 + (i % 4)
-        : i < 18
-          ? pairs[i - 3][0]
-          : [12, 14, 14, 14, 13, 13, 12, 14][i - 18];
-  view.map = view.terrain(2);
+      i >= 40
+        ? pairs[i - 25][0]
+        : i >= 26
+          ? 16 + ((i - 26) % 7)
+          : i < 8
+            ? 12 + (i % 4)
+            : i < 18
+              ? pairs[i - 3][0]
+              : [12, 14, 14, 14, 13, 13, 12, 14][i - 18];
+  view.map = view.terrain(i >= 26 ? 4 : 2);
   view.cx = 540;
   view.cy = 240;
   const local = fresh();
   local.shake = false;
   local.text = false;
-  const r = (studyRun = new Run(id, local, view.map.obstacles, sfx, 2));
+  const r = (studyRun = new Run(
+    id,
+    local,
+    view.map.obstacles,
+    sfx,
+    i >= 26 ? 4 : 2,
+  ));
   r.enemies = [];
   r.inv = 20;
   r.time = 112;
@@ -722,12 +933,12 @@ function resetCombat() {
   r.hp = 50;
   r.need = 1e7;
   Object.assign(r.build.slots[0], {
-    evolved: i >= 4 && i < 8,
+    evolved: (i >= 4 && i < 8) || (i >= 33 && i < 40),
     level: i < 4 ? 5 : 8,
-    fusion: i >= 8 && i < 18 ? i - 3 : -1,
+    fusion: i >= 40 ? i - 25 : i >= 8 && i < 18 ? i - 3 : -1,
     cooldown: 0.25,
   });
-  if (i >= 18) {
+  if (i >= 18 && i < 26) {
     if (i === 25) r.build.slots.push(slot(12));
     r.pacts.choices = [i - 18];
     r.pacts.seal(r, i - 18);
@@ -762,22 +973,40 @@ function combatPage(idx = 2) {
   resetCombat();
   const i = demoId;
   const titleText =
-    i < 4
-      ? weapons[12 + i].name
-      : i < 8
-        ? evolutions[i + 8][0]
-        : i < 18
-          ? fusions[i - 3][0]
-          : curses[i - 18][0];
+    i >= 40
+      ? fusions[i - 25][0]
+      : i >= 33
+        ? evolutions[i - 17][0]
+        : i >= 26
+          ? weapons[i - 10].name
+          : i < 4
+            ? weapons[12 + i].name
+            : i < 8
+              ? evolutions[i + 8][0]
+              : i < 18
+                ? fusions[i - 3][0]
+                : curses[i - 18][0];
   page(
     "effects",
     tag(
       ["Arma", "Evolução", "Fusão", "Maldição"][
-        i < 4 ? 0 : i < 8 ? 1 : i < 18 ? 2 : 3
+        i >= 40
+          ? 2
+          : i >= 33
+            ? 1
+            : i >= 26
+              ? 0
+              : i < 4
+                ? 0
+                : i < 8
+                  ? 1
+                  : i < 18
+                    ? 2
+                    : 3
       ] +
         " • " +
         (i + 1) +
-        " / 26",
+        " / 49",
     ) +
       title(titleText) +
       '<canvas id="arenaStudy" width="264" height="146"></canvas><div class="studyControls">' +
@@ -814,13 +1043,19 @@ function animateCombat(dt: number) {
 let specimen = 1,
   poseIndex = 0;
 function gallery(idx = 2) {
-  const n = specimen;
-  const name = enemies[n === 11 ? 27 : n >= 8 ? n + 20 : n + 19];
-  const kind = n === 11 ? "Chefe" : n >= 8 ? "Elite" : "Recife";
+  const n = specimen % 12;
+  const name =
+    enemies[specimen - n + (n === 11 ? 27 : n >= 8 ? n + 20 : n + 19)];
+  const kind =
+    n === 11
+      ? "Chefe"
+      : n >= 8
+        ? "Elite"
+        : realms[2 + Math.floor(specimen / 12)].name;
   const pose = ["Movimento", "Preparação", "Ataque"][poseIndex];
   page(
     "gallery",
-    tag(kind + " • " + (n + 1) + " / 12") +
+    tag(kind + " • " + (specimen + 1) + " / 36") +
       title(name) +
       '<canvas id="study" width="240" height="124"></canvas><div class="studyControls">' +
       btn("‹", "prevMob") +
@@ -856,7 +1091,37 @@ function animateGallery() {
     0,
     Math.PI * 2,
   );
-  g.fill();
+  if (specimen < 12 || specimen % 12 !== 11) g.fill();
+  if (specimen >= 12) {
+    const k = specimen % 12,
+      z = 2 + Math.floor(specimen / 12);
+    g.save();
+    g.translate(120, 94);
+    if (k === 11)
+      sovereign(
+        g,
+        z - 2,
+        0,
+        -18,
+        elapsed,
+        2,
+        poseIndex === 1 ? 0.88 : 0,
+        poseIndex === 2 ? 0.52 : 0,
+      );
+    else {
+      g.scale(k >= 8 ? 2 : 3, k >= 8 ? 2 : 3);
+      mist(
+        g,
+        z,
+        k >= 8 ? [1, 6, 5][k - 8] : k,
+        k >= 8,
+        elapsed,
+        poseIndex === 1 ? 0.9 : poseIndex === 2 ? 0.2 : 0,
+      );
+    }
+    g.restore();
+    return;
+  }
   if (specimen === 11)
     naur(
       g,
@@ -890,7 +1155,7 @@ function action(a: string, dir = 1) {
         ? "Velocidade ½×"
         : "Velocidade 1×";
     } else {
-      if (a !== "effects") demoId = (demoId + (a === "nextFx" ? 1 : 25)) % 26;
+      if (a !== "effects") demoId = (demoId + (a === "nextFx" ? 1 : 48)) % 49;
       combatPage(a === "prevFx" ? 0 : 2);
     }
     return;
@@ -901,13 +1166,145 @@ function action(a: string, dir = 1) {
       specimen = 1;
       poseIndex = 0;
     } else if (a === "pose") poseIndex = (poseIndex + 1) % 3;
-    else specimen = (specimen + (a === "prevMob" ? 11 : 1)) % 12;
+    else specimen = (specimen + (a === "prevMob" ? 35 : 1)) % 36;
     gallery(a === "prevMob" ? 0 : a === "pose" ? 1 : 2);
     return;
   }
 
   sfx("select");
-  const n = Number(a.slice(-1));
+  const n = a.startsWith("trial") ? Number(a.slice(5)) : Number(a.slice(-1));
+  if (profile) {
+    if (a === "profiles") {
+      page(
+        "profiles",
+        tag("Teste • Progresso separado da campanha") +
+          title("Perfis de teste") +
+          btn("Mapas livres • começa com 0/5", "mapsProfile", "gold") +
+          btn("Confronto final • começa com 5/5", "finalProfile") +
+          "<small>Cada perfil mantém seu progresso. Reiniciar restaura apenas o perfil atual.</small>" +
+          btn(
+            "Reiniciar " +
+              (profile === "mapas" ? "Mapas livres" : "Confronto final"),
+            "resetProfile",
+          ) +
+          back(),
+      );
+      return;
+    }
+    if (a === "resetProfile") {
+      page(
+        "resetProfile",
+        title("Reiniciar este teste?") +
+          "<small>A campanha e o outro perfil serão preservados.</small>" +
+          btn("Cancelar", "profiles") +
+          btn("Reiniciar perfil", "confirmReset"),
+      );
+      return;
+    }
+    if (a === "confirmReset" && state === "resetProfile") {
+      switchProfile(profile, true);
+      return;
+    }
+    if (a === "mapsProfile" || a === "finalProfile") {
+      switchProfile(a === "mapsProfile" ? "mapas" : "ceifador");
+      return;
+    }
+    if (a === "bossSelect") {
+      endless = false;
+      fastBoss = true;
+      regions();
+      return;
+    }
+    if (a === "finalFight" && count(save) === 5) {
+      startChallenge(true);
+      return;
+    }
+  }
+  if (a === "bells" || a.startsWith("ring")) {
+    belfry(a === "bells" ? 0 : n);
+    return;
+  }
+  if (a === "endless" && save.soulWins) {
+    endless = true;
+    regions();
+    return;
+  }
+  if (a === "carry" && state === "crowned") {
+    shortcut = "";
+    endless = true;
+    run.save = save;
+    run.startInfinite(1);
+    view.cx = 540;
+    view.cy = 240;
+    resume();
+    return;
+  }
+  if (a.startsWith("cycle") && state === "cycle") {
+    run.nextCycle(n);
+    region = run.region;
+    view.map = view.terrain(region);
+    run.obstacles = view.map.obstacles;
+    view.cx = 540;
+    view.cy = 240;
+    resume();
+    return;
+  }
+  if (demo && a === "trials") {
+    page(
+      "trials",
+      tag("Treino • A Sexta Badalada") +
+        title("Escolha o confronto") +
+        [
+          "Fuga • 0 sinos",
+          "Fuga • 4 sinos",
+          "Ceifador • I",
+          "Ceifador • II",
+          "Ceifador • III",
+          "Iria • I",
+          "Iria • II",
+          "Vésper • I",
+          "Vésper • II",
+          "Infinito • 03:55",
+          "Guardião • I",
+          "Guardião • II",
+          "Cervo • I",
+          "Cervo • II",
+          "Nauro • I",
+          "Nauro • II",
+        ]
+          .map((name, i) => btn(name, "trial" + i))
+          .join("") +
+        back(),
+    );
+    return;
+  }
+  if (demo && /^trial[0-9]+$/.test(a)) {
+    endless = false;
+    region = n > 9 ? Math.floor((n - 10) / 2) : n < 5 ? 0 : n < 7 ? 3 : 4;
+    prepareChallenge(n < 5);
+    if (n === 9) {
+      endless = true;
+      run.startInfinite();
+      run.time = 235;
+      run.infinite!.start = run.infinite!.cycle = 0;
+      run.nextElite = 120;
+      run.nextWave = 236;
+    } else if (n < 5) {
+      if (n < 2) run.save = { ...save, sinos: n === 0 ? 0 : 15 };
+      run.arrive();
+    } else run.summon();
+    if (run.boss && [3, 4, 6, 8, 11, 13, 15].includes(n)) {
+      run.boss.hp = run.boss.max * (n === 4 ? 0.29 : n === 3 ? 0.64 : 0.49);
+      if (run.ritual) {
+        run.phase = run.ritual.phase = n === 4 ? 3 : 2;
+        run.ritual.set("transform", 1);
+        run.inv = 1.1;
+      }
+    }
+    resume();
+    return;
+  }
+
   if (demo && ["duel", "merchant", "combine"].includes(a)) {
     region = 2;
     selected = a === "combine" ? 12 : 14;
@@ -964,7 +1361,7 @@ function action(a: string, dir = 1) {
     }
     return;
   }
-  if (state === "shore" && a === "back") return;
+  if (["shore", "cycle", "crowned"].includes(state) && a === "back") return;
   if (a === "back") {
     input.bind = -1;
     if (state === "reveal") {
@@ -1003,7 +1400,7 @@ function action(a: string, dir = 1) {
     return;
   }
   if (a === "prevPage" || a === "nextPage") {
-    pageNo = (pageNo + (a === "prevPage" ? 7 : 1)) % 8;
+    pageNo = (pageNo + (a === "prevPage" ? 8 : 1)) % 9;
     entryNo = 0;
     codex();
     return;
@@ -1030,8 +1427,11 @@ function action(a: string, dir = 1) {
     else choose();
     return;
   }
-  if (a === "realms") regions();
-  if (a === "land1" && !save.wins) {
+  if (a === "realms") {
+    endless = false;
+    regions();
+  }
+  if (a === "land1" && !unlockedMap(1)) {
     $("mapHint").textContent = "O Guardião está nas Ruínas da Brasa.";
     return;
   }
@@ -1041,17 +1441,26 @@ function action(a: string, dir = 1) {
     regions();
     return;
   }
-  if (a === "land2" && !save.forestWins) {
+  if (a === "land2" && !unlockedMap(2)) {
     $("mapHint").textContent = "Vença o Cervo na Floresta da Lua.";
     return;
   }
-  if (/^land[012]$/.test(a)) {
+  if (/^land[01234]$/.test(a)) {
+    if (!unlockedMap(n)) {
+      $("mapHint").textContent = "Vença " + realms[n - 1].boss;
+      return;
+    }
     region = n;
+    if (profile && fastBoss) {
+      startChallenge(false);
+      return;
+    }
     if (!unlocked(save)[selected]) selected = 0;
     arsenal();
     return;
   }
-  if (a === "travel" && save.wins && state === "win") {
+  if (a === "travel" && run.region < 4 && save.wins && state === "win") {
+    shortcut = "";
     region = run.region + 1;
     begin();
     return;
@@ -1060,6 +1469,7 @@ function action(a: string, dir = 1) {
   if (a === "intro") intro();
   if (a === "collection") collection();
   if (a === "arsenal") {
+    endless = false;
     if (!unlocked(save)[selected]) selected = 0;
     arsenal();
   }
@@ -1118,7 +1528,13 @@ function action(a: string, dir = 1) {
     finish();
     return;
   }
+  if (a === "skip" && run.ritual?.outro && run.save.soulWins > 1)
+    run.ritual.outro = 3.5;
   if (a === "pause" && state === "play") pause();
+  if (a === "quit" && run.infinite) {
+    finish();
+    return;
+  }
   if (a === "quit")
     page(
       "quit",
@@ -1165,6 +1581,10 @@ function navigate(a: string) {
     return;
   }
   if (state === "play") {
+    if (a === "ok" && run.ritual?.outro && run.save.soulWins > 1) {
+      action("skip");
+      return;
+    }
     if (a === "ok" && run.pacts.nearby(run)) action("visit");
     return;
   }
@@ -1214,9 +1634,12 @@ app.addEventListener("click", (e) => {
 });
 function updateHud() {
   const o = run.pacts;
-  $("visit").hidden = !o.nearby(run);
-  $("visit").textContent =
-    input.last === "touch"
+  const skip = !!run.ritual?.outro && run.save.soulWins > 1;
+  $("visit").hidden = !skip && !o.nearby(run);
+  $("visit").dataset.a = skip ? "skip" : "visit";
+  $("visit").textContent = skip
+    ? "Pular"
+    : input.last === "touch"
       ? "Ver pactos"
       : "Mercado • " + (input.last === "pad" ? "A" : "Enter");
   $("oath").textContent =
@@ -1234,32 +1657,58 @@ function updateHud() {
   $("level").textContent = "Nv. " + run.lv;
   $("life").style.width = (run.hp / run.max) * 100 + "%";
   $("exp").style.width = Math.min(100, (run.xp / run.need) * 100) + "%";
-  $("time").textContent = clock(run.time);
+  $("time").textContent = clock(run.endlessTime);
   $("belt").classList.toggle(
     "ready",
-    run.time < 840 && run.build.upgrades(run.time >= 540).length > 0,
+    (!!run.infinite || run.time < 840) &&
+      run.build.upgrades(run.time >= 540).length > 0,
   );
 
-  $("arrival").textContent = run.reaper
-    ? "Toque fatal"
-    : run.cleared || run.time >= 840
-      ? "Ceifador em " + clock(Math.ceil(900 - run.time))
-      : run.boss
-        ? ""
-        : run.time >= 480
-          ? (run.dunes
-              ? "Nauro em "
-              : run.forest
-                ? "Cervo em "
-                : "Guardião em ") + clock(Math.ceil(540 - run.time))
-          : run.time < 7
-            ? run.realm.boss + " • 09:00"
-            : "";
-
+  const z = run.ritual;
+  if (run.lastWarning || run.ritual)
+    volume(
+      save.music *
+        (run.ritual?.outro
+          ? 0.22
+          : z?.pose === "wind" && z.timer < 0.5
+            ? 0.58
+            : run.reaper || !run.lastWarning
+              ? 1
+              : 0.38),
+      save.effects,
+    );
+  $("arrival").textContent =
+    run.reaper && z
+      ? z.portal
+        ? "Entre na saída"
+        : z.duel
+          ? z.locked
+            ? "Atraia o corte até o sino"
+            : z.rescue
+              ? "Resgate disponível"
+              : "Resgate usado"
+          : (run.cleared ? count(run.save) + "/5 sinos" : "Chefe vivo") +
+            " • Saída em " +
+            Math.max(0, Math.ceil(30 - z.age)) +
+            "s"
+      : run.infinite
+        ? "Ciclo " +
+          (run.infinite.stage + 1) +
+          " • " +
+          clock(Math.max(0, Math.ceil(300 - run.time + run.infinite.cycle)))
+        : run.boss
+          ? ""
+          : run.cleared || run.time >= 840
+            ? "Ceifador em " + clock(Math.max(0, Math.ceil(900 - run.time)))
+            : run.time >= 480
+              ? "Chefe em " + clock(Math.ceil(540 - run.time))
+              : run.time < 7
+                ? run.realm.boss + " • 09:00"
+                : "";
   $("kills").textContent = "⚔ " + run.kills;
   $("toast").textContent = run.toastTime > 0 ? run.toast : "";
   const bar = $("boss");
-  if (run.reaper || !run.boss) bar.replaceChildren();
+  if (!run.boss) bar.replaceChildren();
   else {
     if (!bar.firstElementChild) {
       bar.className = run.dunes ? "nacre" : run.forest ? "lunar" : "solar";
@@ -1269,8 +1718,21 @@ function updateHud() {
         '</strong> <span></span><div class="bar"><i></i><b></b></div>';
     }
     const fight = run.encounter;
-    bar.querySelector("span")!.textContent =
-      run.dunes && fight && ["special", "wind", "recover"].includes(fight.pose)
+    if (z)
+      bar.querySelector("strong")!.textContent = run.reaper
+        ? "Ceifador"
+        : run.region === 3
+          ? "Iria"
+          : "Vésper";
+    bar.querySelector("span")!.textContent = z
+      ? z.exposed
+        ? "Vulnerável"
+        : z.pose === "wind"
+          ? z.name
+          : "Fase " + z.phase
+      : run.dunes &&
+          fight &&
+          ["special", "wind", "recover"].includes(fight.pose)
         ? fight.pose === "recover"
           ? "Núcleo exposto"
           : moves[fight.move]
@@ -1289,6 +1751,14 @@ let elapsed = 0,
   uiTick = 0;
 function tick(g: CanvasRenderingContext2D, dt: number) {
   elapsed += dt;
+  if (state === "bells" || state === "shore")
+    chimes(
+      ($("chimes") as HTMLCanvasElement).getContext("2d")!,
+      save.sinos,
+      elapsed - ringAt,
+      ringId,
+      state === "shore" && run.newlyFound,
+    );
   if (demo && state === "effects") animateCombat(dt);
   if (demo && state === "gallery") animateGallery();
   const artFrame = Math.floor(elapsed * 7);
@@ -1342,6 +1812,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       view.draw(g, run, g.canvas.width, g.canvas.height, 0);
     while (acc >= 1 / 60) {
       run.stepGame(1 / 60, x, y);
+      if (run.dirty) sync();
       acc -= 1 / 60;
     }
     song(
@@ -1356,6 +1827,47 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       updateHud();
       uiTick = 0.08;
     }
+    if (run.mode === "escaped") {
+      finish();
+      return;
+    }
+    if (run.mode === "cycle" || run.mode === "crowned") {
+      paused = true;
+      hud.style.visibility = "hidden";
+      sync();
+      song("win");
+      if (run.mode === "cycle")
+        page(
+          "cycle",
+          tag("Infinito • " + clock(run.endlessTime)) +
+            title("Ciclo " + run.infinite!.stage + " concluído") +
+            "<small>" +
+            (save.cycles === 1 ? "Agulha do Destino liberada • " : "") +
+            "A seguir • " +
+            realms[(run.region + 1) % 5].name +
+            "</small>" +
+            btn("Dano +6%", "cycle0", "gold") +
+            btn("Vida +10 e cura de 35%", "cycle1") +
+            btn("Mobilidade +4%", "cycle2") +
+            btn("Encerrar com recompensas", "quit"),
+        );
+      else
+        page(
+          "crowned",
+          tag("A Sexta Badalada") +
+            title("O tempo agora é seu") +
+            picture("weapon", 20, true) +
+            "<small>Arsenal da Meia-Noite • Foice do Ceifador e Lanterna do Limiar</small>" +
+            btn("Infinito • manter equipamento", "carry", "gold") +
+            btn("Voltar ao acampamento", "menu"),
+        );
+      return;
+    }
+    if (run.ritual?.outro) {
+      $("toast").textContent = "";
+      $("arrival").textContent = "";
+      $("boss").replaceChildren();
+    }
     if (run.mode === "win") {
       sync();
       run.continueRun();
@@ -1369,7 +1881,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       );
     }
     if (
-      run.dunes &&
+      !run.infinite &&
       run.cleared &&
       !run.encounter &&
       !run.reaper &&
@@ -1377,16 +1889,24 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       !run.victorySeen
     ) {
       run.victorySeen = true;
+      ringId = run.region;
+      ringAt = elapsed;
+      sfx("sino" + ringId);
       paused = true;
       hud.style.visibility = "hidden";
       sync();
       song("win");
       page(
         "shore",
-        tag("Dunas de Vidro • Vitória") +
-          title("O farol voltou a brilhar") +
-          picture("fusion", 13, true) +
-          "<small>Nauro fugiu! Continue para abrir o baú lendário e receber a última bênção ou volte ao acampamento com suas recompensas.</small>" +
+        tag(run.realm.name + " • " + count(save) + "/5") +
+          title(bells[run.region]) +
+          chimeArt +
+          "<small>" +
+          (run.newlyFound ? "Sino conquistado • " : "Vitória • ") +
+          (count(save) === 5
+            ? "A Sexta Badalada desperta. Você pode enfrentar a Morte nesta partida."
+            : "Abra o baú lendário e sobreviva à perseguição das 15:00.") +
+          "</small>" +
           btn("Continuar até o Ceifador", "sail", "gold") +
           btn("Concluir aventura", "shore"),
       );
@@ -1396,6 +1916,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       run.mode === "play" &&
       !run.reaper &&
       run.encounter?.pose !== "death" &&
+      !run.infinite?.entry &&
       run.build.blessings.length <
         (run.cleared ? 3 : run.time >= 360 ? 2 : run.time >= 180 ? 1 : 0)
     )

@@ -15,6 +15,13 @@ export const affinities = [
   ["Guarda de Maré", "Acerte três alvos para adiantar a recarga."],
   ["Lapidador", "+20% no último pulso."],
   ["Contracorrente", "A onda puxa inimigos comuns."],
+  ["Plumagem", "A repetição ganha 25% de dano."],
+  ["Lapidação", "A área da geada cresce 20%."],
+  ["Ferreiro", "O impacto causa 20% a mais de dano."],
+  ["Marcação", "O pêndulo recarrega 15% mais rápido."],
+  ["Colheita", "O retorno causa 25% a mais de dano."],
+  ["Vigília", "Comece cada disparo com pelo menos um eco."],
+  ["Tecelão", "Transfira 45% do dano em vez de 30%."],
 ];
 export const passiveInfo = [
   ["Pedra de Amolar", "+18% de dano"],
@@ -30,7 +37,9 @@ export const passiveInfo = [
   ["Medalhão Magnético", "+18 de alcance de coleta"],
   ["Casca de Carvalho", "+1 de defesa"],
 ];
-export const recipes = [0, 1, 2, 3, 4, 5, 4, 6, 1, 2, 0, 6, 9, 11, 1, 3];
+export const recipes = [
+  0, 1, 2, 3, 4, 5, 4, 6, 1, 2, 0, 6, 9, 11, 1, 3, 2, 4, 0, 1, 3, 5, 2,
+];
 export const evolutions = [
   [
     "Espada da Floresta Ancestral",
@@ -51,6 +60,19 @@ export const evolutions = [
   ["Bastião das Marés", "Placas opostas e onda de defesa perfeita."],
   ["Aurora Polar", "Divide a luz em dois raios laterais."],
   ["Maré Reversa", "Rebobina criaturas comuns dentro da zona."],
+  ["Aurora de Marfim", "Três penas abrem um leque e repetem o voo."],
+  [
+    "Catedral de Gelo",
+    "Uma segunda coroa de cristais estoura de fora para dentro.",
+  ],
+  ["Forja Solar", "Abre fissuras de fogo nos dois lados da batida."],
+  ["Pêndulo Gêmeo", "Dois pesos cruzam o campo em sentidos opostos."],
+  ["Colheita Eterna", "Marcas da ida detonam quando a lâmina retorna."],
+  [
+    "Cortejo das Cinzas",
+    "Espíritos atravessam o alvo e deixam cinzas flamejantes.",
+  ],
+  ["Tear do Ocaso", "Trança os fios e corta toda a linha de novo."],
 ];
 export const pairs = [
   [0, 1],
@@ -68,6 +90,15 @@ export const pairs = [
   [13, 4],
   [14, 1],
   [15, 3],
+  [16, 17],
+  [16, 2],
+  [17, 8],
+  [18, 19],
+  [18, 4],
+  [19, 3],
+  [20, 12],
+  [21, 14],
+  [22, 15],
 ];
 export const fusions = [
   ["Lâmina Celestial", "Ondas de energia explodem em estrelas."],
@@ -85,6 +116,15 @@ export const fusions = [
   ["Colmeia de Bronze", "Marteladas deixam placas de mel refletoras."],
   ["Constelação Viva", "Liga três estrelas com lasers."],
   ["Relógio das Luas", "Luas orbitais invertem o sentido a cada volta."],
+  ["Asas da Nevasca", "Penas explodem em cristais de gelo na ponta."],
+  ["Flecha Migratória", "Flechas de plumas perfuram a horda em dois leques."],
+  ["Rosa Polar", "Um floco de seis pontas congela e se parte."],
+  ["Martelo do Meio-Dia", "A pancada lança dois pêndulos para os lados."],
+  ["Favo de Brasa", "O malho deixa uma colmeia de mel quente que prende."],
+  ["Lua de Bronze", "Luas menores seguem a trajetória do pêndulo."],
+  ["Lua Carmesim", "A foice recolhe vida das marcas mordidas no retorno."],
+  ["Vitral das Almas", "Cada eco refrata um raio de luz."],
+  ["Segundo Perdido", "O fio volta à posição gravada, repetindo o corte."],
 ];
 export const boons = [
   ["Espelho Encantado", "Repete cada quinto ataque."],
@@ -147,4 +187,28 @@ export const enemies = [
   "Almirante Ferrugem",
   "Matriarca das Velas",
   "Abade das Mil Faces",
+  "Lebre da Neve",
+  "Mariposa de Geada",
+  "Lobo da Aurora",
+  "Foca Patinadora",
+  "Sentinela de Gelo",
+  "Corvo da Memória",
+  "Peixe das Fendas",
+  "Carneiro Boreal",
+  "Iria, a Coruja de Marfim",
+  "Mamute da Fenda",
+  "Raposa de Espelho",
+  "Alce de Sal",
+  "Morcego de Bronze",
+  "Rato de Cordame",
+  "Acólito de Cera",
+  "Gárgula",
+  "Aranha de Sino",
+  "Escudeiro Oco",
+  "Coruja de Papel",
+  "Autômato de Mola",
+  "Vésper, o Sineiro sem Rosto",
+  "Carrilhoneiro",
+  "Viúva de Cobre",
+  "Cavaleiro do Pêndulo",
 ];

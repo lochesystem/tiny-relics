@@ -1,11 +1,21 @@
 # Tiny Relics
 
-**Ruínas da Brasa, Floresta da Lua e Dunas de Vidro • Twin Tails • 0.5.2**
+**A Sexta Badalada • Twin Tails • 0.6.0**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
 Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece aos 09:00 para liberar a Floresta da Lua no menu Bioma. Vitórias anteriores também contam. Entrar na floresta começa outra partida no nível 1 com a mesma arma. Moedas, relíquias e desbloqueios ficam salvos neste navegador.
-Na versão 0.5.2, as armas das Dunas ganharam animações de impacto, reflexo e cura. Na edição de treino, abra **Ver ataques** e use as setas para comparar 4 armas, 4 evoluções, 10 fusões e 8 maldições em velocidade normal ou reduzida.
+## A Sexta Badalada
+
+Vença os cinco chefes em partidas independentes. O sino de cada região entra na coleção assim que o chefe cai. A Geleira dos Ecos se abre depois de Nauro. Derrote Iria para chegar ao Campanário do Ocaso e Vésper para completar o conjunto. Consulte as pistas em Campanário ou no Livro de Relíquias.
+
+Aos 15 minutos, sobreviva por 30 segundos e atravesse a saída. Para duelar, chegue a esse instante com os cinco sinos e o chefe local derrotado. Posicione o sino luminoso na linha do golpe e saia da faixa quando a direção travar. A primeira abertura permite derrotar o Ceifador. O conjunto também salva de um golpe fatal por duelo, mesmo sob Coração Oco. Último Suspiro continua reservado para ameaças comuns.
+
+Vencer o duelo abre o Arsenal da Meia-Noite. Comece o Infinito pelo menu no nível 1 ou continue com a combinação atual. Os dois recordes são separados. Cada ciclo traz um visitante aos 02:00, um pacto opcional aos 03:30 se estiver disponível e o chefe aos 04:00. A passagem abre depois de cinco minutos e da vitória sobre o chefe.
+
+**Treino.** Abra Treino • Chefes e Morte para iniciar cada fase de um confronto ou praticar a fuga com zero ou quatro sinos. Ver ataques permite comparar 49 demonstrações a 1× e ½×. Ver monstros inclui 36 criaturas e chefes. O treino usa uma chave de salvamento separada.
+
+[Animações e testes da versão 0.6.0](BADALADA.md)
 
 
 | Arma | Como obter |
@@ -26,6 +36,13 @@ Na versão 0.5.2, as armas das Dunas ganharam animações de impacto, reflexo e 
 | Escudo de Nácar | Entre nas Dunas de Vidro |
 | Prisma de Bolso | Vença o Cervo do Eclipse |
 | Ampulheta de Maré | Vença os três elites diferentes das Dunas |
+| Pena Boreal | Vença Nauro |
+| Cristal de Eco | Vença Iria |
+| Malho do Ocaso | Vença Iria |
+| Pêndulo de Cobre | Vença Vésper |
+| Foice do Ceifador | Vença o Ceifador |
+| Lanterna do Limiar | Vença o Ceifador |
+| Agulha do Destino | Complete um ciclo no Infinito |
 
 Arraste para andar, use WASD ou as setas, ou conecte um controle reconhecido pelo navegador. Os ataques são automáticos. No controle, use A para confirmar, B para voltar, Start para pausar e LB/RB para navegar no arsenal. Para diagnosticar um GameSir, aperte um botão com o jogo visível e abra Configurações → Testar e mapear controle. O mapeamento depende do modelo e do modo de conexão.
 
@@ -83,7 +100,7 @@ As Ruínas da Brasa ganharam um piso de pedra azul, mosaicos das duas caudas, ó
 
 Um aventureiro pode carregar quatro armas e quatro passivos. A arma inicial define a afinidade da partida. Ao subir de nível, você pode refazer o sorteio três vezes, pular duas escolhas e banir duas opções por partida. Consulte a Mochila durante a pausa e o Livro de Relíquias para acompanhar as descobertas.
 
-Escolha uma bênção aos 03:00 e outra aos 06:00. A partir de 05:00 o slime pode mudar de forma conforme a combinação de itens. O chefe aparece aos 09:00. Derrotá-lo registra a vitória, deixa um baú lendário e permite escolher a terceira bênção. Continue no mesmo mapa até o Ceifador chegar aos 15:00. A morte por contato encerra a partida e preserva a vitória.
+Escolha uma bênção aos 03:00 e outra aos 06:00. A partir de 05:00 o slime pode mudar de forma conforme a combinação de itens. O chefe aparece aos 09:00. Derrotá-lo registra a vitória, deixa um baú lendário e permite escolher a terceira bênção. Continue no mesmo mapa até o Ceifador chegar aos 15:00. A vitória local é permanente, mesmo que você caia na perseguição.
 
 O jogo mantém o progresso anterior. Os novos desenhos de inventário e do slime são animados em grade de 32 × 32. Os efeitos de som usam variações das amostras do jogo.
 
@@ -224,4 +241,4 @@ A vida de monstros comuns e elites aumenta 15% sobre o cálculo anterior, com ar
 
 A Floresta da Lua tem oito novos inimigos e um chefe aos 09:00. O Cervo do Eclipse marca linhas de raízes, dispara em leque, chama mariposas e investe. Quando a vida dele chega à metade, as raízes formam uma cruz.
 
-Depois da vitória, é possível continuar no mesmo bioma com as melhorias atuais. O aviso aparece aos 14:45. Aos 15:00, mesmo com o chefe vivo, o Ceifador atravessa obstáculos e mata ao tocar, independentemente da defesa. A vitória já registrada permanece.
+O aviso aparece aos 14:45. Aos 15:00 o Ceifador assume a arena, inclusive se o chefe estiver vivo. O toque tira 12% dos PV máximos, projéteis tiram 18%, cortes comuns 30% e a Colheita 45%, antes da defesa e de maldições. O limite por impacto é 70%.

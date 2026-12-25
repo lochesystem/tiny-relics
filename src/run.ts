@@ -1,3 +1,6 @@
+import { Midnight } from "./midnight.ts";
+import { highUnits, highElites, summitStep } from "./summit.ts";
+import { Ritual, count } from "./ritual.ts";
 import { Pacts } from "./pacts.ts";
 import { Tide, reefStep, officers, gap } from "./tide.ts";
 import { Nauro } from "./nauro.ts";
@@ -55,6 +58,9 @@ type FollowUp = {
 export type Point = { x: number; y: number };
 export type Body = Point & { r: number };
 export type Enemy = Body & {
+  echoFrom?: Point;
+  guardUntil?: number;
+  homeRegion?: number;
   ruby?: number;
   petals?: number;
   goal?: Point;
@@ -131,7 +137,15 @@ export class Run {
   dir = 0;
   face = 1;
   walking = false;
-  mode: "play" | "level" | "chest" | "win" | "loss" = "play";
+  mode:
+    | "play"
+    | "level"
+    | "chest"
+    | "win"
+    | "loss"
+    | "escaped"
+    | "crowned"
+    | "cycle" = "play";
   enemies: Enemy[] = [];
   shots: Shot[] = [];
   drops: (Point & { value: number })[] = [];
@@ -187,9 +201,10 @@ export class Run {
       lv = level - 1;
     const rank = Math.floor(lv / 2) + this.stats[13];
     const affinity = k === 2 && this.weapon === 2 ? 1 + this.motion * 0.4 : 1;
-    const summon = k === 5 || k === 6 || fusion === 2;
+    const summon = k === 5 || k === 6 || k === 21 || fusion === 2;
     const power =
       w.power *
+      (this.weapon === 18 && k === 18 ? 1.2 : 1) *
       (1 + lv * 0.21) *
       (1 + this.stats[0] / 100) *
       (1 + this.pacts.bonus * 0.25) *
@@ -198,12 +213,16 @@ export class Run {
       (k === this.destiny ? 2 : 1) *
       (fusion >= 0 ? 1.8 : evo ? 1.35 : 1);
     const range =
-      (fusion >= 5 ? ([9, 12].includes(fusion) ? 76 : 162) : w.range) *
+      (fusion >= 5 && fusion < 15
+        ? [9, 12].includes(fusion)
+          ? 76
+          : 162
+        : w.range) *
       (1 + this.stats[8] / 100) *
-      ([0, 3, 4, 7, 8, 13].includes(k) ? this.area : 1) *
+      ([0, 3, 4, 7, 8, 13, 19, 20].includes(k) ? this.area : 1) *
       (k === 8 ? 1 + 0.08 * rank : 1);
     const delay =
-      w.delay /
+      (w.delay * (this.weapon === 19 && k === 19 ? 0.85 : 1)) /
       Math.min(
         3.5,
         1 +
@@ -269,6 +288,7 @@ export class Run {
   forest: boolean;
   region: number;
   dunes: boolean;
+  magic = new Midnight();
   sea = new Tide();
   pacts = new Pacts();
   private officersSpawned = 0;
@@ -280,6 +300,177 @@ export class Run {
   }
 
   reaper?: Point;
+  ritual?: Ritual;
+  newlyFound = false;
+  cause = "";
+  dirty = false;
+  infinite?: {
+    start: number;
+    cycle: number;
+    stage: number;
+    entry: number;
+    boss: boolean;
+  };
+
+  get endlessTime() {
+    return this.time - (this.infinite?.start ?? 0);
+  }
+  startInfinite(entry = 0) {
+    this.clearArena();
+    this.infinite = {
+      start: this.time,
+      cycle: this.time,
+      stage: 0,
+      entry,
+      boss: false,
+    };
+    this.resetCycle();
+  }
+  resetCycle() {
+    this.mode = "play";
+    this.cleared = false;
+    this.phase = 0;
+    this.inv = 3;
+    this.p.x = 540;
+    this.p.y = 240;
+    this.nextElite = this.time + 120;
+    this.nextWave = this.time + 36;
+    this.spawnIn = 0.5;
+    this.slime.x = this.p.x - 22;
+    this.slime.y = this.p.y + 9;
+    this.say(this.realm.name + " • Ciclo " + (this.infinite!.stage + 1));
+  }
+  nextCycle(choice: number) {
+    const f = this.infinite;
+    if (!f || this.mode !== "cycle") return;
+    if (choice === 0) this.stats[0] += 6;
+    if (choice === 1) {
+      this.max += 10;
+      this.heal(this.max * 0.35);
+    }
+    if (choice === 2) {
+      this.stats[4] = Math.min(75, this.stats[4] + 4);
+    }
+    this.region = (this.region + 1) % 5;
+    this.forest = this.region === 1;
+    this.dunes = this.region === 2;
+    f.cycle = this.time;
+    f.boss = false;
+    this.resetCycle();
+  }
+  record() {
+    const f = this.infinite;
+    if (f)
+      this.save.infinite[f.entry] = Math.max(
+        this.save.infinite[f.entry],
+        this.endlessTime,
+      );
+  }
+  endlessStep(dt: number) {
+    const f = this.infinite!,
+      age = this.time - f.cycle;
+    this.record();
+    if (this.cleared && this.boss) {
+      this.clearArena();
+      this.say("Chefe vencido • Última onda");
+    }
+    if (age >= 300 && this.cleared) {
+      this.clearArena();
+      this.mode = "cycle";
+      this.save.cycles++;
+      this.dirty = true;
+      f.stage++;
+      return;
+    }
+    if (age >= 240 && !f.boss) {
+      f.boss = true;
+      this.pacts.merchant = undefined;
+      if ((f.stage + 1) % 6 === 0) this.arrive(true);
+      else this.summon();
+      return;
+    }
+    this.bossPhase();
+    if (this.boss) return;
+    if (this.time >= this.nextElite) {
+      this.nextElite = Infinity;
+      this.say("Visitante • " + realms[this.region === 3 ? 4 : 3].name);
+      this.spawn(1, true, 164, this.region === 3 ? 4 : 3);
+    }
+    if (this.time >= this.nextWave && age < 235) {
+      this.nextWave += 40;
+      const a = rand() * tau;
+      for (let i = 0; i < 10 && this.enemies.length < 138; i++) {
+        const m = this.spawn((i + f.stage) % 8, false, 178);
+        Object.assign(m, this.p, { r: m.r });
+        move(m, a + i * 0.45, 160 + 20 * (i % 2));
+        this.solid(m);
+      }
+    }
+    if ((this.spawnIn -= dt) <= 0) {
+      this.spawnIn = Math.max(0.115, 0.58 - age * 0.0012 - f.stage * 0.055);
+      if (this.enemies.length < 140)
+        this.spawn(
+          Math.floor(rand() * Math.min(8, 3 + f.stage + age / 30)),
+          false,
+          196,
+        );
+    }
+  }
+  private incoming = 0;
+  private source = "";
+  soulHit(percent: number, source: string) {
+    if (percent > this.incoming) {
+      this.incoming = percent;
+      this.source = source;
+    }
+  }
+  clearArena() {
+    this.boss =
+      this.encounter =
+      this.reaper =
+      this.ritual =
+      this.target =
+        undefined;
+    this.shots.length =
+      this.enemies.length =
+      this.zones.length =
+      this.fields.length =
+      this.pending.length =
+      this.chests.length =
+      this.drops.length =
+        0;
+    this.pacts.merchant = undefined;
+    this.magic = new Midnight();
+    this.sea = new Tide();
+    this.fx = [];
+    this.numberCount = 0;
+    this.incoming = this.bossBuffer = 0;
+  }
+  arrive(duel = this.cleared && count(this.save) === 5) {
+    const echoes = this.magic.echoes,
+      companions = this.fields.filter(
+        (f) => f.kind === "queen" || f.kind === "flower",
+      ),
+      spirits = this.shots.filter((s) => s.k === 5 || s.k === 6);
+    this.clearArena();
+    this.magic.echoes = echoes;
+    this.fields.push(...companions);
+    const seen = this.save.seen.length;
+    const e = this.spawn(8, false, 95);
+    this.save.seen.length = seen;
+    this.phase = 1;
+    e.r = 15;
+    e.hp = e.max = this.infinite ? 4550 : 13500;
+    this.reaper = e;
+    for (const s of spirits) {
+      s.home = duel ? e : undefined;
+      this.shots.push(s);
+    }
+    if (duel) this.boss = e;
+    else this.enemies = [];
+    this.ritual = new Ritual(this, e, 0, duel);
+  }
+
   reaped = false;
   lastWarning = false;
   get realm() {
@@ -288,6 +479,7 @@ export class Run {
   continueRun() {
     if (this.mode !== "win") return;
     this.mode = "play";
+    this.ritual = undefined;
     this.boss = undefined;
     this.enemies = this.enemies.filter((e) => e.hp > 0 && e.k !== 8);
     this.target = undefined;
@@ -299,36 +491,6 @@ export class Run {
     this.nextWave = this.time + 15;
     this.nextChest = this.time + 45;
     this.say("O Ceifador chega aos 15:00");
-  }
-  private hunt(dt: number) {
-    if (!this.reaper) {
-      // Arrive from the side with room to see the pursuit, even in a corner.
-      this.reaper = {
-        x: this.p.x + (this.p.x < 540 ? 92 : -92),
-        y: this.p.y + (this.p.y < 720 ? 145 : -145),
-      };
-      this.boss = undefined;
-      this.encounter = undefined;
-      this.target = undefined;
-      this.shots.length = this.enemies.length = this.zones.length = 0;
-      this.fields.length = this.pending.length = 0;
-      this.sea = new Tide();
-      if (!this.save.seen.includes("enemy:18")) this.save.seen.push("enemy:18");
-      this.shake = 0.25;
-      this.sound("reap");
-      this.say("O Ceifador chegou!");
-    }
-    const d = dist(this.reaper, this.p);
-    const step = Math.max(230, 84 * (1 + this.stats[4] / 100) * 1.9) * dt;
-    if (d <= step + 14) {
-      this.reaped = true;
-      this.hp = 0;
-      this.mode = "loss";
-      this.sound("hurt");
-      this.shake = 0.2;
-      return;
-    }
-    move(this.reaper, angle(this.reaper, this.p), step);
   }
   target?: Enemy;
   phase = 0;
@@ -445,9 +607,15 @@ export class Run {
       if (d < p.r + b.r) move(p, angle(b, p), p.r + b.r - d);
     }
   }
-  spawn(k: number, elite = false, d = 260) {
+  spawn(k: number, elite = false, d = 260, home = this.region) {
     const [hp, v, power, r] = (
-        this.dunes ? duneMobs : this.forest ? forestMobs : monsters
+        home >= 3
+          ? highUnits
+          : home === 2
+            ? duneMobs
+            : home === 1
+              ? forestMobs
+              : monsters
       )[k],
       boss = k === 8;
     let p = { ...this.p };
@@ -459,15 +627,25 @@ export class Run {
     }
     const max = boss
       ? hp
-      : monsterHealth(this.dunes && elite ? 38 : hp, this.time, this.lv, elite);
+      : monsterHealth(
+          this.dunes && elite ? 38 : hp,
+          this.infinite ? Math.min(790, this.endlessTime) : this.time,
+          this.lv,
+          elite,
+        );
     const e: Enemy = {
       ...p,
       id: ++this.serial,
+      homeRegion: home,
       r: r * (elite ? 1.28 : 1),
       k,
       hp: max,
       max,
-      v: v * (1 + 0.06 + this.time / 940),
+      v:
+        v *
+        (1 +
+          0.06 +
+          (this.infinite ? Math.min(790, this.endlessTime) : this.time) / 940),
       power,
       cd: 1 + rand() * 2,
       flash: 0,
@@ -484,23 +662,42 @@ export class Run {
     };
     const key =
       "enemy:" +
-      (this.dunes
-        ? elite
-          ? 28 + officers.indexOf(k)
-          : 19 + k
-        : (this.forest ? 9 : 0) + k);
+      (home >= 3
+        ? 31 + (home - 3) * 12 + (elite ? 9 + highElites.indexOf(k) : k)
+        : home === 2
+          ? elite
+            ? 28 + officers.indexOf(k)
+            : 19 + k
+          : (home === 1 ? 9 : 0) + k);
     if (!this.save.seen.includes(key)) this.save.seen.push(key);
     this.enemies.push(e);
     return e;
   }
   hurt(power: number, kind: "area" | "laser" | "bullet" | "touch" = "touch") {
     if (this.inv > 0 || this.hp <= 0 || this.mode !== "play") return;
-    let hit = Math.max(
-      Math.ceil(power * 0.4),
-      Math.ceil(power * (1 + Math.min(this.time, 540) / 2100)) - this.stats[6],
-    );
+    if (this.reaper && kind !== "laser") {
+      this.soulHit(
+        kind === "bullet" ? 18 : 12,
+        kind === "bullet" ? "Lanterna" : "Contato",
+      );
+      return;
+    }
+    let hit = this.reaper
+      ? Math.max(Math.ceil(power * 0.4), Math.ceil(power) - this.stats[6])
+      : Math.max(
+          Math.ceil(power * 0.4),
+          Math.ceil(power * (1 + Math.min(this.time, 540) / 2100)) -
+            this.stats[6],
+        );
     if (this.pacts.id === 1) hit = Math.max(hit, Math.ceil(this.max / 2));
-    if (this.pacts.id === 5 && (kind === "area" || kind === "touch")) hit *= 3;
+    if (
+      this.pacts.id === 5 &&
+      (kind === "area" ||
+        kind === "touch" ||
+        (this.reaper && this.source !== "Lanterna"))
+    )
+      hit *= 3;
+    if (this.reaper) hit = Math.min(hit, Math.floor(this.max * 0.7));
     if (this.pacts.id === 1 || (this.pacts.id === 4 && this.pacts.bonus > 0))
       this.effect(this.p, "oath", "#ffd56e", 0.42, 30, 0, "", this.pacts.id);
     this.pacts.lose(this);
@@ -510,7 +707,19 @@ export class Run {
     this.sound("hurt");
     this.effect(this.p, "number", "#ff8581", 0.6, 0, 0, "−" + hit);
     if (!this.hp) {
-      if (!this.revived && this.blessed(9) && !this.reaper) {
+      if (this.reaper && this.ritual?.rescue) {
+        this.ritual.rescue = false;
+        this.inv = 2;
+        this.hp = Math.ceil(this.max * 0.25);
+        this.ritual.clear(this);
+        const e = this.ritual.body;
+        Object.assign(e, this.ritual.place(this, angle(this.p, e), 83));
+        this.incoming = 0;
+        this.ritual.set("walk", 1.4);
+        this.sound("evolve");
+        this.effect(this.p, "revive", "#fff295", 1, 104);
+        this.say("Os cinco sinos protegeram você");
+      } else if (!this.revived && this.blessed(9) && !this.reaper) {
         this.revived = true;
         this.hp = Math.ceil((this.max * 55) / 100);
         this.inv = 3;
@@ -520,7 +729,13 @@ export class Run {
         this.effect(this.p, "revive", "#fff9b6", 1, 105);
         this.sound("chest");
         this.say("Último Suspiro • Vida restaurada");
-      } else this.mode = "loss";
+      } else {
+        this.mode = "loss";
+        if (this.reaper) {
+          this.reaped = true;
+          this.cause = this.source;
+        }
+      }
     }
   }
   private queue(
@@ -551,14 +766,7 @@ export class Run {
     );
   }
   hit(e: Enemy, factor = 1, proc = true, w = this.strike()) {
-    if (
-      e.hp <= 0 ||
-      this.mode !== "play" ||
-      this.reaper ||
-      this.muted ||
-      factor <= 0
-    )
-      return;
+    if (e.hp <= 0 || this.mode !== "play" || this.muted || factor <= 0) return;
     const s = this.stats,
       k = w.k;
     const fuse =
@@ -579,8 +787,28 @@ export class Run {
           : 1) *
       (e.stun > 0 && this.weapon === 4 ? 1.5 : 1) *
       (e.frozen > 0 && this.blessed(7) ? 3 : 1);
-    let damage = Math.max(1, Math.round(raw));
-    if (e.k === 8) {
+    let damage = Math.max(
+      1,
+      Math.round(raw * ((e.guardUntil ?? 0) > this.time ? 0.52 : 1)),
+    );
+    if (e.k === 8 && this.ritual) {
+      const b = this.ritual;
+      if ((b.safe && !b.exposed) || b.outro) return;
+      if (k === 8 || w.fusion === 3) b.slowed = true;
+      const mult = b.exposed ? 1 : b.kind ? 0.62 : 0.35;
+      damage = Math.min(
+        Math.floor(172 - this.bossBuffer),
+        Math.max(1, Math.round((raw * mult * 110) / (110 + raw))),
+        Math.ceil(e.hp) - (b.locked ? 1 : 0),
+      );
+      if (damage <= 0) return;
+      this.bossBuffer += damage;
+      if (this.reaper && !this.infinite)
+        damage = Math.min(
+          Math.ceil(e.hp) - (b.locked ? 1 : 0),
+          damage + Math.floor(Math.min(20, raw * 0.055) * mult),
+        );
+    } else if (e.k === 8) {
       const pose = this.encounter?.pose;
       if (
         pose === "jump" ||
@@ -614,6 +842,7 @@ export class Run {
       if (damage <= 0) return;
       this.bossBuffer += damage;
     }
+    if (proc && !w.secondary) this.magic.share(this, e, damage);
     this.sea.damage(this, e, w, Math.min(e.hp, damage), proc);
     this.damage += Math.min(e.hp, damage);
     e.hp -= damage;
@@ -628,7 +857,18 @@ export class Run {
         0,
         String(damage) + (crit ? "!" : ""),
       );
-    if (k >= 12 && this.fx.length < 105)
+    if (k >= 16 && this.fx.length < 105)
+      this.effect(
+        e,
+        "surf",
+        weapons[k].color,
+        0.36,
+        21,
+        0,
+        "",
+        [2, 7, 14, 15, w.fusion === 21 ? 0 : 2, 6, 12][k - 16],
+      );
+    else if (k >= 12 && this.fx.length < 105)
       this.effect(
         e,
         "surf",
@@ -686,6 +926,21 @@ export class Run {
       }
     }
     if (e.hp > 0) return;
+    if (this.reaper) {
+      if (e === this.reaper && this.ritual && !this.ritual.outro) {
+        if (!this.infinite) this.save.soulWins++;
+        this.dirty = true;
+        this.ritual.clear(this);
+        this.ritual.outro = 0.001;
+        this.ritual.set("death", 3);
+        this.enemies = [];
+        this.inv = 5;
+        this.sound("bell");
+      }
+      return;
+    }
+    if (this.build.slots.some((s) => s.id === 21))
+      this.magic.echoes = Math.min(3, this.magic.echoes + 1);
     this.kills++;
     this.coins += e.elite ? 15 : 1;
     if (this.kills % (this.cleared ? 64 : 24) === 0 && e.k !== 8)
@@ -694,7 +949,7 @@ export class Run {
     this.effect(e, "burst", "#ffbc92", 0.45, 22);
     if (e.elite) {
       this.elites++;
-      if (this.dunes && officers.includes(e.k))
+      if (e.homeRegion === 2 && officers.includes(e.k))
         this.save.duneElites |= 1 << officers.indexOf(e.k);
       this.chests.push({
         x: e.x,
@@ -710,6 +965,12 @@ export class Run {
       this.wonAt = this.time;
       this.coins += this.dunes ? 400 : this.forest ? 300 : 200;
       this.cleared = true;
+      if (this.infinite) return;
+      this.newlyFound = !(this.save.sinos & (1 << this.region));
+      this.save.sinos |= 1 << this.region;
+      this.dirty = true;
+      if (this.region === 3) this.save.iceWins++;
+      if (this.region === 4) this.save.towerWins++;
       this.save.wins++;
       if (this.forest) this.save.forestWins++;
       if (this.dunes) this.save.duneWins++;
@@ -884,6 +1145,7 @@ export class Run {
     }
   }
   private cast(p: Point, w: Strike, a: number) {
+    if (w.k >= 16) return this.magic.cast(this, p, w, a);
     if (w.k >= 12) return this.sea.cast(this, p, w, a);
     if (w.k === 4) this.sea.shatter(this, p, p, w, w.range);
     const { k, evo, fusion, rank: n, range: r } = w;
@@ -1040,7 +1302,7 @@ export class Run {
         this.launchSwarm(moon, { ...w, range: 94 }, 1, 3);
   }
   attack() {
-    if (this.mode !== "play" || this.reaper || this.muted) return;
+    if (this.mode !== "play" || this.muted) return;
     const p = this.p;
     if (this.blessed(3) && this.time >= this.destinyAt) {
       const choices = this.build.slots;
@@ -1474,7 +1736,11 @@ export class Run {
     }
     if (this.time >= this.nextElite && !this.boss) {
       this.nextElite += this.cleared ? 64 : 95;
-      if (this.dunes) {
+      if (this.region >= 3) {
+        const index = this.officersSpawned++ % 3;
+        this.spawn(highElites[index], true, 150);
+        this.say(names[40 + (this.region - 3) * 12 + index] + "!");
+      } else if (this.dunes) {
         const index = this.officersSpawned++ % 3;
         this.spawn(officers[index], true, 154);
         this.say(names[28 + index] + "!");
@@ -1502,11 +1768,20 @@ export class Run {
       });
       this.say("Um baú apareceu!");
     }
+    if (this.time >= 840 && this.time < 840 + dt && !this.cleared)
+      this.say("Vença o chefe antes de 15:00 para duelar");
     if (this.time >= 885 && !this.lastWarning) {
       this.lastWarning = true;
-      this.say("Ceifador em 15 s • Toque fatal");
+      this.sound("sino0");
+      this.say(
+        !this.cleared
+          ? "Chefe vivo • Prepare-se para fugir"
+          : count(this.save) === 5
+            ? "Atraia a foice ao sino"
+            : "Fuja por 30 s • " + count(this.save) + "/5 sinos",
+      );
     }
-    if (this.time >= 525 && !this.warned) {
+    if (this.time >= 525 && !this.warned && !this.boss && !this.cleared) {
       this.warned = true;
       if (this.dunes) {
         this.sea.marks = [];
@@ -1515,37 +1790,47 @@ export class Run {
         for (const b of this.shots) if (b.k < 0) b.life = 0;
       }
       this.say(
-        this.dunes
-          ? "Nauro em 15 segundos!"
-          : this.forest
-            ? "Cervo em 15 segundos!"
-            : "Guardião em 15 segundos!",
+        this.region >= 3
+          ? this.realm.boss.split(",")[0] + " em 15 segundos!"
+          : this.dunes
+            ? "Nauro em 15 segundos!"
+            : this.forest
+              ? "Cervo em 15 segundos!"
+              : "Guardião em 15 segundos!",
       );
     }
-    if (this.time >= 540 && !this.boss && !this.cleared) {
-      this.boss = this.spawn(8, false, 123);
-      this.boss.hp = this.boss.max = this.realm.hp;
-      // Clear the entry area without awarding free kills or drops.
-      this.enemies = this.enemies
-        .filter((e) => e === this.boss || e.elite || dist(e, this.p) > 126)
-        .slice(-12);
-      this.zones.length = 0;
-      for (const b of this.shots) if (b.k < 0) b.life = 0;
+    if (this.time >= 540 && !this.boss && !this.cleared) this.summon();
+    this.bossPhase();
+  }
+  summon() {
+    this.boss = this.spawn(8, false, 123);
+    this.boss.hp = this.boss.max = this.realm.hp;
+    // Clear the entry area without awarding free kills or drops.
+    this.enemies = this.enemies
+      .filter((e) => e === this.boss || e.elite || dist(e, this.p) > 126)
+      .slice(-12);
+    this.zones.length = 0;
+    for (const b of this.shots) if (b.k < 0) b.life = 0;
+    if (this.region >= 3)
+      this.ritual = new Ritual(this, this.boss, this.region - 2);
+    else
       this.encounter = this.dunes
         ? new Nauro(this, this.boss)
         : new Encounter(this, this.boss);
-      this.spawnIn = 3;
-      this.effect(this.boss, "ring", "#ff965a", 1, 65);
-      this.effect(this.boss, "burst", "#ffdb7a", 1, 55);
-      this.phase = 1;
-      this.shake = 0.3;
-      this.say(this.realm.boss + " despertou!");
-    }
+    this.spawnIn = 3;
+    this.effect(this.boss, "ring", "#ff965a", 1, 65);
+    this.effect(this.boss, "burst", "#ffdb7a", 1, 55);
+    this.phase = 1;
+    this.shake = 0.3;
+    this.say(this.realm.boss + " despertou!");
+  }
+  bossPhase() {
     if (
       this.boss &&
       this.boss.hp > 0 &&
       this.boss.hp <= this.boss.max / 2 &&
-      this.phase === 1
+      this.phase === 1 &&
+      !this.ritual
     ) {
       this.effect(this.boss, "ring", "#ff796a", 0.65, 88);
       this.phase = 2;
@@ -1615,10 +1900,11 @@ export class Run {
           }
         }
       // Don't swap a raised claw from side to side as the hero crosses the attack.
-      if (!this.dunes || (e.charge <= 0 && Math.abs(p.x - e.x) > 3))
+      if ((e.homeRegion ?? 0) < 2 || (e.charge <= 0 && Math.abs(p.x - e.x) > 3))
         e.face = p.x > e.x ? 1 : -1;
       e.cd -= dt;
-      if (this.dunes) reefStep(this, e, heading, dt);
+      if ((e.homeRegion ?? 0) >= 3) summitStep(this, e, heading, dt);
+      else if (e.homeRegion === 2) reefStep(this, e, heading, dt);
       else if (e.charge > 0) {
         e.charge -= dt;
         if (e.charge < 0.38) move(e, e.angle, dt * 216);
@@ -1690,7 +1976,17 @@ export class Run {
     this.time += dt;
     this.bossBuffer = Math.max(
       0,
-      this.bossBuffer - (this.dunes ? 62 : 55) * dt,
+      this.bossBuffer -
+        (this.ritual
+          ? this.reaper
+            ? this.ritual.exposed
+              ? 162
+              : 78
+            : 115
+          : this.dunes
+            ? 62
+            : 55) *
+          dt,
     );
     this.inv -= dt;
     this.shake -= dt;
@@ -1731,8 +2027,29 @@ export class Run {
       this.spareEffects.push(f);
       return false;
     });
-    if (this.time >= 900 - 1e-8) {
-      this.hunt(dt);
+    if (this.time >= 900 - 1e-8 && !this.infinite && !this.reaper)
+      this.arrive();
+    if (this.ritual?.outro) {
+      const b = this.ritual;
+      if (b.outro === 0.001) {
+        this.shots = [];
+        this.zones = [];
+        this.fields = [];
+        this.fx = [];
+        this.magic = new Midnight();
+        this.sea = new Tide();
+      }
+      b.outro += dt;
+      for (let i = 0; i < 6; i++) {
+        const cue = 1.57 + i * 0.235;
+        if (b.outro >= cue && b.outro - dt < cue) this.sound("sino" + i);
+      }
+      if (b.outro > 3.4) {
+        if (this.infinite) {
+          this.clearArena();
+          this.cleared = true;
+        } else this.mode = "crowned";
+      }
       return;
     }
     if (this.encounter?.pose === "death") {
@@ -1742,7 +2059,12 @@ export class Run {
     this.motion = clamp(this.motion + dt * (this.walking ? 0.42 : -0.62), 0, 1);
     this.build.morph(this);
     this.sidekick(dt);
-    this.waves(dt);
+    if (!this.reaper) {
+      if (this.infinite) this.endlessStep(dt);
+      else this.waves(dt);
+    }
+    this.ritual?.step(this, dt);
+    if (this.mode !== "play") return;
     this.enemiesStep(dt);
     if (this.hp <= 0 || this.mode !== "play") return;
     const guard = this.build.slots.find((s) => s.id === 13 || s.fusion === 5);
@@ -1757,6 +2079,8 @@ export class Run {
         ["fruit", "flower"].includes(f.kind),
       );
     } else this.events();
+    if (!this.muted) this.magic.step(this, dt);
+    if (this.mode !== "play") return;
     this.ground(dt);
     this.projectiles(dt);
     this.zones = this.zones.filter((z) => {
@@ -1768,6 +2092,16 @@ export class Run {
       return false;
     });
     if (this.mode !== "play") return;
+    if (this.reaper) {
+      if (
+        this.incoming > 0 &&
+        (!this.ritual?.safe || (this.ritual.exposed && this.ritual.q === 0)) &&
+        !this.ritual?.outro
+      )
+        this.hurt((this.max * this.incoming) / 100, "laser");
+      this.incoming = 0;
+      return;
+    }
     this.drops = this.drops.filter((g) => {
       let d = dist(p, g);
       const toSlime = dist(g, this.slime);
@@ -1781,7 +2115,7 @@ export class Run {
               power: 16 + this.lv,
             });
         }
-        this.xp += g.value;
+        if (!this.infinite || this.lv < 60) this.xp += g.value;
         this.sound("collect");
         return false;
       }

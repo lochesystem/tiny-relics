@@ -5,7 +5,7 @@ import { fresh, unlocked } from "../src/data.ts";
 const make = (k = 0) => new Run(k, fresh(), []);
 test("unlock thresholds and permanent state", () => {
   const s = fresh();
-  assert.deepEqual(unlocked(s), [true, ...Array(15).fill(false)]);
+  assert.deepEqual(unlocked(s), [true, ...Array(22).fill(false)]);
   Object.assign(s, {
     kills: 500,
     lv: 10,
@@ -15,6 +15,11 @@ test("unlock thresholds and permanent state", () => {
     forestWins: 1,
     visitedDunes: true,
     duneElites: 7,
+    duneWins: 1,
+    iceWins: 1,
+    towerWins: 1,
+    soulWins: 1,
+    cycles: 1,
   });
   assert(unlocked(JSON.parse(JSON.stringify(s))).every(Boolean));
 });
@@ -201,7 +206,8 @@ for (const [id, damage, delay] of [
 }
 for (const forest of [false, true])
   test(
-    "vitória, prorrogação e toque fatal • " + (forest ? "floresta" : "ruínas"),
+    "vitória, prorrogação e saída da perseguição • " +
+      (forest ? "floresta" : "ruínas"),
     () => {
       const save = fresh();
       const r = new Run(0, save, [], undefined, forest);
@@ -231,9 +237,10 @@ for (const forest of [false, true])
       assert(r.reaper);
       for (let i = 0; i < 120 && r.mode === "play"; i++)
         r.stepGame(1 / 60, 1, -1);
-      assert(r.reaped);
-      assert.equal(r.hp, 0);
-      assert.equal(r.mode, "loss");
+      assert(!r.reaped && r.hp > 0);
+      for (let i = 0; i < 2400 && r.mode === "play"; i++) r.stepGame(1 / 60);
+      assert.equal(r.mode, "escaped");
+      assert.equal(save.escapes, 1);
       assert.equal(save.wins, 1);
       assert.equal(save.forestWins, +forest);
     },

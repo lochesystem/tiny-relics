@@ -56,4 +56,4 @@ html = html
       js.replaceAll("</script", "<\\/script") +
       "</script>",
   );
-writeFileSync(process.argv[2] || "dist/Tiny-Relics-0.5.0.html", html);
+writeFileSync(process.argv[2] || "dist/Tiny-Relics-0.6.0.html", html);

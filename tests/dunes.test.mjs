@@ -51,7 +51,7 @@ test("IDs preservados, mapa 3 e coleção", () => {
   const legacy = { wins: 4, forestWins: 2, seen: ["enemy:18"], coins: 457 };
   const save = Object.assign(fresh(), legacy);
   assert.equal(enemies[18], "Ceifador");
-  assert.equal(weapons.length, 16);
+  assert.equal(weapons.length, 23);
   assert.equal(evolutions.length, recipes.length);
   assert.equal(fusions.length, pairs.length);
   assert.equal(curses.length, 8);
@@ -146,7 +146,7 @@ test("Coração oco, fontes de cura, reviver e Ceifador", () => {
   assert(r.revived);
   r.time = 899.99;
   tick(r, 110);
-  assert(r.reaped);
+  assert(!r.reaped && r.hp > 0);
 });
 test("Sol de Vidro, Dívida, Coroa, Moeda e Pavio", () => {
   const r = run();

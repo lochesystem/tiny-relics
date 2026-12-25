@@ -476,7 +476,7 @@ export class Tide {
       if (this.prints.length > 13) this.prints.shift();
     }
     this.plates = this.plates.filter((v) => v.end > r.time);
-    if (r.dunes && !r.boss && !r.cleared) {
+    if (r.dunes && !r.reaper && !r.boss && !r.cleared) {
       if (!this.taught && r.time >= 90) this.taught = 2;
       if (!this.taught && r.time > 47) {
         this.taught = 1;
