@@ -1,0 +1,55 @@
+# Tiny Relics • Caminho até a versão 1.0
+
+**Twin Tails · Base publicada 0.6.2 · Próximo marco 0.7.0 em planejamento**
+
+Este é o registro de prioridades do projeto. Comece pelo [briefing de implementação da 0.7.0](docs/0.7.0.md). A ordem abaixo vale mais que as estimativas, que são orçamentos iniciais e dependem de revisão visual, testes e escopo acordado.
+
+A campanha já tem cinco biomas, 23 armas, slimes, evoluções, fusões, pactos, cinco sinos, Ceifador e Infinito. Até a 1.0, reservar novos biomas, armas e chefes para depois do lançamento. Priorizar clareza, profundidade do que existe, acabamento e confiança no progresso salvo.
+
+## 0.7.0 • Aprender jogando — 2 a 3 h iniciais
+
+- [ ] Resolver sobreposições na Coleção, separar consulta de seleção e revisar tipografia e navegação em todas as telas.
+- [ ] Oferecer tutorial opcional em etapas, com setas, objetivos contextuais, saída imediata e repetição por assunto.
+- [ ] Explicar armas, passivas, combinações, evoluções, fusões, slimes e desbloqueios com exemplos reais.
+- [ ] Revisar HUD e resultados com desempenho por fonte de dano.
+
+**Para fechar** alguém sem instruções externas consegue começar, entender a próxima melhoria, voltar, pular o guia e consultar uma receita. Testar campanha, perfis isolados, celular e controle. Registrar evidências conforme o [plano](docs/0.7.0.md).
+
+## 0.8.0 • Personagens e maestria — 4 a 6 h iniciais
+
+- [ ] Prototipar Aventureiro (equilíbrio), Cavaleiro (defesa e reflexão), Feiticeira (magia e recarga), Caçadora (projéteis e velocidade), Domador (slimes) e Amaldiçoado (risco e roubo de vida).
+- [ ] Planejar um sétimo personagem secreto pela vitória contra o Ceifador. Especificar desbloqueios, sprites e animações próprios.
+- [ ] Maestrias com desafios, visuais e efeitos cosméticos. Evitar inflação de poder permanente. Conferir compatibilidade com as afinidades das armas iniciais.
+
+**Para fechar** cada personagem muda decisões de jogo e tem silhueta reconhecível. Validar um protótipo antes de produzir os demais.
+
+## 0.9.0 • Arte, som e Acampamento Vivo — 4 a 6 h iniciais
+
+- [ ] Auditar inimigos e elites de cada bioma com o Campanário 0.6.1 como referência mínima. Refinar mortes, entradas de chefes e animações ambientais.
+- [ ] Conferir gestos de armas, evoluções e fusões com [AGENTS.md](AGENTS.md). Revisar iluminação, contornos, paletas, efeitos e leitura em horda.
+- [ ] Revisar trilhas de biomas e chefes, transições, sinais de itens raros, evolução e fusão, limite de sons simultâneos.
+- [ ] Polir ícones, transições, conquistas, celebrações e interface móvel.
+- [ ] Acampamento Vivo com slimes descobertos, armas em suportes, recrutas, sinos, troféus e a foice após a vitória. Pequenas ações espontâneas junto à fogueira.
+
+**Para fechar** comparar acampamento novo e completo, combate calmo e lotado, som ligado e desligado. Preservar a leitura da ação e dos menus.
+
+## 0.9.5 • Confiabilidade e balanceamento — 3 a 5 h iniciais
+
+- [ ] Avisar sobre falha de salvamento, exportar/importar progresso, validar versões e dados inválidos, recuperar uma partida interrompida. Testar migração de saves reais sem sobrescrever o original.
+- [ ] Avaliar combinações dominantes e fracas, curva entre mapas, economia, chefes e Ceifador. Comparar jogadores iniciantes e experientes.
+- [ ] Medir desempenho, memória, aquecimento e estabilidade em aparelhos físicos e em sessões do Infinito de 30, 60 e 120 minutos. Diferenciar simulações de medições reais.
+
+**Para fechar** demonstrar restauração, interrupção e retorno, registrar aparelhos e resultados. Perda de progresso ou bloqueio da campanha interrompe a preparação para lançar.
+
+## 1.0.0 • Lançamento — 3 a 5 h iniciais de produção final
+
+- [ ] Introdução pulável de cerca de 20 s em pixel art sobre os sinos. Final com o mundo retomando o movimento, cinco badaladas, foice, créditos e retorno ao acampamento transformado.
+- [ ] Português e inglês, créditos, procedência e licenças de arte, fontes e áudio. Revisar ícone e identidade final.
+- [ ] Trailer, capturas, página do jogo, web final, APK de validação e AAB de distribuição Android. Preparar e testar o caminho de atualização.
+- [ ] Separar atalhos de validação da distribuição comercial, preservando os dois perfis na edição de testes. Conferir que o progresso da campanha continua íntegro.
+
+**Para fechar** validar instalação limpa, atualização, partida completa até o final e pós-jogo. Registrar pendências e obter aprovação para distribuição. Os orçamentos não incluem espera por testes externos ou análise de lojas.
+
+## Como manter
+
+Ao concluir cada marco, marcar apenas entregas verificadas, atualizar a base e o próximo marco, anexar o commit, evidências e pendências. Registrar mudanças de prioridade aqui. Uma versão de teste continua em teste até passar pelos critérios e receber aprovação. Antecipar correções críticas de dados ou travamentos em qualquer marco.

@@ -1,10 +1,12 @@
 # Tiny Relics
 
-**A Sexta Badalada • Twin Tails • 0.6.0**
+[Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
+
+**A Sexta Badalada • Twin Tails • 0.6.2**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
-Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece aos 09:00 para liberar a Floresta da Lua no menu Bioma. Vitórias anteriores também contam. Entrar na floresta começa outra partida no nível 1 com a mesma arma. Moedas, relíquias e desbloqueios ficam salvos neste navegador.
+Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece aos 09:00 para liberar a Floresta da Lua em **Jogar → Escolha o bioma**. Vitórias anteriores também contam. Entrar na floresta começa outra partida no nível 1 com a mesma arma. Moedas, relíquias e desbloqueios ficam salvos neste navegador.
 ## A Sexta Badalada
 
 Vença os cinco chefes em partidas independentes. O sino de cada região entra na coleção assim que o chefe cai. A Geleira dos Ecos se abre depois de Nauro. Derrote Iria para chegar ao Campanário do Ocaso e Vésper para completar o conjunto. Consulte as pistas em Campanário ou no Livro de Relíquias.
