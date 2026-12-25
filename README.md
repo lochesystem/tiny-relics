@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.4.1**
+**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.4.2**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -22,6 +22,10 @@ Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece
 | Bolhas de Slime | Vença o Cervo do Eclipse |
 
 Arraste para andar, use WASD ou as setas, ou conecte um controle reconhecido pelo navegador. Os ataques são automáticos. No controle, use A para confirmar, B para voltar, Start para pausar e LB/RB para navegar no arsenal. Para diagnosticar um GameSir, aperte um botão com o jogo visível e abra Configurações → Testar e mapear controle. O mapeamento depende do modelo e do modo de conexão.
+
+## Versão 0.4.2 · Javali da Floresta da Lua
+
+O javali agora mostra a crina, as presas e o focinho de perfil. Ele abaixa a cabeça ao preparar a investida e acompanha a direção indicada pela faixa. A versão de elite usa uma ombreira de lua crescente e uma gema na testa. Uma coroa dourada e uma barra de vida identificam as elites da floresta desde a chegada.
 
 ## Versão 0.4.1 · Chefes em movimento
 

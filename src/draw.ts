@@ -1,3 +1,4 @@
+import { boarRow } from "./boar.ts";
 import { actor } from "./bossStage.ts";
 import { drawBossFx } from "./bossFx.ts";
 import { dungeon } from "./dungeon";
@@ -349,6 +350,8 @@ export class View {
         scale = e?.k === 8 ? 2 : e?.elite ? 1.4 : 1;
       g.save();
       g.translate(x, y);
+      const boar = r.forest && e?.k === 7;
+      const rank = r.forest && e?.elite;
       g.scale(scale, scale);
       box(-7, -2, 14, 4, "#27133166");
       box(-5, 2, 10, 1, "#28143442");
@@ -358,8 +361,8 @@ export class View {
         if (e.charge > 0.38) {
           g.save();
           g.rotate(e.angle);
-          box(0, -6, 83, 12, "#ff6b6755");
-          box(0, 0, 83, 1, "#ffc29a");
+          box(0, -6, boar ? 83 / scale : 83, 12, "#ff6b6755");
+          box(0, 0, boar ? 83 / scale : 83, 1, "#ffc29a");
           g.restore();
         }
         if (e.elite || e.k === 8) light(g, 0, -9, 26, "#fc775e");
@@ -369,7 +372,13 @@ export class View {
             box(side * 11 - (side > 0 ? 3 : 0), -1, 4, 1, "#fff4dc");
           }
         }
-        if (e.hp < e.max && e.k !== 8) {
+        if (rank) {
+          box(-4, -31, 9, 5, "#21152e");
+          box(-3, -30, 7, 3, "#df923e");
+          for (const i of [-3, 0, 3]) box(i, -31, 1, 3, "#fff395");
+          box(0, -29, 1, 1, "#47ffe7");
+        }
+        if ((rank || e.hp < e.max) && e.k !== 8) {
           box(-8, -26, 16, 3, "#271530");
           box(
             -7,
@@ -381,15 +390,25 @@ export class View {
         }
         if (e.frozen > 0) light(g, 0, -10, 18, "#6ceaff");
         else if (e.stun > 0)
-          sprite(prop("dazed", frame), 0, e.hp < e.max ? -30 : -24);
+          sprite(
+            prop("dazed", frame),
+            0,
+            rank ? -36 : e.hp < e.max ? -30 : -24,
+          );
         else if (e.slow > 0) sprite(prop("shackle", frame), 0, -2);
         if (e.burn > 0) light(g, 0, -7, 15, "#ff8148");
-        g.scale(e.face, 1);
+        const action = boar && e.charge > 0 ? (e.charge > 0.38 ? 1 : 2) : 0;
+        const row = boar ? boarRow(e.elite, action) : e.k;
+        g.scale(action ? (cos(e.angle) < 0 ? -1 : 1) : e.face, 1);
         const drawMob = () =>
           g.drawImage(
             r.forest ? this.sprites : mobs,
-            32 * (Math.floor(t * 7 + e.id) % 4),
-            e.k * 32,
+            32 *
+              (Math.floor(
+                t * (action === 2 ? 16 : action === 1 ? 10 : 7) + e.id,
+              ) %
+                4),
+            row * 32,
             32,
             32,
             -16,

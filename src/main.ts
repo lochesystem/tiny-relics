@@ -137,7 +137,7 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.4.1") +
+    tag("Twin Tails • 0.4.2") +
       title("Tiny Relics") +
       btn("Bioma • " + realms[+woods].name + " ›", "realms", "region") +
       btn("Jogar", "arsenal", "gold") +

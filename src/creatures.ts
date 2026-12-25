@@ -1,3 +1,4 @@
+import { paintBoar, boarRow } from "./boar.ts";
 // Four poses per creature. Roots, feet, ears, wings and antlers use separate pixel rows.
 const colors: Record<string, string> = {
   k: "#18152e",
@@ -110,16 +111,7 @@ const bodies = [
 .bb.brrrrrrb.bb
 ....bbggggbb
 ....rb....rb`,
-  `....p.........p
-....dp..ppp..pd
-..pppdppplpppdp
-.pplppplppplppp
-dpppppppdpppdpd
-dppppppdkpppkpd
-.ddpppddrrrrrdd
-..dpdwwroomorww
-..ddd.wrrrrrw
-...dbb.dddbb`,
+  "", // boar artwork is composed separately
   `....y...............y
 .y..y...............y..y
 .y..oy...c.....c...yo..y
@@ -172,9 +164,17 @@ dppppppdkpppkpd
 export function creatures() {
   const img = document.createElement("canvas");
   img.width = 128;
-  img.height = 320;
+  img.height = 15 * 32;
   const c = img.getContext("2d")!;
   bodies.forEach((body, k) => {
+    if (k === 7) {
+      for (let frame = 0; frame < 4; frame++)
+        for (let i = 0; i < 6; i++) {
+          const row = boarRow(i >= 3, i % 3);
+          paintBoar(c, frame * 32, row * 32, frame, i >= 3, i % 3);
+        }
+      return;
+    }
     const lines = body.split("\n"),
       width = Math.max(...lines.map((s) => s.length));
     for (let frame = 0; frame < 4; frame++) {
