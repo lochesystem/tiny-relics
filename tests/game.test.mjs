@@ -255,11 +255,12 @@ test("Cervo na segunda fase sinaliza raízes cruzadas e invoca mariposas", () =>
   Object.assign(r.boss, { x: r.p.x + 70, y: r.p.y, hp: 900, cd: 0 });
   r.waves(0);
   r.enemies = [r.boss];
-  r.enemiesStep(1 / 60);
-  assert.equal(r.zones.length, 17);
-  assert(r.zones.every((z) => z.duration >= z.ttl));
-  r.boss.cd = 0;
-  r.enemiesStep(1 / 60);
-  assert.equal(r.shots.filter((s) => s.k === -2).length, 7);
+  assert.equal(r.encounter.pose, "transform");
+  r.encounter.start(r, 2);
+  const roots = r.encounter.hazards.filter((h) => h.kind === "root");
+  assert.equal(roots.length, 17);
+  assert(roots.every((h) => h.warn >= 1 && h.duration > 0));
+  r.encounter.start(r, 3);
+  assert.equal(r.encounter.hazards.filter((h) => h.kind === "moth").length, 7);
   assert.equal(r.enemies.filter((e) => e.k === 1).length, 3);
 });

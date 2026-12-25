@@ -1,3 +1,4 @@
+import { Encounter } from "./encounter.ts";
 import {
   realms,
   forestMobs,
@@ -279,6 +280,7 @@ export class Run {
         y: this.p.y + (this.p.y < 720 ? 145 : -145),
       };
       this.boss = undefined;
+      this.encounter = undefined;
       this.target = undefined;
       this.shots.length = this.enemies.length = this.zones.length = 0;
       this.fields.length = this.pending.length = 0;
@@ -301,7 +303,8 @@ export class Run {
   }
   target?: Enemy;
   phase = 0;
-  bossAttack = 0;
+  encounter?: Encounter;
+  private wonAt = -Infinity;
   hitStop = 0;
   step = 0;
   toast = "";
@@ -459,7 +462,7 @@ export class Run {
     if (!this.hp) {
       if (!this.revived && this.blessed(9) && !this.reaper) {
         this.revived = true;
-        this.hp = Math.ceil(this.max * 0.55);
+        this.hp = Math.ceil((this.max * 55) / 100);
         this.inv = 3;
         for (const b of this.shots) if (b.k < 0) b.life = 0;
         for (const z of this.zones) z.ttl = 0;
@@ -510,11 +513,19 @@ export class Run {
       (e.frozen > 0 && this.blessed(7) ? 3 : 1);
     let damage = Math.max(1, Math.round(raw));
     if (e.k === 8) {
-      // Diminishing returns on bosses smooth out simultaneous volleys.
-      const cap = k === 0 || k === 3 || k === 4 ? 49 : 34;
+      const pose = this.encounter?.pose;
+      if (pose === "jump") return;
+      // Boss armour absorbs heavy simultaneous volleys, then opens during recovery.
+      const modifier =
+        pose === "recover"
+          ? 1.5
+          : pose === "transform" || pose === "intro"
+            ? 0.28
+            : 1;
+      const cap = k === 0 || k === 3 || k === 4 ? 9 : 6.4;
       damage = Math.min(
-        Math.max(1, Math.round((cap * raw) / (raw + 65))),
-        Math.floor(145 - this.bossBuffer),
+        Math.max(1, Math.round((cap * raw * modifier) / (raw + 65))),
+        Math.floor(80 - this.bossBuffer),
       );
       if (damage <= 0) return;
       this.bossBuffer += damage;
@@ -591,11 +602,16 @@ export class Run {
       this.say("Elite vencida • Baú liberado");
     }
     if (e.k === 8) {
+      this.encounter?.die(this);
+      this.wonAt = this.time;
       this.coins += this.forest ? 300 : 200;
       this.cleared = true;
       this.save.wins++;
       if (this.forest) this.save.forestWins++;
-      this.chests.push({ x: e.x, y: e.y, legendary: true });
+      // A spectral dash may cross a prop. Leave the reward on walkable ground.
+      const loot = { x: e.x, y: e.y, r: this.p.r };
+      this.solid(loot);
+      this.chests.push({ x: loot.x, y: loot.y, legendary: true });
       this.mode = "win";
       return;
     }
@@ -1293,13 +1309,14 @@ export class Run {
     this.spawnIn -= dt;
     if (this.spawnIn <= 0) {
       this.spawnIn = this.boss
-        ? 1.65
+        ? 3.25
         : 1 /
           (1.01 +
             this.time / 230 +
             (this.time > 420 ? 0.65 : 0) +
             (this.cleared ? (this.time - 540) / 160 : 0));
-      if (this.enemies.length < 175)
+      this.spawnIn += Math.max(0, 1 - (this.time - this.wonAt) / 9) * 1.4;
+      if (this.enemies.length < (this.boss ? 12 : 175))
         this.spawn(
           Math.floor(rand() * Math.min(8, 3 + Math.floor(this.time / 34))),
         );
@@ -1335,7 +1352,14 @@ export class Run {
     if (this.time >= 540 && !this.boss && !this.cleared) {
       this.boss = this.spawn(8, false, 123);
       this.boss.hp = this.boss.max = this.realm.hp;
-      this.boss.cd = 0.45;
+      // Clear the entry area without awarding free kills or drops.
+      this.enemies = this.enemies
+        .filter((e) => e === this.boss || e.elite || dist(e, this.p) > 126)
+        .slice(-12);
+      this.zones.length = 0;
+      for (const b of this.shots) if (b.k < 0) b.life = 0;
+      this.encounter = new Encounter(this, this.boss);
+      this.spawnIn = 3;
       this.effect(this.boss, "ring", "#ff965a", 1, 65);
       this.effect(this.boss, "burst", "#ffdb7a", 1, 55);
       this.phase = 1;
@@ -1350,7 +1374,7 @@ export class Run {
     ) {
       this.effect(this.boss, "ring", "#ff796a", 0.65, 88);
       this.phase = 2;
-      this.boss.v *= 1.5;
+      this.encounter?.transform(this);
       this.say(
         this.forest ? "Fase II • Eclipse lunar" : "Fase II • Fúria da Brasa",
       );
@@ -1364,6 +1388,7 @@ export class Run {
       this.pool.push(list);
     }
     grid.clear();
+    if (this.boss) this.encounter?.step(this, dt);
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
       e.flash = Math.max(0, e.flash - dt);
@@ -1378,7 +1403,7 @@ export class Run {
         e.tick = 0.42;
       }
       if (e.hp <= 0) continue;
-      if (e.stun > 0 || e.frozen > 0) {
+      if (e.k === 8 || e.stun > 0 || e.frozen > 0) {
         const c = Math.floor(e.x / 30) + Math.floor(e.y / 30) * 64;
         if (!grid.has(c)) grid.set(c, this.pool.pop() || []);
         grid.get(c)!.push(e);
@@ -1412,42 +1437,18 @@ export class Run {
         }
       e.face = p.x > e.x ? 1 : -1;
       e.cd -= dt;
-      if (this.forest && k === 8 && e.cd <= 0 && d < 205) {
-        // Hoofprints give the player time to leave each line of roots.
-        const stage = this.bossAttack++ % 3;
-        e.cd = this.phase === 1 ? 2.7 : 1.85;
-        if (stage === 0) {
-          for (let i = -4; i <= 4; i++) {
-            let z = { x: p.x, y: p.y, r: 16, ttl: 1.05 + Math.abs(i) * 0.07 };
-            move(z, a + Math.PI / 2, i * 27);
-            this.zones.push({ ...z, duration: z.ttl });
-            if (this.phase === 2 && i !== 0) {
-              let cross = { ...p, r: 14, ttl: 1.37 };
-              move(cross, a, i * 27);
-              this.zones.push({ ...cross, duration: cross.ttl });
-            }
-          }
-        } else if (stage === 1) {
-          for (let i = -3; i <= 3; i++)
-            this.shoot(e, -2, a + i * 0.24, 90, 2.65);
-          for (let i = 0; i < this.phase + 1; i++) this.spawn(1, false, 128);
-        } else {
-          e.angle = a;
-          e.charge = 1.15;
-        }
-      } else if (e.charge > 0) {
+      if (e.charge > 0) {
         e.charge -= dt;
         if (e.charge < 0.38) move(e, e.angle, dt * 216);
       } else if (e.cd <= 0 && d < 180 && (ranged || k >= 6)) {
-        e.cd = k === 8 ? (this.phase === 1 ? 2.35 : 1.45) : k === 3 ? 3.6 : 4.8;
-        const pattern =
-          k === 8 ? this.bossAttack++ % 3 : k === 7 ? 0 : k === 3 ? 1 : 2;
+        e.cd = k === 3 ? 3.6 : 4.8;
+        const pattern = k === 7 ? 0 : k === 3 ? 1 : 2;
         if (pattern === 0) {
           e.angle = a;
           e.charge = 1.06;
         }
         if (pattern === 1) {
-          const count = k === 8 ? 8 + this.phase * 4 : this.forest ? 2 : 1;
+          const count = this.forest ? 2 : 1;
           for (let i = 0; i < count; i++)
             this.shoot(
               e,
@@ -1466,11 +1467,7 @@ export class Run {
             }
             continue;
           }
-          for (let i = 0; i < (k === 8 ? 6 : 1); i++) {
-            const z = { x: p.x, y: p.y, r: k === 8 ? 30 : 23, ttl: 1.1 };
-            if (i) move(z, (tau * i) / 5, 55);
-            this.zones.push({ ...z, duration: z.ttl });
-          }
+          this.zones.push({ x: p.x, y: p.y, r: 23, ttl: 1.1, duration: 1.1 });
         }
       } else if (!ranged || d > 107 || d < 64)
         move(
@@ -1492,7 +1489,7 @@ export class Run {
           if (gap > 0) {
             const dir = angle(other, e);
             move(e, dir, gap * 0.45);
-            move(other, dir, -gap * 0.45);
+            if (other.k !== 8) move(other, dir, -gap * 0.45);
           }
         }
       if (!grid.has(cell)) grid.set(cell, this.pool.pop() || []);
@@ -1509,7 +1506,7 @@ export class Run {
       return;
     }
     this.time += dt;
-    this.bossBuffer = Math.max(0, this.bossBuffer - 135 * dt);
+    this.bossBuffer = Math.max(0, this.bossBuffer - 55 * dt);
     this.inv -= dt;
     this.shake -= dt;
     for (const s of this.build.slots) s.cooldown -= dt;
@@ -1517,7 +1514,7 @@ export class Run {
     const p = this.p,
       s = this.stats,
       len = Math.hypot(x, y);
-    this.walking = len > 0.025;
+    this.walking = len > 0.025 && this.encounter?.pose !== "death";
     if (this.walking) {
       this.dir = Math.abs(x) > Math.abs(y) ? 2 : y < 0 ? 1 : 0;
       this.face = this.dir === 2 && x < 0 ? -1 : 1;
@@ -1540,6 +1537,10 @@ export class Run {
     });
     if (this.time >= 900 - 1e-8) {
       this.hunt(dt);
+      return;
+    }
+    if (this.encounter?.pose === "death") {
+      this.encounter.step(this, dt);
       return;
     }
     this.motion = clamp(this.motion + dt * (this.walking ? 0.42 : -0.62), 0, 1);

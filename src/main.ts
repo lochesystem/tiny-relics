@@ -137,7 +137,7 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.3.1") +
+    tag("Twin Tails • 0.4.0") +
       title("Tiny Relics") +
       btn("Bioma • " + realms[+woods].name + " ›", "realms", "region") +
       btn("Jogar", "arsenal", "gold") +
@@ -857,15 +857,23 @@ function updateHud() {
 
   $("kills").textContent = "⚔ " + run.kills;
   $("toast").textContent = run.toastTime > 0 ? run.toast : "";
-  if (run.reaper) $("boss").innerHTML = "";
-  else if (run.boss)
-    $("boss").innerHTML =
-      run.realm.boss +
-      " • " +
-      (run.phase === 2 ? "II" : "I") +
-      '<div class="bar"><i style="width:' +
-      Math.max(0, (run.boss.hp / run.boss.max) * 100) +
-      '%"></i></div>';
+  const bar = $("boss");
+  if (run.reaper || !run.boss) bar.replaceChildren();
+  else {
+    if (!bar.firstElementChild) {
+      bar.className = run.forest ? "lunar" : "solar";
+      bar.innerHTML =
+        "<strong>" +
+        run.realm.boss +
+        '</strong> <span></span><div class="bar"><i></i><b></b></div>';
+    }
+    bar.querySelector("span")!.textContent = run.phase === 2 ? "II" : "I";
+    bar.classList.toggle("awakened", run.phase === 2);
+    bar.style.setProperty(
+      "--remaining",
+      Math.max(0, run.boss.hp / run.boss.max) * 100 + "%",
+    );
+  }
 }
 let elapsed = 0,
   acc = 0,
@@ -942,13 +950,13 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
           ? "Floresta da Lua liberada!"
           : "Vitória garantida • Encontre o baú!",
       );
-      run.build.bless(run);
     }
     if (
       run.mode === "play" &&
       !run.reaper &&
+      run.encounter?.pose !== "death" &&
       run.build.blessings.length <
-        (run.time >= 360 ? 2 : run.time >= 180 ? 1 : 0)
+        (run.cleared ? 3 : run.time >= 360 ? 2 : run.time >= 180 ? 1 : 0)
     )
       run.build.bless(run);
     if (run.mode === "level" || run.mode === "chest") choose();

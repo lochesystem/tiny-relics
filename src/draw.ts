@@ -1,3 +1,5 @@
+import { actor } from "./bossStage.ts";
+import { drawBossFx } from "./bossFx.ts";
 import { dungeon } from "./dungeon";
 import { forest } from "./forest";
 import { creatures } from "./creatures";
@@ -150,8 +152,14 @@ export class View {
       detailed = r.save.particles && r.fx.length < 115;
     const jitter = () =>
       r.save.shake && r.shake > 0 ? (Math.random() - 0.5) * r.shake * 23 : 0;
-    this.cx += (p.x - this.cx) * (1 - Math.exp(-dt * 10));
-    this.cy += (p.y - this.cy) * (1 - Math.exp(-dt * 10));
+    // Keep pixel scale stable. Ease toward the midpoint, with space under the HUD.
+    const b = r.encounter;
+    const focus = (d: number, axis: number) =>
+      Math.max(-axis * 0.22, Math.min(axis * 0.22, d * 0.41));
+    const ax = b ? focus(b.x - p.x, w) : 0,
+      ay = b ? focus(b.y - p.y, h) - h * 0.047 : 0;
+    this.cx += (p.x + ax - this.cx) * (1 - Math.exp(-dt * 10));
+    this.cy += (p.y + ay - this.cy) * (1 - Math.exp(-dt * 10));
     const l = Math.round(
         Math.max(0, Math.min(1080 - w, this.cx - w / 2 + jitter())),
       ),
@@ -188,6 +196,15 @@ export class View {
       const half = d * 0.5;
       g.drawImage(img, round(x - half), round(y - half), round(d), round(d));
     };
+    if (b) {
+      const cinematic = ["intro", "transform", "special", "death"].includes(
+        b.pose,
+      );
+      g.fillStyle = r.forest ? "#07052b" : "#20102b";
+      g.globalAlpha = 0.1 + (cinematic ? Math.sin(b.p * PI) * 0.29 : 0);
+      g.fillRect(l, top, w, h);
+      g.globalAlpha = 1;
+    }
     for (const field of r.fields) {
       const { kind, x, y, r: radius, age, ttl } = field,
         u = age / ttl;
@@ -291,14 +308,20 @@ export class View {
       if (r.inv > 0 && Math.floor(t * 14) % 2) g.globalAlpha = 0.64;
       player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1, lead);
     };
+    if (b) drawBossFx(g, r, false);
     const chars: (Enemy | null | { x: number; y: number })[] = [
-      ...r.enemies.filter((e) => e.hp > 0 && visible(e)),
+      ...r.enemies.filter((e) => e.hp > 0 && visible(e) && !(b && e.k === 8)),
       ...this.map.obstacles.filter(visible),
     ];
+    if (b) chars.push(b);
     chars.push(null);
     if (!r.reaper) chars.push(r.slime);
     chars.sort((a, b) => (a || p).y - (b || p).y);
     for (const e of chars) {
+      if (b && e === b) {
+        actor(g, r);
+        continue;
+      }
       if (e === r.slime) {
         const { x, y, form, frame: pose } = r.slime;
         box(x - 6, y - 1, 12, 3, "#23143e77");
@@ -309,7 +332,13 @@ export class View {
       }
       if (e && !("k" in e)) {
         g.save();
-        if (r.forest && Math.abs(p.x - e.x) < 32 && p.y < e.y && p.y > e.y - 70)
+        if (
+          (r.forest &&
+            Math.abs(p.x - e.x) < 32 &&
+            p.y < e.y &&
+            p.y > e.y - 70) ||
+          (b && Math.abs(b.x - e.x) < 55 && Math.abs(b.y - e.y) < 85)
+        )
           g.globalAlpha = 0.4;
         this.map.drawFront(g, e.x, e.y);
         g.restore();
@@ -529,7 +558,8 @@ export class View {
       )
         overlapping = true;
       g.save();
-      g.globalAlpha = min(1, (1 - u) * 3);
+      g.globalAlpha =
+        min(1, (1 - u) * 3) * (b && f.kind !== "number" ? 0.57 : 1);
       if (f.kind === "slash") {
         g.translate(round(x), round(y));
         g.rotate(f.a);
@@ -628,6 +658,12 @@ export class View {
         }
       }
       g.restore();
+    }
+    if (b) {
+      drawBossFx(g, r, true);
+      overlapping ||= b.hazards.some(
+        (h) => Math.abs(h.x - p.x) < 28 && Math.abs(h.y - p.y) < 46,
+      );
     }
     if (overlapping) {
       const s = r.slime;

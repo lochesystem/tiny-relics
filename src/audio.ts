@@ -120,6 +120,77 @@ export function music(track: string) {
 
 // Layer and retime the game's own recordings, retaining the same voice limit.
 const variation: Record<string, [string, number, number, number][]> = {
+  "sun-intro": [
+    ["hurt", 0.44, 0.74, 0],
+    ["chest", 0.58, 0.75, 0.3],
+    ["magic", 0.82, 0.66, 1.32],
+  ],
+  "sun-cast": [
+    ["magic", 0.61, 0.74, 0],
+    ["shot", 0.62, 0.6, 0.09],
+  ],
+  "sun-launch": [
+    ["shot", 0.83, 0.74, 0],
+    ["hit", 1.63, 0.52, 0.04],
+  ],
+  "sun-dash": [
+    ["shot", 0.46, 1, 0],
+    ["step", 0.57, 1, 0.1],
+  ],
+  "sun-impact": [
+    ["hurt", 0.56, 0.88, 0],
+    ["hit", 0.68, 1, 0.03],
+  ],
+  "sun-transform": [
+    ["hit", 0.5, 0.9, 0],
+    ["hurt", 0.4, 0.85, 0.18],
+    ["magic", 0.69, 0.9, 0.55],
+  ],
+  "sun-special": [
+    ["magic", 0.42, 0.95, 0],
+    ["chest", 0.8, 0.67, 0.6],
+  ],
+  "sun-death": [
+    ["hurt", 0.39, 0.96, 0],
+    ["hit", 0.45, 0.92, 0.22],
+    ["chest", 0.6, 0.64, 0.8],
+  ],
+  "moon-intro": [
+    ["magic", 0.7, 0.86, 0],
+    ["collect", 1.54, 0.91, 0.44],
+    ["magic", 1.34, 0.74, 1.18],
+  ],
+  "moon-cast": [
+    ["magic", 1.28, 0.7, 0],
+    ["collect", 1.68, 0.74, 0.16],
+  ],
+  "moon-launch": [
+    ["shot", 1.34, 0.69, 0],
+    ["collect", 1.84, 0.67, 0.04],
+  ],
+  "moon-dash": [
+    ["shot", 0.77, 0.77, 0],
+    ["step", 1.35, 1, 0.08],
+    ["step", 1.74, 0.8, 0.17],
+  ],
+  "moon-impact": [
+    ["hit", 0.69, 0.96, 0],
+    ["magic", 1.33, 0.65, 0.05],
+  ],
+  "moon-transform": [
+    ["magic", 0.63, 0.78, 0],
+    ["chest", 1.28, 0.62, 0.4],
+    ["magic", 1.67, 0.66, 0.7],
+  ],
+  "moon-special": [
+    ["magic", 0.46, 0.89, 0],
+    ["magic", 1.47, 0.78, 0.52],
+  ],
+  "moon-death": [
+    ["magic", 0.58, 0.95, 0],
+    ["collect", 0.75, 0.77, 0.35],
+    ["magic", 1.72, 0.62, 0.78],
+  ],
   bee: [
     ["shot", 1.66, 0.42, 0],
     ["shot", 1.4, 0.32, 0.085],

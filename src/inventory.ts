@@ -1,3 +1,4 @@
+import { drawBoss } from "./bossArt.ts";
 import { art, type ArtKind } from "./relicArt";
 import {
   affinities,
@@ -77,7 +78,12 @@ export function paint(
         g = c.getContext("2d")!;
       g.clearRect(0, 0, 32, 32);
       g.imageSmoothingEnabled = false;
-      if (k === "enemy")
+      if (k === "enemy" && (id === 8 || id === 17)) {
+        g.save();
+        g.scale(0.31, 0.31);
+        drawBoss(g, id === 17, 52, 55, frame / 7, 1, "idle", 0, 0);
+        g.restore();
+      } else if (k === "enemy")
         g.drawImage(
           id < 9 ? mobs : forest,
           32 * (frame % 4),

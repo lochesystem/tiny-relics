@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.3.1**
+**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.4.0**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -22,6 +22,24 @@ Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece
 | Bolhas de Slime | Vença o Cervo do Eclipse |
 
 Arraste para andar, use WASD ou as setas, ou conecte um controle reconhecido pelo navegador. Os ataques são automáticos. No controle, use A para confirmar, B para voltar, Start para pausar e LB/RB para navegar no arsenal. Para diagnosticar um GameSir, aperte um botão com o jogo visível e abra Configurações → Testar e mapear controle. O mapeamento depende do modelo e do modo de conexão.
+
+## Versão 0.4.0 · Bosses Reborn
+
+Os dois chefes chegam aos 09:00, mudam de forma na metade da vida e abrem a segunda fase com um especial. Aproveite o intervalo após cada ataque para se aproximar. A animação de derrota dura 1,88 s e a vitória já fica salva antes da terceira bênção.
+
+| Guardião da Brasa · 2.150 PV | Cervo do Eclipse · 2.450 PV |
+| --- | --- |
+| Arsenal Celestial lança espadas uma a uma. | Chuva Lunar intercala quedas de cristais. |
+| Investida Incandescente trava a direção antes do avanço. | Investida Fantasma pode avançar três vezes. |
+| Julgamento Solar marca as próximas quedas de espadas. | Jardim Maldito abre raízes em linha ou em cruz. |
+| Ruptura do Observatório abre fissuras em sequência. | Dança das Mariposas combina espirais com invocações. |
+| Órbita das Duas Caudas solta as lâminas pela tangente. | Reflexos do Eclipse usa uma cópia inofensiva na primeira fase. |
+| Coroa Solar alterna os espaços entre ondas. | Salto da Lua Crescente dispara lâminas ao aterrissar. |
+| Supernova das Duas Caudas intercala anéis e espadas. | Eclipse Total combina raízes, cópias, mariposas e um salto. |
+
+A resistência dos chefes aumenta durante a entrada e a transformação. A recuperação amplifica o dano de cada golpe em 50% antes dos limites de rajada. O Cervo fica fora de alcance durante o salto. Os controles permanecem iguais.
+
+Para simular lutas em campo aberto, rode `node tests/encounter-balance.mjs 5`. O argumento define quantas sementes usar por combinação de chefe, equipamento e estratégia de movimento. Os resultados descrevem bots com equipamentos preparados.
 
 ## Versão 0.3.1 · Observatório das Duas Caudas
 

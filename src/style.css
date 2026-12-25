@@ -1257,3 +1257,100 @@ small,
     gap: 0.95cqh;
   }
 }
+
+/* Two compact crests share the same health rail. */
+#boss:not(:empty) {
+  --rim: #ecaa6c;
+  --core: #fb713f;
+  --shine: #fff1ab;
+  --low: #a22b40;
+  position: relative;
+  max-width: 26em;
+  padding: 0.14em 0.75em 0.37em;
+  color: var(--shine);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #140e29cb 14% 86%,
+    transparent
+  );
+}
+#boss.lunar {
+  --rim: #a2d4f6;
+  --core: #789cfb;
+  --shine: #c3fff6;
+  --low: #7741b8;
+}
+#boss span {
+  color: var(--rim);
+  font-weight: bold;
+}
+#boss .bar {
+  position: relative;
+  margin-top: 0.18em;
+  height: clamp(6px, 0.58em, 11px);
+  background: #271733;
+  border: 1px solid #261533;
+  box-shadow:
+    0 0 0 1px var(--rim),
+    0 2px 0 1px #120c25;
+}
+#boss .bar i,
+#boss .bar b {
+  width: var(--remaining);
+  position: absolute;
+  inset: 0 auto 0 0;
+  transition: width 0.45s 0.15s;
+  background: var(--shine);
+}
+#boss .bar b {
+  transition: width 0.09s;
+  background: linear-gradient(
+    var(--shine) 12%,
+    var(--core) 25% 64%,
+    var(--low) 75%
+  );
+}
+#boss .bar:after {
+  content: "";
+  position: absolute;
+  inset: 0 50% 0 auto;
+  width: 2px;
+  background: #2e1236ae;
+}
+#boss:before,
+#boss:after {
+  content: "";
+  position: absolute;
+  bottom: 0.08em;
+  width: 0.8em;
+  height: 0.8em;
+  left: 0.1em;
+  z-index: 1;
+  transform: rotate(45deg);
+  border: 1px solid var(--rim);
+  box-shadow: 0 0 0 2px #211431;
+  background: radial-gradient(
+    var(--shine) 20%,
+    var(--core) 23% 50%,
+    var(--low) 55%
+  );
+}
+#boss:after {
+  left: auto;
+  right: 0.1em;
+}
+#boss.lunar:before,
+#boss.lunar:after {
+  border-radius: 100% 0;
+}
+#boss.awakened .bar {
+  animation: ignite 0.9s ease-out;
+}
+@keyframes ignite {
+  50% {
+    box-shadow:
+      0 0 0 1px var(--shine),
+      0 0 1em var(--core);
+  }
+}

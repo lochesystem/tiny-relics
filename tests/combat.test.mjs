@@ -150,6 +150,8 @@ test("baú lendário de chefe é físico e permanece após a vitória", () => {
   assert(r.chests.some((c) => c.legendary));
   const pos = r.chests.find((c) => c.legendary);
   r.continueRun();
+  tick(r, 114); // Resolve the defeat animation before normal chest pickup.
+  assert(!r.encounter);
   Object.assign(r.p, pos);
   tick(r, 5);
   assert.equal(r.mode, "chest");
