@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.3.0**
+**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.3.1**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -22,6 +22,10 @@ Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece
 | Bolhas de Slime | Vença o Cervo do Eclipse |
 
 Arraste para andar, use WASD ou as setas, ou conecte um controle reconhecido pelo navegador. Os ataques são automáticos. No controle, use A para confirmar, B para voltar, Start para pausar e LB/RB para navegar no arsenal. Para diagnosticar um GameSir, aperte um botão com o jogo visível e abra Configurações → Testar e mapear controle. O mapeamento depende do modelo e do modo de conexão.
+
+## Versão 0.3.1 · Observatório das Duas Caudas
+
+As Ruínas da Brasa ganharam um piso de pedra azul, mosaicos das duas caudas, órbitas de cobre, astrolábios e guardiões de cerâmica inspirados no gato e no cão da Twin Tails. A posição e o raio dos 85 obstáculos permanecem iguais.
 
 ## Versão 0.3.0 · Relics & Companions
 

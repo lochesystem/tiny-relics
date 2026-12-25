@@ -107,306 +107,404 @@ export function dungeon() {
       }
     }
   }
-  rect(0, 0, W, H, "#68496f");
-  for (let y = 0; y < H; y += 12)
-    for (let x = y % 24 === 0 ? 0 : -12; x < W; x += 24) {
+  // The Twins' observatory. Inlaid astronomical instruments are flush with the floor.
+  const brass = "#b47761",
+    gold = "#edb575",
+    jade = "#43727b",
+    patina = "#72ada0";
+  function disc(x: number, y: number, r: number, c: string, aspect = 1) {
+    const h = Math.round(r * aspect);
+    for (let j = -h; j <= h; j++) {
+      const d = Math.round(r * Math.sqrt(1 - (j * j) / (h * h)));
+      rect(x - d, y + j, 2 * d + 1, 1, c);
+    }
+  }
+  function star(x: number, y: number, r: number, c: string) {
+    for (let j = -r; j <= r; j++) {
+      const d = Math.round(0.73 * r * (1 - Math.abs(j) / r) ** 2);
+      rect(x - d, y + j, 2 * d + 1, 1, c);
+    }
+  }
+  function orbit(
+    x: number,
+    y: number,
+    r: number,
+    c: string,
+    aspect = 0.79,
+    step = 0.008,
+  ) {
+    for (let a = 0; a < 6.28; a += step)
       rect(
-        x,
-        y,
-        24,
-        12,
-        pick(["#ac859609", "#3b21460c", "#42244c08", "#a56c8b10"]),
+        x + Math.round(r * Math.cos(a)),
+        y + Math.round(aspect * r * Math.sin(a)),
+        1,
+        1,
+        c,
       );
-      if (roll(8) === 0) {
-        rect(x, y, 11 + roll(10), 1, "#38234520");
-        rect(x, y + 1, 1, 4 + roll(5), "#38234524");
-        rect(x + 1, y + 1, 10, 1, "#a37d9716");
+  }
+  function leaves(x: number, y: number, fire = false) {
+    const colors = fire
+      ? ["#683954", "#bc5754", "#f89653", "#ffca80"]
+      : ["#25304c", "#2b525e", "#448184", "#83b6a3"];
+    for (let i = 0; i < 10; i++) {
+      const xx = x + roll(22) - 11,
+        yy = y + roll(6),
+        d = i % 2 ? 1 : -1,
+        h = 3 + roll(6);
+      for (let j = 0; j < h; j++) {
+        const u = xx + d * Math.floor(((j * j) / h) * 0.7);
+        rect(u - 1, yy - j, 4, 2, colors[0]);
+        rect(u, yy - j, 2, 1, colors[1]);
+        if (j >= h / 2) rect(u, yy - j - 1, 2, 1, colors[2]);
+        if (j === h - 1 && roll(3) === 0) rect(u, yy - j - 2, 1, 1, colors[3]);
       }
     }
-  for (let i = 0; i < 320; i++) damage(roll(W), roll(H), 10 + roll(26));
-  for (let i = 0; i < 75; i++) {
+  }
+  rect(0, 0, W, H, "#302b49");
+  for (let y = 0; y < H; y += 22)
+    for (let x = y % 44 ? -21 : 0; x < W; x += 42) {
+      const tile = pick([
+        "#3b3859",
+        "#403959",
+        "#403a59",
+        "#3d3958",
+        "#3e3756",
+      ]);
+      rect(x + 1, y + 1, 41, 21, tile);
+      rect(x + 2, y + 1, 39, 1, "#524866");
+      rect(x + 1, y + 2, 1, 18, "#494261");
+      rect(x + 2, y + 21, 39, 1, "#39314f");
+      for (let k = 0; k < 8; k++)
+        rect(
+          x + roll(39),
+          y + roll(20),
+          roll(5) + 1,
+          1 + roll(2),
+          pick(["#77668a24", "#24213b39"]),
+        );
+      if (roll(8) === 0) {
+        star(x + 20, y + 11, 4, "#544663");
+        rect(x + 20, y + 11, 1, 1, "#866078");
+      }
+    }
+  for (let i = 0; i < 380; i++) damage(roll(W), roll(H), 8 + roll(26));
+  for (let i = 0; i < 160; i++) {
     let x = roll(W),
       y = roll(H);
     for (let j = 0; j < 6; j++) {
       const dx = roll(5) - 2;
-      rect(x, y, dx > 0 ? dx + 1 : dx - 1, 1, "#45244971");
+      rect(x, y, dx > 0 ? dx + 1 : dx - 1, 1, "#20193380");
       x += dx;
       y++;
     }
   }
-
-  // Worn floor seals distinguish the galleries without adding collision geometry.
-  function seal(
-    x: number,
-    y: number,
-    r: number,
-    sign: "star" | "moon" | "sun" | "eye",
-  ) {
-    const hill = "#93608288",
-      valley = "#40254484";
-    const stamp = (dx: number, dy: number, w = 1, h = 1) => {
-      rect(x + dx, y + dy + 1, w, h, hill);
-      rect(x + dx, y + dy, w, h, valley);
-    };
-    for (let dy = -r; dy <= r; dy++) {
-      for (let dx = -r; dx <= r; dx++) {
-        const d = Math.hypot(dx, dy);
-        if (d > r) continue;
-        const a = Math.atan2(dy, dx);
-        if (Math.cos(21 * a + dx * 0.12) > 0.94) continue;
-        if (
-          d > r - 1.5 ||
-          Math.abs(d - r + 8) < 0.75 ||
-          (d > r - 7 && Math.cos(a * 24) > 0.95)
-        )
-          stamp(dx, dy);
-      }
-    }
-    for (let a = -16; a <= 16; a++) {
-      const n = Math.abs(a);
-      if (sign === "star") {
-        const b = Math.round((16 - n) ** 2 / 16);
-        stamp(a, -b, 1, 2 * b + 1);
-      } else if (sign === "moon") {
-        const b = Math.floor(Math.sqrt(256 - a * a));
-        const c = Math.floor(Math.sqrt(Math.max(0, 196 - (a + 4) ** 2)));
-        stamp(-b, a, Math.min(b + 6 - c, 2 * b + 1), 1);
-      } else if (sign === "eye") {
-        const b = Math.floor((256 - a * a) / 28);
-        stamp(a, b, 1, 2);
-        stamp(a, -b, 1, 2);
-        if (n < 3) stamp(a, -6 + 2 * n, 1, 13 - 4 * n);
-      } else {
-        const angle = (a * Math.PI) / 16;
-        if (a % 4 === 0)
-          for (let k = 10; k <= 15; k++)
-            stamp(
-              Math.round(Math.cos(angle) * k),
-              Math.round(Math.sin(angle) * k),
-              2,
-              2,
-            );
-        if (n <= 7) {
-          const b = Math.round(Math.sqrt(49 - a * a));
-          stamp(a, -b, 1, 2 * b + 1);
-        }
-      }
+  // Copper orbits link individual star charts.
+  for (const [x, y, r] of [
+    [540, 240, 183],
+    [540, 240, 189],
+    [540, 240, 208],
+    [216, 572, 215],
+    [866, 634, 242],
+    [540, 965, 295],
+    [540, 965, 302],
+    [542, 1334, 178],
+  ]) {
+    orbit(x, y, r, "#28243f");
+    orbit(x, y - 1, r, "#765565");
+    orbit(x, y - 4, r, "#a07271", 0.79, 0.084);
+    for (let n = 0; n < 12; n++) {
+      const u = Math.round(x + r * Math.cos((n * Math.PI) / 6)),
+        v = Math.round(y + 0.79 * r * Math.sin((n * Math.PI) / 6));
+      disc(u, v, 6, "#29243c");
+      disc(u, v, 5, "#91646b");
+      disc(u, v, 4, "#35334e");
+      star(u, v, 3, "#be856d");
     }
   }
-  seal(223, 421, 47, "moon");
-  seal(540, 1050, 57, "star");
-  seal(875, 814, 47, "eye");
-  seal(863, 1280, 50, "sun");
-
-  // Masonry, battlements and vault.
-  rect(0, 0, W, 70, shade);
-  for (let y = 7; y < 65; y += 9)
-    for (let x = 0; x < W; x += 22) {
-      if (roll(4) === 0)
+  function dial(x: number, y: number, r: number, twins = false) {
+    for (const [offset, c] of [
+      [0, "#201d36"],
+      [2, "#86606b"],
+      [3, "#48364e"],
+      [6, "#27233e"],
+      [8, "#88626c"],
+      [9, "#2a2944"],
+      [17, "#60506a"],
+      [18, "#332f50"],
+    ] as const)
+      disc(x, y, r - offset, c, 0.79);
+    for (let n = 0; n < 72; n++) {
+      const a = (n * Math.PI) / 36,
+        l = n % 6 === 0 ? 6 : n % 3 === 0 ? 4 : 2;
+      for (let j = 0; j < l; j++)
         rect(
-          x + roll(6),
-          y,
-          12 + roll(8),
-          7,
-          pick(["#72476675", "#93638345", "#3d294470"]),
+          x + Math.round((r - 10 - j) * Math.cos(a)),
+          y + Math.round(0.79 * (r - 10 - j) * Math.sin(a)),
+          1,
+          1,
+          l === 6 ? "#d59973" : "#826174",
         );
+      if (n % 9 === 0) {
+        const u = x + Math.round((r - 4) * Math.cos(a)),
+          v = y + Math.round((r - 4) * 0.79 * Math.sin(a));
+        disc(u, v, 7, "#28233a");
+        disc(u, v, 6, brass);
+        disc(u, v, 5, "#414461");
+        star(u, v, 4, "#e4a978");
+      }
     }
-  rect(0, 9, W, 10, "#28193535");
-  rect(0, 9, W, 4, "#29193b34");
-  rect(0, 66, W, 12, "#29163932");
-  rect(0, 65, W, 8, "#341f402d");
+    for (let j = 0; j < 85; j++)
+      rect(
+        x - r / 2 + roll(r),
+        y - Math.floor(r * 0.46) + roll(Math.floor(r * 0.92)),
+        1,
+        1,
+        "#ae8b885f",
+      );
+    orbit(x, y, r - 23, "#514467");
+    if (!twins) {
+      star(x, y, r - 25, "#63516c");
+      star(x, y, r - 32, "#352c48");
+      star(x, y, 9, "#a46d68");
+      return;
+    }
+    // Hand-plotted curling tails, mirrored around the ember.
+    for (const d of [-1, 1]) {
+      const path: [[number, number, number], ...number[][]] = [
+        [0, 48, 2],
+        [17, 45, 5],
+        [34, 38, 9],
+        [47, 26, 12],
+        [53, 10, 14],
+        [51, -6, 15],
+        [43, -17, 13],
+        [32, -24, 10],
+        [28, -35, 7],
+        [32, -45, 4],
+        [40, -52, 0],
+      ];
+      for (let layer = 0; layer < 4; layer++)
+        for (let i = 1; i < path.length; i++) {
+          const a = path[i - 1],
+            b = path[i];
+          for (let j = 0; j < 20; j++) {
+            const [u, v, size] = a.map((k, id) =>
+              Math.round(k + ((b[id] - k) * j) / 20),
+            );
+            const width = size + [2, 1, 0, -3][layer];
+            if (width > 0)
+              disc(
+                x + d * u,
+                y + v + (layer === 3 ? -2 : 0),
+                width,
+                [
+                  "#251f38",
+                  "#a26e69",
+                  d > 0 ? "#72445a" : "#385368",
+                  i >= 8 ? "#ad786b" : d > 0 ? "#93535a" : "#457882",
+                ][layer],
+                0.82,
+              );
+          }
+        }
+      for (const [u, v] of [
+        [38, -6],
+        [45, 4],
+        [29, 22],
+        [13, -41],
+        [66, -31],
+        [67, 32],
+      ])
+        star(x + d * u, y + v, 3, "#c18b76");
+    }
+    for (let j = -53; j < 53; j += 7) {
+      rect(x - 69, y + j, 139, 1, "#241e371f");
+      for (let i = -64; i < 66; i += 10)
+        rect(x + i + (j % 2 ? 4 : 0), y + j, 1, 7, "#241e371f");
+    }
+    star(x, y, 37, "#8b5760");
+    star(x, y, 32, "#3d3052");
+    star(x, y, 21, "#ad7269");
+    star(x, y, 15, "#513752");
+  }
+  for (const [x, y, r] of [
+    [540, 240, 104],
+    [217, 572, 71],
+    [866, 634, 83],
+    [540, 965, 98],
+    [222, 1145, 67],
+    [823, 1187, 66],
+    [540, 1310, 78],
+  ])
+    dial(x, y, r, r > 90);
+  for (let i = 0; i < 125; i++) {
+    const x = 38 + roll(W - 76),
+      y = 114 + roll(H - 151);
+    if (y < 360 && Math.abs(x - 540) < 135) continue;
+    leaves(x, y, roll(5) === 0);
+  }
+  // Open arcade framing a sunset behind the mountains.
+  for (let y = 0; y < 68; y++)
+    rect(
+      0,
+      y,
+      W,
+      1,
+      [
+        "#261c43",
+        "#392659",
+        "#50316a",
+        "#734475",
+        "#a05576",
+        "#d46a69",
+        "#fa966b",
+      ][Math.floor(y / 10)],
+    );
+  for (let i = 0; i < 160; i++) star(roll(W), roll(52), 1 + roll(2), "#f6bb94");
+  disc(540, 44, 23, "#ffac68");
+  disc(540, 44, 19, "#ffe2a0");
+  disc(532, 39, 17, "#a05270");
+  for (let i = 0; i < 3; i++)
+    for (let x = 0; x < W; x += 2) {
+      const h = Math.round(
+        23 -
+          6 * i +
+          9 * Math.cos(x * 0.043 + i * 9) +
+          4 * Math.sin(x * 0.143 + i) +
+          roll(3),
+      );
+      if (h > 0) rect(x, 68 - h, 2, h, ["#693b68", "#422e56", "#261e40"][i]);
+    }
   for (let x = 0; x < W; x += 24) {
-    brick(x, 0, 25, 11);
-    brick(x, 59, 25, 10);
-    brick(x, H - 22, 25, 14);
-    brick(x - 12, H - 11, 25, 12);
+    brick(x, 61, 25, 10);
+    brick(x, H - 14, 25, 14);
+    rect(x, 61, 24, 1, brass);
   }
-  for (const x of [0, W - 18]) {
-    rect(x ? W - 33 : 16, 0, 17, H, "#36214748");
-    rect(x ? W - 24 : 15, 0, 9, H, "#36214766");
-    for (let y = 0; y < H; y += 25) brick(x, y, 18, 26);
-  }
-  function chain(x: number, y: number, n: number) {
-    rect(x + 2, y + 2, 5, n * 5 + 3, "#271e3a72");
-    for (let i = 0; i < n; i++) {
-      const k = y + i * 5;
-      stroke(x, k, 5, 7, "#667196");
-      rect(x + 2, k + 2, 1, 3, dark);
-      rect(x + 1, k + 1, 1, 3, "#9c94bb");
-      rect(x + 2, k - 2, 1, 5, "#303255");
+  for (const x of [0, W - 18])
+    for (let y = 62; y < H; y += 24) {
+      brick(x, y, 18, 25);
+      if (roll(2)) leaves(x ? x - 2 : x + 18, y + 12);
     }
-  }
-  function flag(x: number, y: number) {
-    rect(x + 2, y + 2, 18, 25, "#22193254");
-    stroke(x, y, 17, 25, "#903959");
-    rect(x + 2, y + 2, 1, 21, "#d79063");
-    rect(x + 14, y + 2, 1, 21, "#bc7359");
-    rect(x + 4, y + 2, 3, 16, "#a94359");
-    rect(x + 11, y + 2, 2, 16, "#732e51");
-    for (let a = 0; a < 6; a++) {
-      rect(x + 3 + a, y + 23 - a, 11 - 2 * a, 1, "#f7b973");
-      rect(x + 3 + a, y + 24 - a, 11 - 2 * a, 1, ink);
-      rect(x + 3 + a, y + 25 - a, 11 - 2 * a, a + 1, shade);
+  for (let x = 0; x <= W; x += 120) {
+    stroke(x - 11, 0, 22, 65, "#393451");
+    rect(x - 7, 0, 4, 60, "#665475");
+    for (let i = -60; i < 60; i++) {
+      const h = Math.round(
+        4 + 44 * (1 - Math.sqrt(1 - ((60 - Math.abs(i)) / 60) ** 2)),
+      );
+      rect(x + i, 0, 1, h, ink);
+      rect(x + i, h, 1, 2, brass);
+      rect(x + i, h + 2, 1, 1, dark);
     }
-    stroke(x - 1, y - 1, 19, 4, "#765773");
-    rect(x, y, 17, 1, "#a17386");
-  }
-  function sconce(x: number, y: number) {
-    stroke(x - 4, y + 5, 9, 5, "#654561");
-    stroke(x - 2, y, 5, 9, "#795071");
-    stroke(x - 4, y - 2, 9, 5, "#883950");
-    rect(x - 3, y - 1, 7, 1, "#dc8164");
-    torch(x, y - 2, 1);
-  }
-  for (let x = 60; x < W - 40; x += 160) {
-    if (x === 540) continue;
-    sconce(x, 40);
-    chain(x + 36, 18, 4);
-    chain(x + 46, 31, 3);
-    if (x < 390 || x > 600) flag(x + 72, 13);
-  }
-  chain(429, 15, 5);
-  chain(444, 33, 4);
-  chain(424, 44, 3);
-  flag(522, 12);
-  flag(541, 12);
-  sconce(493, 42);
-  sconce(587, 42);
-  rect(510, 40, 60, 30, ink);
-  rect(518, 45, 44, 23, "#211e33");
-  rect(521, 62, 38, 3, "#382844");
-  rect(518, 65, 44, 3, "#533651");
-  rect(517, 68, 46, 2, "#80526f");
-  for (const x of [509, 559]) {
-    stroke(x, 43, 12, 25, "#563859");
-    rect(x + 2, 47, 2, 17, "#8a5974");
-    brick(x - 2, 62, 16, 8);
-    brick(x - 1, 39, 14, 10);
-  }
-  for (let i = 0; i < 3; i++) brick(510 + 20 * i, 37, 21, 9);
-  brick(533, 36, 14, 13);
-  rect(539, 39, 2, 7, "#d2886b");
-  rect(537, 41, 6, 2, "#d2886b");
-  // Each side of the runner frays independently.
-  function runner(cx: number, start: number, length: number) {
-    for (let j = 0; j < length; j++) {
-      const edge = Math.max(0, j - length + 14);
-      const fringe = j % 14 === 3 ? 1 : 0;
-      const l =
-        fringe +
-        Math.max(0, 8 - Math.abs(j - 66)) +
-        Math.max(0, 5 - Math.abs(j - 125)) +
-        roll(edge);
-      const r =
-        (j % 23 === 7 ? 1 : 0) +
-        Math.max(0, 6 - Math.abs(j - 34)) +
-        Math.max(0, 8 - Math.abs(j - 153)) +
-        roll(edge);
-      const y = start + j;
-      rect(cx - 18 + l, y, 36 - l - r, 1, ink);
-      rect(cx - 17 + l, y, 34 - l - r, 1, "#692e52");
-      rect(cx - 13 + l, y, 26 - l - r, 1, "#793656");
-      for (const x of [-15, 13])
-        if ((x < 0 ? l : r) < 3) rect(cx + x, y, 2, 1, "#b06b62");
-      if (roll(4) === 0)
-        rect(cx - 10 + roll(18), y, 2 + roll(3), 1, "#54294a60");
-    }
-    for (const j of [start + 9, start + length - 40]) {
-      rect(cx - 12, j, 24, 1, "#9c5458");
-      for (let x = -5; x <= 5; x++) {
-        rect(cx + x, j - 5 + Math.abs(x), 1, 11 - 2 * Math.abs(x), "#733051");
-        rect(cx + x, j - 5 + Math.abs(x), 1, 1, "#bb725d");
-        rect(cx + x, j + 5 - Math.abs(x), 1, 1, "#bb725d");
+    brick(x - 14, 54, 28, 12);
+    brick(x - 16, 49, 32, 6);
+    star(x, 33, 8, brass);
+    star(x, 33, 5, gold);
+    for (const d of [-1, 1])
+      for (let i = 0; i < 6; i++) {
+        const xx = x + d * (11 + i * 4),
+          l = roll(28) + 7;
+        rect(xx, 0, 1, l, jade);
+        for (let j = 1; j < l; j += 4)
+          rect(xx - roll(3), j, 3, 3, pick([jade, patina, "#334662"]));
       }
-      rect(cx - 1, j - 1, 3, 3, "#be6a59");
-    }
+    leaves(x + 12, 72);
+    leaves(x - 10, 73, true);
   }
-  runner(540, 70, 196);
-  // Recessed iron grates with chipped bars.
-  function grate(x: number, y: number) {
-    const w = 52;
-    rect(x + 2, y + 3, w, w, "#3722497f");
-    stroke(x, y, w, w, "#30243f");
-    for (let k = 0; k < 8; k++) {
-      rect(x + 1, y + 3 + k * 6, 50, 4, "#435072");
-
-      rect(x + 1, y + 3 + k * 6, 50, 1, "#66719a");
-    }
-    for (let k = 0; k < 8; k++) {
-      rect(x + 3 + k * 6, y + 1, 3, 50, "#4c557e");
-      rect(x + 3 + k * 6, y + 1, 1, 50, "#63709c");
-    }
-    for (let k = 0; k < 5; k++) {
-      const a = x + 6 + roll(39),
-        b = y + 4 + roll(41);
-      rect(a, b, 3, 4, "#7d4960");
-      rect(a - 3, b + 3, 3, 2, "#492941");
-    }
-    for (const a of [x + 1, x + 47])
-      for (const b of [y + 1, y + 47]) stroke(a, b, 4, 4, "#8491ad");
-  }
-  for (let i = -1; i < 2; i++) grate(514 + i * 66, 288);
-  function rails(x: number, y: number, n: number) {
-    for (let i = 0; i < n; i++) {
-      const b = y + i * 13;
-      if (roll(6) !== 0) {
-        stroke(x - 12, b, 25, 6, "#63445b");
-        rect(x - 11, b + 1, 23, 1, "#996478");
-      }
-      for (const a of [x - 7, x + 6]) {
-        rect(a - 2, b - 5, 6, 13, ink);
-        rect(a - 1, b - 5, 4, 13, "#50577a");
-        rect(a, b - 5, 2, 13, "#a691ac");
-        rect(a - 1, b + 2, 3, 2, "#39304e");
-      }
-    }
-  }
-  rails(540, 369, 8);
-  rails(540, 507, 9);
-  rails(540, 642, 6);
-  rails(242, 848, 17);
-  rails(242, 1090, 9);
-  rails(866, 403, 13);
-  rails(866, 610, 5);
-  function cart(x: number, y: number) {
+  function astrolabe(x: number, y: number) {
     shadow(x, y, 15);
     beginProp(x, y - 6);
-    for (const dx of [-9, 5]) {
-      stroke(x + dx, y - 7, 6, 9, "#807394");
-      rect(x + dx + 2, y - 5, 2, 4, dark);
-    }
-    stroke(x - 10, y - 15, 21, 12, "#655277");
-    rect(x - 9, y - 12, 19, 2, "#846b91");
-    rect(x - 9, y - 5, 19, 1, "#554163");
-    stroke(x - 12, y - 22, 25, 10, "#90769b");
-    rect(x - 11, y - 21, 23, 1, "#bd9ab0");
-    rect(x - 9, y - 19, 19, 4, "#352a46");
-    for (const dx of [-8, 6]) {
-      rect(x + dx, y - 10, 2, 5, dark);
-      rect(x + dx, y - 10, 2, 1, "#968399");
-    }
+    stroke(x - 12, y - 8, 25, 10, "#60506a");
+    rect(x - 10, y - 7, 21, 2, brass);
+    stroke(x - 6, y - 15, 13, 10, jade);
+    rect(x - 4, y - 13, 2, 6, patina);
+    disc(x, y - 23, 13, ink);
+    disc(x, y - 23, 12, brass);
+    disc(x, y - 23, 10, "#282842");
+    orbit(x, y - 23, 9, "#4d8493", 1);
+    star(x, y - 23, 7, gold);
+    for (let j = -11; j <= 11; j++)
+      rect(x + j, y - 22 - Math.round(j * 0.61), 2, 2, brass);
+    star(x, y - 23, 4, "#ffe9a1");
     painting = false;
     obstacles.push({ x, y: y - 6, r: 11 });
   }
-  cart(540, 371);
-  cart(242, 1110);
-  cart(866, 557);
+  astrolabe(540, 371);
+  astrolabe(242, 1110);
+  astrolabe(866, 557);
+  // Glazed guardians with folded paws, a bright scarf and a votive flame.
   function column(x: number, y: number, fire = true) {
     shadow(x, y, 20);
+    leaves(x - 9, y + 1);
+    leaves(x + 10, y + 2, true);
     beginProp(x, y - 4);
-    brick(x - 14, y - 8, 28, 11);
-    stroke(x - 11, y - 29, 22, 24, shade);
-    rect(x - 9, y - 22, 4, 16, "#875777");
-    rect(x + 6, y - 22, 3, 16, mid);
-    rect(x - 3, y - 21, 5, 12, "#624162");
-    rect(x - 11, y - 28, 21, 6, "#38233f9a");
-    brick(x - 14, y - 37, 28, 15);
-    brick(x - 13, y - 42, 26, 14);
-    rect(x - 11, y - 40, 20, 1, "#b2818d");
-    rect(x + 7, y - 31, 3, 2, "#55305570");
-    rect(x - 12, y - 31, 2, 6, "#a67b91");
-    rect(x - 9, y - 23, 2, 12, "#a2657850");
-    if (fire) sconce(x, y - 19);
+    stroke(x - 14, y - 8, 29, 11, "#3b3a59");
+    rect(x - 13, y - 7, 27, 2, brass);
+    rect(x - 11, y, 23, 1, "#695073");
+    stroke(x - 12, y - 11, 25, 6, jade);
+    rect(x - 11, y - 10, 23, 1, patina);
+    const colors: Record<string, string> = {
+      k: "#211e38",
+      s: "#2f425c",
+      m: "#47717c",
+      l: "#77a293",
+      w: "#b7ce9c",
+      g: "#f3b975",
+      r: "#b54d55",
+      o: "#ee765c",
+      b: "#925666",
+    };
+    const sprite = [
+      ".k..........k.",
+      ".kk........kk.",
+      ".klkk....kklk.",
+      ".klglkkkkmgmk.",
+      ".klgllmlmmgmk.",
+      ".klmlmggmmmmk.",
+      "kllmmmlmmmmmsk",
+      "klmkkmmmmmkkmk",
+      "kmmggmlwlmggsk",
+      ".kmllwkkwllsk.",
+      "..kkmllwlskk..",
+      "..korrrrrrbk..",
+      ".kkbrroorgkkk.",
+      ".kllmskkmsork.",
+      ".klmskgksskrbk",
+      ".kwwmkgkmskkok",
+      ".kkkkkkkkkk.kk",
+    ];
+    if (x > 540) {
+      Object.assign(colors, {
+        l: "#bc826d",
+        m: "#945868",
+        s: "#5a3855",
+        w: "#f2c78e",
+        r: "#337682",
+        o: "#4bab9b",
+      });
+      sprite.splice(
+        0,
+        11,
+        "..............",
+        "....kkkkkk....",
+        "..kkllllllkk..",
+        ".kssklmlmkssk.",
+        "kssskmllmksssk",
+        "ksmskmggmksssk",
+        "ksmklmlmmmksmk",
+        "kskkkmmmmkkksk",
+        "kskggmwwmmggkk",
+        ".kkmlwkkwlmkk.",
+        "..kkmwwwwmkk..",
+      );
+    }
+    sprite.forEach((row, j) =>
+      [...row].forEach((v, i) => {
+        if (colors[v]) rect(x - 14 + i * 2, y - 42 + j * 2, 2, 2, colors[v]);
+      }),
+    );
+    star(x, y - 32, 3, gold);
+    if (fire) torch(x, y - 41, 0.72);
     painting = false;
     obstacles.push({ x, y: y - 4, r: 14 });
   }
@@ -442,20 +540,19 @@ export function dungeon() {
     [258, 1351],
   ])
     brazier(pos[0], pos[1]);
-  runner(540, 1112, 169);
-  for (const x of [334, 680])
-    for (let i = 0; i < 2; i++) grate(x + i * 64, 885);
-  for (const x of [170, 235, 813, 884]) grate(x, 556);
-  function crate(x: number, y: number) {
+  function urn(x: number, y: number) {
     shadow(x, y, 14);
     beginProp(x, y - 5);
-    stroke(x - 10, y - 22, 21, 23, "#6d4258");
-    stroke(x - 10, y - 23, 21, 10, "#805168");
-    rect(x - 9, y - 22, 19, 1, "#be817a");
-    for (const k of [-6, 0, 6]) rect(x + k, y - 21, 1, 7, "#533451");
-    for (const k of [-9, 7]) rect(x + k, y - 12, 3, 11, "#a26b75");
-    for (let j = 0; j < 11; j++) rect(x - 6 + j, y - 2 - j, 3, 1, "#ae7374");
-    rect(x - 9, y - 13, 19, 2, "#b57979");
+    disc(x, y - 10, 11, ink);
+    disc(x, y - 10, 10, jade);
+    disc(x - 2, y - 11, 8, "#51818a");
+    rect(x - 7, y - 14, 2, 6, patina);
+    stroke(x - 8, y - 24, 17, 7, brass);
+    rect(x - 6, y - 22, 13, 2, ink);
+    rect(x - 7, y - 19, 15, 1, gold);
+    stroke(x - 7, y - 3, 15, 5, brass);
+    star(x, y - 10, 5, ink);
+    star(x, y - 10, 4, gold);
     painting = false;
     obstacles.push({ x, y: y - 5, r: 10 });
   }
@@ -487,40 +584,11 @@ export function dungeon() {
     [58, 1354],
     [510, 905],
   ]) {
-    crate(x, y);
-    crate(x + 23, y);
+    urn(x, y);
+    urn(x + 23, y);
     barrel(x + 18, y + 17);
   }
-  for (const x of [465, 615]) crate(x, 82);
-  function boards(x: number, y: number) {
-    rect(x + 2, y + 2, 44, 44, "#422b4c80");
-    for (let i = 0; i < 6; i++) {
-      const a = x + roll(5) - 2,
-        b = y + 7 * i;
-      stroke(a, b, 44, 8, pick(["#956777", "#996777", "#865a70"]));
-      rect(a + 1, b + 1, 42, 1, "#b6838a");
-      rect(a + 4, b + 3, 2, 2, line);
-      rect(a + 38, b + 3, 2, 2, line);
-      rect(a + 10 + roll(8), b + 4, 6 + roll(7), 1, "#70485c");
-      if (roll(4) === 0) {
-        rect(a + 17, b + 2, 10, 6, ink);
-        rect(a + 15, b + 4, 13, 2, ink);
-      }
-    }
-  }
-  for (const [x, y] of [
-    [373, 422],
-    [658, 290],
-    [720, 614],
-    [546, 808],
-    [171, 1127],
-    [754, 1180],
-    [80, 470],
-    [940, 925],
-    [290, 240],
-    [833, 130],
-  ])
-    boards(x, y);
+  for (const x of [465, 615]) urn(x, 82);
   function stone(x: number, y: number) {
     const w = 4 + roll(6);
     rect(x - 2, y, w + 4, 3, "#36214442");
@@ -566,51 +634,14 @@ export function dungeon() {
   ])
     crystals(x, y);
 
-  function remains(x: number, y: number) {
-    rect(x - 4, y + 2, 11, 3, "#3a29483e");
-    rect(x - 4, y - 3, 9, 6, dark);
-    rect(x - 3, y - 5, 7, 9, dark);
-    rect(x - 2, y - 4, 5, 6, "#ab8896");
-    rect(x - 3, y - 3, 7, 4, "#ab8896");
-    rect(x - 2, y - 4, 4, 1, "#ca9e9d");
-    rect(x - 1, y + 1, 3, 2, "#8f738c");
-    for (const dx of [-2, 1]) rect(x + dx, y - 1, 2, 2, "#583956");
-    for (const [dx, dy] of [
-      [7, 4],
-      [-11, 8],
-      [-6, 11],
-    ]) {
-      rect(x + dx, y + dy, 6, 3, dark);
-      rect(x + dx + 1, y + dy + 1, 5, 1, "#ab8794");
-      rect(x + dx, y + dy, 1, 2, "#a58796");
-      rect(x + dx + 5, y + dy, 1, 2, "#a58796");
-    }
-  }
-  for (const [x, y] of [
-    [314, 411],
-    [710, 220],
-    [73, 352],
-    [602, 590],
-    [105, 1098],
-    [971, 1298],
-    [432, 956],
-    [670, 1113],
-    [894, 748],
-    [263, 1236],
-    [328, 815],
-    [104, 558],
-    [999, 231],
-  ])
-    remains(x, y);
-
   // Bake the falloff only once. Moving sparks and cores are rendered individually.
   const glow = document.createElement("canvas");
   glow.width = glow.height = 192;
   const g = glow.getContext("2d")!;
   const ramp = g.createRadialGradient(96, 96, 0, 96, 96, 96);
-  ramp.addColorStop(0, "#ff943796");
+  ramp.addColorStop(0, "#ff94377a");
   ramp.addColorStop(0.12, "#ff74207d");
-  ramp.addColorStop(0.36, "#ee542459");
+  ramp.addColorStop(0.36, "#ee542442");
   ramp.addColorStop(0.7, "#ec42131a");
   ramp.addColorStop(1, "#db372400");
   g.fillStyle = ramp;
@@ -678,6 +709,36 @@ export function dungeon() {
           (j % 2) + 1,
           2,
         );
+      }
+    }
+    // Faint, stepped star glints on the inlay.
+    for (const [cx, cy, r] of [
+      [540, 240, 100],
+      [217, 572, 67],
+      [866, 634, 79],
+      [540, 965, 94],
+      [222, 1145, 63],
+      [823, 1187, 62],
+      [540, 1310, 74],
+    ]) {
+      if (
+        cx + r < left ||
+        cx - r > left + w ||
+        cy + r < top ||
+        cy - r > top + h
+      )
+        continue;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4,
+          x = cx + Math.round(Math.cos(a) * r),
+          y = cy + Math.round(Math.sin(a) * r * 0.79);
+        ctx.globalAlpha =
+          Math.max(0, Math.sin(t * 1.8 - i * 0.785)) ** 6 * 0.83;
+        ctx.fillStyle = "#ffdb89";
+        ctx.fillRect(x - 3, y, 7, 1);
+        ctx.fillRect(x, y - 5, 1, 11);
+        ctx.fillStyle = "#fffadb";
+        ctx.fillRect(x - 1, y - 1, 3, 3);
       }
     }
     ctx.fillStyle = "#ffc7a9";
