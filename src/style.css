@@ -473,11 +473,6 @@ small,
     top: 7%;
   }
 }
-@media (orientation: landscape) {
-  main {
-    width: min(100vw, 66dvh);
-  }
-}
 .dormant img {
   filter: grayscale(0.8) brightness(0.7);
 }
@@ -627,4 +622,218 @@ small,
 [data-state="win"] .endingHero,
 [data-state="loss"] .endingHero {
   height: 7cqh;
+}
+
+@media (orientation: landscape) {
+  main {
+    width: 100vw;
+    --left: max(3vw, env(safe-area-inset-left));
+    --right: max(3vw, env(safe-area-inset-right));
+  }
+  #board:after {
+    box-shadow: inset 0 0 10cqh #1a0d2961;
+  }
+  #cover {
+    background: radial-gradient(ellipse at 42% 60%, #442259, #19092c 65%);
+  }
+  .art {
+    width: min(66cqw, 132cqh);
+    left: 72%;
+    top: 62%;
+    transform: translate(-50%, -60%);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 21%,
+      #000 94%,
+      transparent
+    );
+  }
+  #ui[data-state="intro"] {
+    width: 45% !important;
+    left: 2%;
+    right: auto;
+  }
+  .logo {
+    top: 18%;
+    font-size: min(9cqw, 18cqh);
+    letter-spacing: -0.8cqw;
+    text-shadow:
+      0 0.7cqh #d26a39,
+      0 1.5cqh #773240,
+      0 -0.4cqh #fff8bb;
+  }
+  .logo span {
+    font-size: min(6cqw, 12cqh);
+    text-shadow:
+      0 0.6cqh #e88950,
+      0 1.1cqh #88384b;
+  }
+  .logo b {
+    font-size: 3cqw;
+  }
+  .start {
+    top: 58%;
+    font-size: min(3.5cqw, 6cqh);
+    padding: 1.4cqh 0;
+  }
+  .titleSound {
+    bottom: 15%;
+    font-size: min(2.5cqw, 4cqh);
+  }
+  footer {
+    font-size: min(1.7cqw, 3cqh);
+    bottom: 5%;
+  }
+  #hud,
+  #ui {
+    font-size: clamp(14px, min(3cqw, 4.25cqh), 24px);
+    padding-inline: var(--left) var(--right);
+  }
+  #hud {
+    gap: 1cqh;
+  }
+  #hud header {
+    font-size: 1em;
+    gap: 2cqw;
+  }
+  #hud header > div {
+    max-width: 38%;
+    margin-right: auto;
+  }
+  #hud .icon {
+    height: 1.9em;
+    width: 1.9em;
+  }
+  #hud button {
+    width: max(40px, 10cqh);
+    height: max(40px, 10cqh);
+  }
+  #hud button i {
+    width: 3.4cqh;
+    height: 4cqh;
+    border-inline-width: 1cqh;
+  }
+  .bar {
+    height: 1.9cqh;
+  }
+  .bar.xp {
+    height: 1.3cqh;
+    margin-top: 0.7cqh;
+  }
+  #boss {
+    width: 36%;
+  }
+  #stick {
+    width: clamp(80px, 24cqh, 145px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+  #toast {
+    padding: 1cqh 2cqw;
+  }
+  .panel {
+    width: min(100%, 116cqh);
+    padding: 3cqh 4cqh;
+    gap: 1.65cqh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .panel,
+  .panel * {
+    touch-action: pan-y;
+  }
+  .panel > * {
+    flex-shrink: 0;
+  }
+  .btn {
+    min-height: max(34px, 9cqh);
+    padding: 1.45cqh 2cqh;
+    gap: 2cqh;
+  }
+  .icon,
+  .medal {
+    width: 8cqh;
+    height: 8cqh;
+    font-size: 5cqh;
+  }
+  #padInfo {
+    font-size: 0.8em;
+  }
+  #ui[data-state="ach"] .panel {
+    width: min(100%, 146cqh);
+  }
+  #ui[data-state="ach"] .list {
+    gap: 3cqh 6cqh;
+  }
+  #ui[data-state="menu"] .panel {
+    gap: 1.35cqh;
+    padding-block: 2cqh;
+  }
+  #sample {
+    width: 19cqh;
+    height: auto;
+  }
+  .weapons {
+    gap: 1.5cqh;
+  }
+  .weapons button {
+    padding: 1cqh;
+  }
+  .weapons .locked:after {
+    width: 1.5cqh;
+    height: 1.5cqh;
+  }
+  .desc {
+    min-height: 1.25em;
+  }
+  .btn.region {
+    min-height: 7cqh;
+  }
+  #ui:is(
+      [data-state="collection"],
+      [data-state="realms"],
+      [data-state="settings"],
+      [data-state="level"],
+      [data-state="chest"]
+    )
+    .panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 155cqh);
+    column-gap: 3cqh;
+  }
+  #ui:is([data-state="level"], [data-state="chest"]) .panel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .panel > :not(button),
+  .panel > [data-a="back"] {
+    grid-column: 1/-1;
+  }
+  :is([data-state="level"], [data-state="chest"]) .choice {
+    flex-direction: column;
+    text-align: center;
+    padding: 4cqh 1cqh;
+  }
+  :is([data-state="level"], [data-state="chest"]) .icon {
+    width: 14cqh;
+    height: 14cqh;
+  }
+  :is([data-state="win"], [data-state="loss"], [data-state="ach"]) .list {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4cqh;
+  }
+  :is([data-state="win"], [data-state="loss"]) .scroll:empty {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  #ui:is([data-state="menu"], [data-state="arsenal"]) .panel {
+    gap: 1.2cqh;
+    padding-block: 1.75cqh;
+  }
+  #ui[data-state="menu"] .btn:not(.region) {
+    min-height: 9.6cqh;
+  }
 }

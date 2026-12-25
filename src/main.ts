@@ -83,6 +83,8 @@ function select(i: number) {
   all.forEach((b, n) =>
     b.classList.toggle("focus", n === focus && input.last !== "touch"),
   );
+  if (input.last !== "touch" && all[focus]?.closest(".panel"))
+    all[focus].scrollIntoView({ block: "nearest" });
 }
 function page(id: string, html: string, idx = 0) {
   input.release();
@@ -219,7 +221,11 @@ function arsenal() {
       w.range +
       "</span></div>" +
       (flags[selected]
-        ? btn("Entrar nas ruínas", "begin", "gold")
+        ? btn(
+            woods ? "Entrar na floresta" : "Entrar nas ruínas",
+            "begin",
+            "gold",
+          )
         : '<p style="color:#ffca8f">Bloqueada<br><small>' +
           w.unlock +
           "</small></p>") +
@@ -604,7 +610,11 @@ async function fullscreen() {
     if (document.fullscreenElement) await document.exitFullscreen();
     else {
       await document.documentElement.requestFullscreen();
-      await (screen.orientation as any).lock?.("portrait").catch(() => {});
+      try {
+        screen.orientation?.unlock?.();
+      } catch {
+        // Some browsers manage rotation themselves.
+      }
     }
     settings(7);
   } catch {
@@ -844,7 +854,19 @@ async function init() {
     scene: {
       create() {
         const resize = () => {
+          if (!app.clientWidth || !app.clientHeight) return;
           const ratio = app.clientWidth / app.clientHeight;
+          input.release();
+          if (ratio > 1) {
+            // Keep a usable short axis and stay inside the world on ultrawide screens.
+            const height = Math.min(
+              360,
+              Math.max(270, 480 / ratio),
+              1080 / ratio,
+            );
+            game.scale.resize(Math.round(height * ratio), Math.round(height));
+            return;
+          }
           game.scale.resize(
             ratio > 0.5625 ? Math.round(480 * ratio) : 270,
             ratio > 0.5625 ? 480 : Math.min(760, Math.round(270 / ratio)),
