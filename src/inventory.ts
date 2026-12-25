@@ -111,6 +111,7 @@ export function paint(
           sovereign(g, zone - 2, 0, 0, frame / 7, 1, 0, 0);
         } else {
           if (n > 8) g.scale(0.56, 0.56);
+          else if (zone === 4) g.scale(0.76, 0.76);
           mist(g, zone, n > 8 ? [1, 6, 5][n - 9] : n, n > 8, frame / 7);
         }
         g.restore();

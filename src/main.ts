@@ -257,7 +257,7 @@ function menu() {
       profile
         ? "Teste • " +
             (profile === "mapas" ? "Mapas livres" : "Confronto final")
-        : "Twin Tails • 0.6.0",
+        : "Twin Tails • 0.6.1",
     ) +
       title("Tiny Relics") +
       btn("Bioma • " + realms[region].name + " ›", "realms", "region") +
