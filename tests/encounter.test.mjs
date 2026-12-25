@@ -142,3 +142,46 @@ test("O salto protege o Cervo só até a aterrissagem", () => {
   r.hit(r.boss);
   assert(r.boss.hp < r.boss.max);
 });
+
+for (const forest of [false, true]) {
+  const name = forest ? "Cervo" : "Guardião";
+  test(
+    name + " muda de posição ao conjurar sem arrastar a mira travada",
+    () => {
+      const r = scene(forest),
+        b = r.encounter;
+      b.start(r, forest ? 0 : 2);
+      const { x, y } = r.boss,
+        mark = b.hazards[0],
+        origin = [mark.x, mark.y];
+      for (let i = 0; i < 54; i++) b.step(r, dt);
+      assert(Math.hypot(r.boss.x - x, r.boss.y - y) > 8);
+      assert.deepEqual([mark.x, mark.y], origin);
+    },
+  );
+  test(
+    name +
+      " antecipa uma órbita na fase II e mantém o aviso fixo por um segundo",
+    () => {
+      const r = scene(forest),
+        b = r.encounter;
+      r.phase = 2;
+      r.walking = true;
+      r.inv = 999;
+      b.start(r, forest ? 4 : 3);
+      for (let i = 0; i < 180 && b.pose !== "recover"; i++) {
+        r.p.x = b.x + 65 * Math.cos(i * dt * 1.2);
+        r.p.y = b.y + 65 * Math.sin(i * dt * 1.2);
+        b.step(r, dt);
+      }
+      const h = b.hazards.find((h) => h.kind === (forest ? "rain" : "fall"));
+      assert(h && h.warn === 1);
+      const point = [h.x, h.y];
+      r.walking = false;
+      r.p.x += 30;
+      for (let i = 0; i < 55; i++) b.step(r, dt);
+      assert.deepEqual([h.x, h.y], point);
+      assert(h.age < h.warn);
+    },
+  );
+}

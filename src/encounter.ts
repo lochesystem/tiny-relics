@@ -57,6 +57,8 @@ export class Encounter {
   private landing: Point;
   private pulse = 0;
   private clock = 0;
+  private lastPlayer: Point;
+  private orbitRate = 0;
   private recovery = 1.1;
   private trail = 0;
   private route?: Hazard;
@@ -64,6 +66,7 @@ export class Encounter {
   private readonly forest: boolean;
   constructor(r: Run, e: Enemy) {
     this.forest = r.forest;
+    this.lastPlayer = { ...r.p };
     // Bias the entry toward a clear patch of visible ground near the player.
     let best = -Infinity;
     for (let i = 0; i < 20; i++) {
@@ -249,8 +252,15 @@ export class Encounter {
     this.angle = dir(this, r.p);
     this.used.push(move);
     if (this.used.length > 2) this.used.shift();
-    this.next[move] = this.clock + [7, 8, 8, 8, 10, 9, 24][move];
-    this.recovery = move === 6 ? 2.25 : second ? 0.85 : 1.16;
+    this.next[move] = this.clock + [5, 5.8, 6, 6, 7.5, 6.5, 18][move];
+    this.recovery =
+      move === 6
+        ? 1.65
+        : !second
+          ? 0.68
+          : this.forest && move === 5
+            ? 0.56
+            : 0.42;
     this.pulse = 0;
     this.sound(r, move === 6 ? "special" : "cast");
     if (move === 6) {
@@ -265,7 +275,7 @@ export class Encounter {
     if (this.forest) {
       switch (move) {
         case 0: {
-          this.set("cast", 2.45);
+          this.set("cast", second ? 2.1 : 1.85);
           const n = second ? 7 : 4;
           for (let i = 0; i < n; i++) {
             this.place(
@@ -283,14 +293,14 @@ export class Encounter {
           this.lineOfRoots(r);
           break;
         case 3:
-          this.set("cast", 2.9);
+          this.set("cast", second ? 2.32 : 1.94);
           this.ring(7, this.angle, "moth", 0.64, 76, 0.45);
           // Living mariposas arrive outside melee reach.
           for (let i = 0; i < (second ? 3 : 2); i++)
             if (r.enemies.length < 16) r.spawn(1, false, 145);
           break;
         case 4:
-          this.set("cast", 2.65);
+          this.set("cast", 2.28);
           this.clone(r, 1, false, 1.08);
           this.clone(r, -1, !second, 1.75);
           break;
@@ -300,11 +310,11 @@ export class Encounter {
     } else {
       switch (move) {
         case 0:
-          this.set("cast", 2.6);
+          this.set("cast", second ? 2.45 : 1.92);
           this.swords(r, second ? 6 : 8);
           break;
         case 2:
-          this.set("cast", second ? 3.35 : 2.38);
+          this.set("cast", second ? 2.95 : 2.08);
           this.place("fall", r.p, 20, 1.08, 0.27);
           break;
         case 3:
@@ -342,7 +352,7 @@ export class Encounter {
           }
           break;
         case 5:
-          this.set("cast", 2.95);
+          this.set("cast", second ? 2.42 : 1.98);
           this.ring(12, this.angle, "ember", 0.72, 78);
       }
     }
@@ -483,10 +493,73 @@ export class Encounter {
     }
     return best;
   }
+  // Estimate only the player's tangential movement, excluding the boss's own motion.
+  private trackOrbit(r: Run, e: Enemy, dt: number) {
+    const a = dir(e, r.p) - dir(e, this.lastPlayer);
+    const rate = Math.atan2(Math.sin(a), Math.cos(a)) / Math.max(dt, 0.001);
+    this.orbitRate +=
+      (Math.max(-2, Math.min(2, rate)) - this.orbitRate) *
+      (1 - Math.exp(-dt * 4));
+    this.lastPlayer.x = r.p.x;
+    this.lastPlayer.y = r.p.y;
+  }
+  private intercept(r: Run, e: Enemy) {
+    const radius = dist(e, r.p);
+    if (
+      r.phase !== 2 ||
+      this.move === 6 ||
+      !r.walking ||
+      Math.abs(this.orbitRate) < 0.65 ||
+      radius < 35 ||
+      radius > 115 ||
+      this.hazards.length > 12
+    )
+      return;
+    const mark = {
+      ...offset(e, dir(e, r.p) + this.orbitRate * 1.1, radius),
+      r: 16,
+    };
+    r.solid(mark);
+    if (
+      dist(mark, r.p) < 30 ||
+      dist(r.p, mark) > 110 ||
+      r.obstacles.some((o) => dist(o, r.p) < o.r + 24)
+    )
+      return;
+    this.place(this.forest ? "rain" : "fall", mark, 19, 1, 0.24);
+    this.sound(r, "cast");
+  }
+  // Circle between volleys. Existing ground targets, orbits and dash lanes stay locked.
+  private strafe(r: Run, e: Enemy, dt: number) {
+    if (this.time < 0.32 || (!this.forest && this.move === 4)) return;
+    const d = dist(e, r.p),
+      a = dir(e, r.p);
+    const speed =
+      (this.forest ? 46 : 35) *
+      (r.phase === 2 ? 1.28 : 1) *
+      (e.slow > 0 ? 0.68 : 1);
+    const side = this.used.length > 1 && this.used[0] > this.move ? -1 : 1;
+    const turn = d > 105 ? 0.48 : d < 45 ? 2 : 1.28;
+    for (const s of [side, -side]) {
+      const target = {
+        ...offset(e, a + turn * s, dt * speed * Math.sin(Math.PI * this.p)),
+        r: e.r,
+      };
+      r.solid(target);
+      if (
+        dist(target, e) > dt * speed + 0.01 ||
+        dist(target, e) < dt * speed * 0.08
+      )
+        continue;
+      e.x = target.x;
+      e.y = target.y;
+      break;
+    }
+  }
   private approach(r: Run, e: Enemy, dt: number) {
     const d = dist(e, r.p);
     const a = dir(e, r.p);
-    const catchUp = d > 147 || (!r.visible(e) && d > 65);
+    const catchUp = d > 125 || (!r.visible(e) && d > 65);
     this.angle = a;
     if (this.p >= 1 && !catchUp && this.hazards.length < 14) {
       const candidate = this.choose(r, e);
@@ -498,7 +571,7 @@ export class Encounter {
     // Re-enter view rapidly when the player kites out of range.
     const v = catchUp
       ? Math.min(220, 120 + d * 0.27)
-      : (this.forest ? 54 : 41) *
+      : (this.forest ? 94 : 74) *
         (r.phase === 2 ? 1.25 : 1) *
         (e.slow > 0 ? 0.68 : 1);
     const step = Math.min(d, v * dt);
@@ -526,8 +599,10 @@ export class Encounter {
       return;
     }
     const e = r.boss!;
+    this.trackOrbit(r, e, dt);
     this.fire(r);
     this.tickHazards(r, dt);
+    if (this.pose === "cast") this.strafe(r, e, dt);
     if (this.pose === "walk") this.approach(r, e, dt);
     else {
       if (this.pose === "dash" && this.route) {
@@ -551,7 +626,7 @@ export class Encounter {
         } else if (this.pose === "transform") this.start(r, 6);
         else if (this.pose === "special" && this.forest) this.leap(r);
         else if (this.pose === "intro" || this.pose === "recover") {
-          this.set("walk", this.move < 0 ? 0.24 : r.phase === 2 ? 0.72 : 1.16);
+          this.set("walk", this.move < 0 ? 0.24 : r.phase === 2 ? 0.44 : 0.68);
         } else {
           if (this.pose === "jump") {
             this.ring(8, dir(e, r.p), "crescent", 0.51, 82);
@@ -560,6 +635,7 @@ export class Encounter {
             r.shake = 0.08;
             this.sound(r, "impact");
           }
+          this.intercept(r, e);
           this.set("recover", this.recovery);
         }
       }

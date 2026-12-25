@@ -478,7 +478,11 @@ function render(
       aqua = hot ? "#ff62c7" : "#2395b4",
       night = "#241e57";
     const stride = a * (dash ? 3 : 2),
-      pace = max(walk * 0.6, dash),
+      pace = max(
+        walk * 0.82,
+        dash,
+        pose === "cast" && p > 0.12 ? 0.52 * sin(PI * p) : 0,
+      ),
       rear = max(0, cast * 0.7 + slam),
       bob = r(sin(a) + 2 * pace * cos(stride * 2) + 7 * tired + 4 * wind);
     c.translate(0, bob);

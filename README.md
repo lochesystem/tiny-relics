@@ -1,6 +1,6 @@
 # Tiny Relics
 
-**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.4.0**
+**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.4.1**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
@@ -22,6 +22,10 @@ Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece
 | Bolhas de Slime | Vença o Cervo do Eclipse |
 
 Arraste para andar, use WASD ou as setas, ou conecte um controle reconhecido pelo navegador. Os ataques são automáticos. No controle, use A para confirmar, B para voltar, Start para pausar e LB/RB para navegar no arsenal. Para diagnosticar um GameSir, aperte um botão com o jogo visível e abra Configurações → Testar e mapear controle. O mapeamento depende do modelo e do modo de conexão.
+
+## Versão 0.4.1 · Chefes em movimento
+
+O Guardião e o Cervo se reposicionam durante conjurações e voltam a atacar mais cedo. Na segunda fase, circular sempre no mesmo sentido pode atrair uma espada ou um cristal para o caminho à frente. A marca fica travada no chão por um segundo. Inverta o sentido ou mude a distância para escapar. O salto do Cervo ainda termina antes de ele voltar a caminhar. A vida, o dano dos golpes e os tempos de aviso foram preservados.
 
 ## Versão 0.4.0 · Bosses Reborn
 
