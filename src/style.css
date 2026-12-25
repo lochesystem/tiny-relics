@@ -311,7 +311,7 @@ small,
   border-color: #ffc766;
   background: #653954;
 }
-.weapons .locked img {
+.weapons .locked .icon {
   filter: saturate(0.15) brightness(0.63);
 }
 .weapons .locked:after {
@@ -835,5 +835,425 @@ small,
   }
   #ui[data-state="menu"] .btn:not(.region) {
     min-height: 9.6cqh;
+  }
+}
+
+/* Relic inventory and discovery book */
+.panel {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a26f85 #291936;
+}
+.panel,
+.panel * {
+  touch-action: pan-y;
+}
+.panel > * {
+  flex-shrink: 0;
+}
+#ui[data-state="menu"] .panel {
+  gap: 1.25cqh;
+}
+#ui[data-state="menu"] .btn:not(.region) {
+  min-height: 5.6cqh;
+}
+#ui[data-state="arsenal"] .panel {
+  gap: 1.2cqh;
+}
+.affinity {
+  color: #9aeaeb;
+}
+.affinity b {
+  color: #ffe18f;
+}
+#ui[data-state="arsenal"] .weapons {
+  gap: 0.36em;
+}
+.weapons button,
+.shelf button {
+  background: #21132f;
+  border: 2px solid #69466e;
+  box-shadow: inset 0 -3px #160e24;
+  padding: 0.15em;
+  min-width: 0;
+}
+.weapons .icon,
+.shelf .icon {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.42em;
+}
+.shelf .picked,
+.weapons .picked {
+  border-color: #ffe89d;
+  background: #794165;
+}
+.secret .icon {
+  filter: brightness(0) saturate(0);
+  opacity: 0.7;
+}
+.turn button {
+  flex: 0 0 2em;
+  font-size: 1.3em;
+  padding: 0;
+}
+.turn h2 {
+  font-size: 1.35em;
+}
+.entry {
+  display: flex;
+  gap: 0.65em;
+  align-items: center;
+  text-align: left;
+  padding: 0.5em;
+  border-bottom: 1px solid #b776814d;
+}
+.entry .icon {
+  width: 2.4em;
+  height: 2.4em;
+  flex-shrink: 0;
+}
+.entry small {
+  display: block;
+  margin-top: 3px;
+}
+.feature {
+  min-height: 6.8em;
+  background: #190f2a;
+  border: 2px solid #5b4066;
+}
+.feature .icon {
+  width: 3.35em;
+  height: 3.35em;
+}
+.entry h3 {
+  font-size: 1.03em;
+  color: #ffdb99;
+}
+.bag {
+  display: grid;
+  gap: 0.25em;
+}
+#ui[data-state="bag"] .bag {
+  font-size: 0.91em;
+}
+#belt,
+.rack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  pointer-events: none;
+}
+#belt {
+  position: absolute;
+  bottom: max(2.1cqh, 8px);
+  font-size: min(3.8cqw, 2.2cqh);
+}
+#belt > div,
+.rack > div {
+  display: flex;
+  gap: 2px;
+}
+#belt span,
+.rack span {
+  display: block;
+  width: 1.56em;
+  aspect-ratio: 1;
+  background: #190f2bcc;
+  border: 1px solid #986482a8;
+  box-shadow: 0 2px #1c1027ba;
+}
+#belt > div:nth-child(2) span,
+.rack > div:nth-child(2) span {
+  border-color: #8bc7c4a8;
+}
+#belt > div:last-child span,
+.rack > div:last-child span {
+  border-color: #ecbf79aa;
+}
+#belt .icon,
+.rack .icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#belt.ready:before {
+  position: absolute;
+  content: "Evolução disponível no baú";
+  background: #201226e0;
+  color: #ffda8f;
+  bottom: 115%;
+  font-size: 0.9em;
+  padding: 0.2em 0.6em;
+}
+#arrival {
+  bottom: 10cqh;
+  background: #1b102daa;
+  padding: 0.2em 0.65em;
+}
+#ui:is([data-state="level"], [data-state="chest"]) .panel {
+  gap: 1.45cqh;
+}
+#ui:is([data-state="level"], [data-state="chest"]) .choice {
+  min-height: 12cqh;
+  padding: 1.25cqh 0.65em;
+  gap: 0.68em;
+  background: linear-gradient(110deg, #503253, #30203d);
+  border-color: #af7890;
+}
+.choice .rarity {
+  font-size: 0.74em;
+  font-weight: 700;
+  color: #ffd98b;
+  letter-spacing: 0.025em;
+  margin: 0 0 0.2em;
+}
+.choice .icon {
+  flex: none;
+  width: 2.65em;
+  height: 2.65em;
+}
+#ui .choice.type-passive {
+  border-color: #4c9089;
+  background: linear-gradient(120deg, #264450, #302440);
+}
+#ui .choice.type-passive .rarity {
+  color: #99f6dc;
+}
+#ui .choice:is(.type-fusion, .type-evolution, .type-blessing) {
+  background: linear-gradient(120deg, #733e58, #392451);
+  border-color: #ffd484;
+}
+.choice b {
+  line-height: 1.08;
+}
+.chance {
+  font-size: 0.81em;
+  gap: 0.35em;
+}
+.chance:empty {
+  display: none;
+}
+.chance .btn {
+  padding-inline: 0;
+}
+.alchemy {
+  height: 8em;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.alchemy:before {
+  content: "";
+  position: absolute;
+  width: 14em;
+  height: 12em;
+  background: radial-gradient(
+    ellipse,
+    #fff1ad 1%,
+    #ffb26888 20%,
+    #a059b433 45%,
+    transparent 66%
+  );
+  animation: flashRelic 1.2s both;
+  z-index: -1;
+}
+.alchemy .icon {
+  position: absolute;
+  width: 4em;
+  height: 4em;
+  animation: mergeInto 0.64s both;
+  --from: -125%;
+}
+.alchemy .icon:nth-child(2) {
+  --from: 125%;
+}
+.alchemy .icon:last-child {
+  width: 6.25em;
+  height: 6.25em;
+  animation: showRelic 0.58s 0.55s both;
+}
+@keyframes mergeInto {
+  0%,
+  30% {
+    transform: translateX(var(--from));
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(0) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes showRelic {
+  0% {
+    transform: scale(0.25);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.25);
+    filter: brightness(2);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes flashRelic {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.4);
+  }
+  100% {
+    opacity: 0.7;
+  }
+}
+@media (orientation: landscape) {
+  #ui[data-state="menu"] .panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 3cqh;
+    width: min(100%, 123cqh);
+    row-gap: 2.1cqh;
+  }
+  #ui[data-state="menu"] :is(.gold, .region, [data-a="intro"]) {
+    grid-column: 1/-1;
+  }
+  #ui[data-state="menu"] .btn:not(.region) {
+    min-height: 10cqh;
+  }
+  #ui[data-state="arsenal"] .panel {
+    width: min(100%, 145cqh);
+    display: grid;
+    grid-template-columns: 35% 1fr;
+    column-gap: 4cqh;
+    align-items: center;
+    row-gap: 2cqh;
+  }
+  #ui[data-state="arsenal"] .panel > * {
+    grid-column: 2;
+  }
+  #ui[data-state="arsenal"] .tag {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  #ui[data-state="arsenal"] h2 {
+    grid-row: 2;
+    grid-column: 1;
+    font-size: 1.32em;
+  }
+  #ui[data-state="arsenal"] #sample {
+    grid-column: 1;
+    grid-row: 3/6;
+    justify-self: center;
+    width: 29cqh;
+  }
+  #ui[data-state="arsenal"] .weapons {
+    grid-row: 1/4;
+  }
+  #ui[data-state="arsenal"] h3 {
+    grid-row: 4;
+  }
+  #ui[data-state="arsenal"] .desc {
+    grid-row: 5;
+  }
+  #ui[data-state="arsenal"] .affinity {
+    grid-row: 6;
+    grid-column: 1;
+  }
+  #ui[data-state="arsenal"] .row {
+    grid-row: 6;
+  }
+  #ui[data-state="arsenal"] [data-a="back"] {
+    grid-column: 1;
+    grid-row: 7;
+  }
+  #ui[data-state="arsenal"] [data-a="begin"],
+  #ui[data-state="arsenal"] p {
+    grid-column: 2;
+    grid-row: 7;
+  }
+  #ui[data-state="book"] .panel {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    width: min(100%, 160cqh);
+    column-gap: 4cqh;
+  }
+  #ui[data-state="book"] .shelf {
+    grid-column: 1;
+    grid-row: 3/5;
+  }
+  #ui[data-state="book"] .feature {
+    grid-column: 2;
+    grid-row: 3;
+    flex-direction: column;
+    text-align: center;
+    justify-content: center;
+  }
+  #ui[data-state="book"] [data-a="back"] {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: end;
+  }
+  #ui[data-state="bag"] .panel {
+    width: min(100%, 150cqh);
+  }
+  .bag {
+    grid-template-columns: 1fr 1fr;
+  }
+  #belt {
+    font-size: clamp(12px, 3.7cqh, 22px);
+    bottom: 2cqh;
+  }
+  #arrival {
+    bottom: 14cqh;
+  }
+  #belt.ready ~ #arrival {
+    display: none;
+  }
+  #ui:is([data-state="level"], [data-state="chest"]) .choice {
+    padding: 3cqh 1.2cqh;
+    gap: 2cqh;
+  }
+  #ui:is([data-state="level"], [data-state="chest"]) .choice .icon {
+    width: 13cqh;
+    height: 13cqh;
+  }
+  #ui:is([data-state="level"], [data-state="chest"]) .choice:only-of-type {
+    grid-column: 1/-1;
+  }
+  #ui:is([data-state="level"], [data-state="chest"])
+    .panel:has(> .choice:nth-of-type(2):last-of-type) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alchemy .icon:not(:last-child) {
+    display: none;
+  }
+  .alchemy:before,
+  .alchemy .icon:last-child {
+    animation: none;
+  }
+}
+@media (orientation: portrait) {
+  .rack {
+    font-size: 3.1cqw;
+  }
+  #ui:is([data-state="win"], [data-state="loss"]) .panel {
+    gap: 0.95cqh;
   }
 }

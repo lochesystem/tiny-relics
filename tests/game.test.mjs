@@ -5,8 +5,15 @@ import { fresh, unlocked } from "../src/data.ts";
 const make = (k = 0) => new Run(k, fresh(), []);
 test("unlock thresholds and permanent state", () => {
   const s = fresh();
-  assert.deepEqual(unlocked(s), [true, false, false, false, false, false]);
-  Object.assign(s, { kills: 100, lv: 10, elites: 1, best: 180, wins: 1 });
+  assert.deepEqual(unlocked(s), [true, ...Array(11).fill(false)]);
+  Object.assign(s, {
+    kills: 500,
+    lv: 10,
+    elites: 3,
+    best: 300,
+    wins: 1,
+    forestWins: 1,
+  });
   assert(unlocked(JSON.parse(JSON.stringify(s))).every(Boolean));
 });
 test("diagonal normalization and prop collision", () => {

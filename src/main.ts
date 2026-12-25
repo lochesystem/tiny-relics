@@ -1,23 +1,24 @@
 import { camp } from "./camp";
 import { studio } from "./studio";
-import { badge } from "./icons";
+import { affinities } from "./catalog";
+import { discover } from "./progression";
+import {
+  bag,
+  belt,
+  book,
+  ingredients,
+  offerView,
+  paint,
+  weaponIcon as icon,
+} from "./inventory";
+import { art } from "./relicArt";
 import Phaser from "phaser";
 import "./style.css";
-import {
-  realms,
-  fresh,
-  unlocked,
-  weapons,
-  clock,
-  colors,
-  tiers,
-  stats,
-  labels,
-} from "./data";
+import { realms, fresh, unlocked, weapons, clock } from "./data";
 import { Run } from "./run.ts";
 import { View, hero, mobs, player } from "./draw";
 import { Input } from "./input";
-import { icon } from "./icons";
+
 import { music, sfx, volume, unlockAudio, needsGesture } from "./audio";
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -43,6 +44,16 @@ const key = "twin.tiny.v1";
 try {
   Object.assign(save, JSON.parse(localStorage.getItem(key) || "{}"));
 } catch {}
+save.v = 2;
+if (!Array.isArray(save.seen)) save.seen = [];
+discover(save, "slime", 0);
+if (save.wins) discover(save, "enemy", 8);
+if (save.forestWins) discover(save, "enemy", 17);
+let pageNo = 0,
+  entryNo = 0,
+  banning = false,
+  lastArtFrame = -1,
+  revealTimer = 0;
 function store() {
   try {
     localStorage.setItem(key, JSON.stringify(save));
@@ -91,13 +102,23 @@ function page(id: string, html: string, idx = 0) {
   state = id;
   cover.hidden =
     (!!run && paused) ||
-    ["level", "chest", "win", "loss", "play", "pause"].includes(id);
+    [
+      "level",
+      "chest",
+      "win",
+      "loss",
+      "play",
+      "pause",
+      "reveal",
+      "bag",
+    ].includes(id);
   ui.dataset.state = id;
   ui.className = id === "intro" || id === "play" ? "" : "shade";
   ui.innerHTML =
     id === "intro" || id === "play"
       ? html
       : '<section class="panel">' + html + "</section>";
+  paint(ui, view.sprites, mobs);
   select(idx);
 }
 function intro() {
@@ -116,15 +137,16 @@ function menu() {
   song("menu");
   page(
     "menu",
-    tag("Twin Tails • 0.2.0") +
+    tag("Twin Tails • 0.3.0") +
       title("Tiny Relics") +
       btn("Bioma • " + realms[+woods].name + " ›", "realms", "region") +
       btn("Jogar", "arsenal", "gold") +
       btn(
-        "Arsenal  ·  " + unlocked(save).filter(Boolean).length + "/6",
+        "Arsenal  ·  " + unlocked(save).filter(Boolean).length + "/12",
         "collection",
       ) +
       btn("Relíquias  ·  " + save.coins + " moedas", "relics") +
+      btn("Livro de Relíquias", "book") +
       btn("Conquistas", "ach") +
       btn("Configurações", "settings") +
       btn("Tela inicial", "intro"),
@@ -163,7 +185,7 @@ function collection() {
   const flags = unlocked(save);
   page(
     "collection",
-    tag("Arsenal • " + flags.filter(Boolean).length + "/6") +
+    tag("Arsenal • " + flags.filter(Boolean).length + "/12") +
       title("Coleção de armas") +
       weapons
         .map((w, i) =>
@@ -195,6 +217,10 @@ function arsenal() {
       w.name +
       '</h3><small class="desc">' +
       w.desc +
+      '</small><small class="affinity"><b>' +
+      affinities[selected][0] +
+      " · </b>" +
+      affinities[selected][1] +
       "</small>" +
       '<div class="weapons">' +
       weapons
@@ -230,7 +256,7 @@ function arsenal() {
           w.unlock +
           "</small></p>") +
       back(),
-    flags[selected] ? 6 : selected,
+    flags[selected] ? weapons.length : selected,
   );
 }
 function relics(idx = 0) {
@@ -367,12 +393,15 @@ function begin() {
   woods = woods && save.wins > 0;
   view.map = view.terrain(woods);
   run = new Run(selected, save, view.map.obstacles, sfx, woods);
+  banning = false;
   view.cx = 540;
   view.cy = 240;
   hud.innerHTML =
     "<header>" +
+    '<span id="mainWeapon">' +
     icon(selected) +
-    '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="boss"></div><div id="arrival"></div><div id="toast"></div>';
+    "</span>" +
+    '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="belt"></div><div id="boss"></div><div id="arrival"></div><div id="toast"></div>';
   run.say(
     input.last === "touch"
       ? "Arraste para andar • Ataque automático"
@@ -383,7 +412,12 @@ function begin() {
   resume();
 }
 function resume() {
+  clearTimeout(revealTimer);
   paused = false;
+  banning = false;
+  $("belt").innerHTML = belt(run);
+  $("mainWeapon").innerHTML = $("belt").querySelector("span")!.innerHTML;
+  paint(hud, view.sprites, mobs);
   uiTick = 0;
   page("play", "");
   hud.style.visibility = "visible";
@@ -406,84 +440,156 @@ function pause() {
       (run.cleared ? "Vitória garantida" : run.realm.boss + " aos 09:00") +
       ". O Ceifador surge aos 15:00 e mata ao tocar.</small>" +
       btn("Continuar", "resume", "gold") +
+      btn("Mochila e receitas", "bag") +
       btn("Configurações", "settings") +
       btn("Encerrar partida", "quit"),
   );
 }
+function codex() {
+  page("book", book(save, pageNo, entryNo) + back(), 2 + entryNo);
+}
 function choose() {
   sync();
   hud.style.visibility = "hidden";
+  const b = run.build,
+    chest = run.mode === "chest",
+    blessing = run.offers[0]?.kind === "blessing";
+  const choices = run.offers
+    .map((o, i) => {
+      const [label, n, desc, img] = offerView(o, run);
+      return btn(
+        img +
+          '<span><small class="rarity">' +
+          label +
+          "</small><b>" +
+          n +
+          "</b><small>" +
+          desc +
+          "</small></span>",
+        "pick" + i,
+        "choice type-" + o.kind,
+      );
+    })
+    .join("");
+  const special = run.offers.some(
+    (o) => o.kind === "evolution" || o.kind === "fusion",
+  );
+  const actions = special
+    ? '<div class="row chance">' +
+      btn("Guardar armas sem transformar", "defer") +
+      "</div>"
+    : chest || blessing
+      ? ""
+      : banning
+        ? btn("Cancelar", "ban")
+        : '<div class="row chance">' +
+          (b.rerolls ? btn("Sortear · " + b.rerolls, "roll") : "") +
+          (b.skips ? btn("Pular · " + b.skips, "skip") : "") +
+          (b.bans && run.offers.some((o) => !["heal", "coins"].includes(o.kind))
+            ? btn("Banir · " + b.bans, "ban")
+            : "") +
+          "</div>";
   page(
     run.mode,
-    tag("Nível " + run.lv + " • " + run.w.name) +
-      title(run.mode === "chest" ? "Baú encantado" : "Subiu de nível!") +
+    tag(
+      blessing
+        ? run.cleared
+          ? "Vitória garantida • " + run.realm.boss + " vencido"
+          : "Bênção " + (b.blessings.length + 1) + " / 3"
+        : "Nível " + run.lv + " • " + run.realm.name,
+    ) +
+      title(
+        banning
+          ? "Qual opção banir?"
+          : blessing
+            ? "Escolha uma bênção"
+            : chest
+              ? b.legendary
+                ? "Baú lendário"
+                : "Baú encantado"
+              : "Subiu de nível!",
+      ) +
       "<small>" +
-      (run.mode === "chest" ? "+20 moedas e até 15 de vida. " : "") +
-      "Escolha uma melhoria</small>" +
-      run.offers
-        .map(({ idx: i, tier, bonus: b }, j) => {
-          const unit = [0, 1, 4, 5, 8, 9, 10, 11, 12].includes(i) ? "%" : "";
-          return btn(
-            (i === 13 ? icon(selected) : badge(i)) +
-              '<span><small style="color:' +
-              colors[tier] +
-              '">' +
-              tiers[tier] +
-              "</small><b>" +
-              (i === 13 ? run.w.special : stats[i]) +
-              "</b><small>+" +
-              b +
-              unit +
-              " " +
-              labels[i] +
-              "</small><small>" +
-              run.stats[i] +
-              unit +
-              " → " +
-              (run.stats[i] + b) +
-              unit +
-              "</small></span>",
-            "pick" + j,
-            "choice",
-          );
-        })
-        .join(""),
+      (banning
+        ? "Ela deixará de aparecer nesta partida."
+        : blessing
+          ? run.cleared
+            ? "O baú lendário está no campo. A aventura continua!"
+            : "Vale até o fim da partida."
+          : chest
+            ? "+20 moedas e até 15 de vida • Escolha uma recompensa"
+            : "Escolha uma melhoria") +
+      "</small>" +
+      choices +
+      actions,
   );
 }
+function pick(index: number) {
+  const o = run.offers[index];
+  if (!o) return;
+  if (banning) {
+    if (["coins", "heal"].includes(o.kind)) return;
+    run.build.alter(run, "ban", index);
+    banning = false;
+    choose();
+    return;
+  }
+  const [label, n, d, img] = offerView(o, run);
+  run.choose(index);
+  sync();
+  if (o.kind === "fusion" || o.kind === "evolution") {
+    page(
+      "reveal",
+      tag(label) +
+        '<div class="alchemy">' +
+        ingredients(o) +
+        img +
+        "</div>" +
+        title(n) +
+        "<small>" +
+        d +
+        "</small>" +
+        btn("Continuar", "resume", "gold"),
+    );
+    revealTimer = window.setTimeout(() => {
+      if (state === "reveal") resume();
+    }, 2450);
+  } else resume();
+}
 function finish() {
-  const win = run.mode === "win";
-
+  const win = run.cleared;
   sync();
   hud.style.visibility = "hidden";
   song(win ? "win" : "loss");
   const news = weapons
     .filter((_, i) => unlocked(save)[i] && !prior[i])
     .map((w) => w.name);
-  if (win && !run.forest && save.wins === 1) news.push("Floresta da Lua");
+  if (win && !run.forest && !prior[5]) news.push("Floresta da Lua");
   page(
     win ? "win" : "loss",
     tag(run.realm.name) +
       title(
-        win ? "Vitória!" : run.reaped ? "O Ceifador chegou" : "Fim da aventura",
+        win
+          ? "Aventura concluída"
+          : run.reaped
+            ? "O Ceifador chegou"
+            : "Fim da aventura",
       ) +
-      '<div class="endingHero"></div>' +
-      "<small>" +
-      (run.cleared && !win ? "Vitória preservada • " : "") +
-      run.w.name +
-      '</small><div class="list small">' +
+      '<div class="endingHero"></div><small>' +
+      (win
+        ? run.realm.boss +
+          " vencido" +
+          (run.reaped ? " • Ceifador aos 15:00" : "")
+        : run.w.name) +
+      '</small><div class="rack">' +
+      belt(run) +
+      '</div><div class="list small">' +
       row("Tempo", clock(run.time)) +
       row("Nível", run.lv) +
       row("Derrotados", run.kills) +
       row("Dano", run.damage) +
       row("Moedas", "+" + run.coins) +
-      '</div><small class="scroll">' +
-      run.stats
-        .map((n, i) =>
-          n ? (i === 13 ? run.w.special : stats[i]) + " +" + n : "",
-        )
-        .filter(Boolean)
-        .join(" • ") +
-      "</small>" +
+      "</div>" +
       (news.length
         ? '<small style="color:#ffdb86">Desbloqueio • ' +
           news.join(", ") +
@@ -492,13 +598,7 @@ function finish() {
       (win && !run.forest
         ? btn("Entrar na Floresta da Lua", "travel", "gold")
         : "") +
-      (win
-        ? btn(
-            "Continuar até o Ceifador • 15:00",
-            "overtime",
-            run.forest ? "gold" : "",
-          )
-        : btn("Jogar novamente", "begin", "gold")) +
+      btn("Jogar novamente", "begin", win && !run.forest ? "" : "gold") +
       btn("Menu principal", "menu"),
   );
 }
@@ -507,12 +607,67 @@ function action(a: string, dir = 1) {
   const n = Number(a.slice(-1));
   if (a === "back") {
     input.bind = -1;
+    if (state === "reveal") {
+      resume();
+      return;
+    }
+    if (state === "book" && paused) {
+      action("bag");
+      return;
+    }
+    if (state === "bag") {
+      pause();
+      return;
+    }
+    if (banning && state === "level") {
+      banning = false;
+      choose();
+      return;
+    }
     if (state === "play") pause();
     else if (state === "pause" || state === "quit") resume();
     else if (state === "pad") settings(6);
     else if (state === "menu") intro();
     else if (state === "settings" && paused) pause();
     else if (!["intro", "chest", "level"].includes(state)) menu();
+    return;
+  }
+  if (a === "bag") {
+    page("bag", bag(run) + btn("Livro de Relíquias", "book") + back());
+    return;
+  }
+  if (a === "book") {
+    pageNo = 0;
+    entryNo = 0;
+    codex();
+    return;
+  }
+  if (a === "prevPage" || a === "nextPage") {
+    pageNo = (pageNo + (a === "prevPage" ? 6 : 1)) % 7;
+    entryNo = 0;
+    codex();
+    return;
+  }
+  if (a.startsWith("entry")) {
+    entryNo = Number(a.slice(5));
+    codex();
+    return;
+  }
+  if (a === "defer" && run.mode === "chest") {
+    run.mode = "play";
+    run.offers = [];
+    resume();
+    return;
+  }
+  if (a === "ban") {
+    banning = !banning;
+    choose();
+    return;
+  }
+  if (a === "roll" || a === "skip") {
+    run.build.alter(run, a);
+    if (run.mode === "play") resume();
+    else choose();
     return;
   }
   if (a === "realms") regions();
@@ -531,12 +686,6 @@ function action(a: string, dir = 1) {
     begin();
     return;
   }
-  if (a === "overtime" && state === "win") {
-    run.continueRun();
-    $("boss").innerHTML = "";
-    resume();
-    return;
-  }
   if (a === "menu") menu();
   if (a === "intro") intro();
   if (a === "collection") collection();
@@ -544,8 +693,8 @@ function action(a: string, dir = 1) {
     if (!unlocked(save)[selected]) selected = 0;
     arsenal();
   }
-  if (/^w\d$/.test(a)) {
-    selected = n;
+  if (/^w\d+$/.test(a)) {
+    selected = Number(a.slice(1));
     arsenal();
   }
   if (a === "relics") relics();
@@ -595,14 +744,13 @@ function action(a: string, dir = 1) {
   if (a === "quit")
     page(
       "quit",
-      title("Sair das ruínas?") +
+      title("Sair da aventura?") +
         "<small>Suas moedas e conquistas serão mantidas.</small>" +
         btn("Continuar partida", "resume", "gold") +
         btn("Sair", "menu"),
     );
   if (a.startsWith("pick")) {
-    run.choose(n);
-    resume();
+    pick(n);
   }
 }
 async function fullscreen() {
@@ -646,8 +794,12 @@ function navigate(a: string) {
   }
   const horizontal = ["left", "right", "prev", "next"].includes(a),
     dir = ["left", "prev", "up"].includes(a) ? -1 : 1;
+  if (state === "book" && (a === "prev" || a === "next")) {
+    action(a === "prev" ? "prevPage" : "nextPage");
+    return;
+  }
   if (state === "arsenal" && horizontal) {
-    selected = (selected + 6 + dir) % 6;
+    selected = (selected + weapons.length + dir) % weapons.length;
     arsenal();
     return;
   }
@@ -655,12 +807,12 @@ function navigate(a: string) {
     action("set" + focus, dir);
     return;
   }
-  if (state === "arsenal" && a === "up" && focus === 6) {
+  if (state === "arsenal" && a === "up" && focus === weapons.length) {
     select(selected);
     return;
   }
-  if (state === "arsenal" && a === "down" && focus < 6) {
-    select(6);
+  if (state === "arsenal" && a === "down" && focus < weapons.length) {
+    select(Math.min(weapons.length, list().length - 1));
     return;
   }
   if (["up", "down", "left", "right"].includes(a)) select(focus + dir);
@@ -685,6 +837,11 @@ function updateHud() {
   $("life").style.width = (run.hp / run.max) * 100 + "%";
   $("exp").style.width = Math.min(100, (run.xp / run.need) * 100) + "%";
   $("time").textContent = clock(run.time);
+  $("belt").classList.toggle(
+    "ready",
+    run.time < 840 && run.build.upgrades(run.time >= 540).length > 0,
+  );
+
   $("arrival").textContent = run.reaper
     ? "Toque fatal"
     : run.cleared || run.time >= 840
@@ -715,6 +872,11 @@ let elapsed = 0,
   uiTick = 0;
 function tick(g: CanvasRenderingContext2D, dt: number) {
   elapsed += dt;
+  const artFrame = Math.floor(elapsed * 7);
+  if (artFrame !== lastArtFrame && state !== "play" && state !== "studio") {
+    lastArtFrame = artFrame;
+    paint(ui, view.sprites, mobs, artFrame, true);
+  }
   if (state === "intro") {
     const sound = ui.querySelector<HTMLButtonElement>(".titleSound")!;
     const hide = !save.music || !needsGesture();
@@ -748,42 +910,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
     c.fillRect(-9, -2, 18, 4);
     player(c, elapsed, selected);
     c.restore();
-    c.save();
-    const u = (elapsed % 1.65) / 1.65;
-    c.fillStyle = weapons[selected].color;
-    if (selected === 3) {
-      for (let j = 0; j < 3; j++)
-        c.fillRect(
-          Math.round(19 + Math.cos(u * 6.283 + 2.094 * j) * 17),
-          Math.round(22 + Math.sin(u * 6.283 + 2.094 * j) * 8),
-          3,
-          3,
-        );
-    } else if (u < 0.6) {
-      c.globalAlpha = 1 - u / 0.6;
-      if (selected === 4 || selected === 0) {
-        c.strokeStyle = weapons[selected].color;
-        c.lineWidth = 2;
-        c.beginPath();
-        c.arc(
-          21,
-          26,
-          12 + u * 11,
-          selected === 4 ? 0 : -1.4,
-          selected === 4 ? Math.PI * 2 : 1.4,
-        );
-        c.stroke();
-      } else
-        for (let j = 0; j < (selected === 5 ? 2 : 1); j++)
-          c.fillRect(
-            Math.round(29 + u * 16),
-            Math.round(24 - u * 25 + j * 6),
-            selected === 2 ? 6 : 3,
-            selected === 2 ? 1 : 3,
-          );
-    }
-
-    c.restore();
+    c.drawImage(art("slime", 0, Math.floor(elapsed * 7) % 8), 1, 19, 16, 16);
   }
   if (state === "play") {
     acc += dt;
@@ -806,27 +933,34 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       updateHud();
       uiTick = 0.08;
     }
+    if (run.mode === "win") {
+      sync();
+      run.continueRun();
+      $("boss").innerHTML = "";
+      run.say(
+        !run.forest && save.wins === 1
+          ? "Floresta da Lua liberada!"
+          : "Vitória garantida • Encontre o baú!",
+      );
+      run.build.bless(run);
+    }
+    if (
+      run.mode === "play" &&
+      !run.reaper &&
+      run.build.blessings.length <
+        (run.time >= 360 ? 2 : run.time >= 180 ? 1 : 0)
+    )
+      run.build.bless(run);
     if (run.mode === "level" || run.mode === "chest") choose();
-    if (run.mode === "win" || run.mode === "loss") {
+    if (run.mode === "loss") {
+      if (run.reaped) discover(save, "enemy", 18);
       sync();
       state = "ending";
       hud.style.visibility = "hidden";
       input.release();
-      const end = run.mode === "win" ? run.boss! : run.p;
-      run.effect(
-        end,
-        "burst",
-        run.mode === "win" ? "#ffd077" : "#ff8581",
-        0.85,
-        62,
-      );
-      run.effect(
-        end,
-        "ring",
-        run.mode === "win" ? "#ffe792" : "#ff8581",
-        0.85,
-        54,
-      );
+      const end = run.p;
+      run.effect(end, "burst", run.cleared ? "#ffd077" : "#ff8581", 0.85, 62);
+      run.effect(end, "ring", run.cleared ? "#ffe792" : "#ff8581", 0.85, 54);
       window.setTimeout(finish, 900);
     }
   }

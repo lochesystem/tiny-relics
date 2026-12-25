@@ -1,21 +1,126 @@
 # Tiny Relics
 
-**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.2.0**
+**Ruínas da Brasa e Floresta da Lua • Twin Tails • 0.3.0**
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
-Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa aos 09:00 para liberar a Floresta da Lua no menu Bioma. Vitórias anteriores também contam. Entrar na floresta começa outra partida no nível 1 com a mesma arma. Moedas, relíquias e desbloqueios ficam salvos neste navegador.
+Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece aos 09:00 para liberar a Floresta da Lua no menu Bioma. Vitórias anteriores também contam. Entrar na floresta começa outra partida no nível 1 com a mesma arma. Moedas, relíquias e desbloqueios ficam salvos neste navegador.
 
 | Arma | Como obter |
-|---|---|
-| Espadinha de Carvalho | Inicial |
-| Cajado de Estrelas | Derrote 100 criaturas ao longo das partidas |
-| Arco do Bosque | Sobreviva por três minutos |
-| Grimório Lunar | Chegue ao nível dez |
-| Martelo de Mel | Derrote uma elite |
-| Lanterna das Almas | Vença o Guardião |
+| --- | --- |
+| Espadinha de Carvalho | Disponível desde o início |
+| Cajado de Estrelas | Derrote 100 inimigos no total |
+| Arco do Bosque | Sobreviva por 3 minutos |
+| Grimório Lunar | Alcance o nível 10 |
+| Martelo de Mel | Vença um inimigo de elite |
+| Lanterna das Almas | Vença o Guardião da Brasa |
+| Colmeia de Bolso | Derrote 200 inimigos no total |
+| Cogumelo Sonolento | Sobreviva por 5 minutos |
+| Floco Encantado | Vença 3 elites no total |
+| Bumerangue de Biscoito | Derrote 12 inimigos no total |
+| Girassol Mágico | Derrote 500 inimigos no total |
+| Bolhas de Slime | Vença o Cervo do Eclipse |
 
 Arraste para andar, use WASD ou as setas, ou conecte um controle reconhecido pelo navegador. Os ataques são automáticos. No controle, use A para confirmar, B para voltar, Start para pausar e LB/RB para navegar no arsenal. Para diagnosticar um GameSir, aperte um botão com o jogo visível e abra Configurações → Testar e mapear controle. O mapeamento depende do modelo e do modo de conexão.
+
+## Versão 0.3.0 · Relics & Companions
+
+Um aventureiro pode carregar quatro armas e quatro passivos. A arma inicial define a afinidade da partida. Ao subir de nível, você pode refazer o sorteio três vezes, pular duas escolhas e banir duas opções por partida. Consulte a Mochila durante a pausa e o Livro de Relíquias para acompanhar as descobertas.
+
+Escolha uma bênção aos 03:00 e outra aos 06:00. A partir de 05:00 o slime pode mudar de forma conforme a combinação de itens. O chefe aparece aos 09:00. Derrotá-lo registra a vitória, deixa um baú lendário e permite escolher a terceira bênção. Continue no mesmo mapa até o Ceifador chegar aos 15:00. A morte por contato encerra a partida e preserva a vitória.
+
+O jogo mantém o progresso anterior. Os novos desenhos de inventário e do slime são animados em grade de 32 × 32. Os efeitos de som usam variações das amostras do jogo.
+
+<details>
+<summary>Ver receitas, afinidades e efeitos</summary>
+
+### Evoluções
+
+Reúna a arma no nível 8 e o passivo indicado em qualquer nível. Abra um baú e selecione a evolução.
+
+| Arma | Passivo | Evolução | Efeito |
+| --- | --- | --- | --- |
+| Espadinha de Carvalho | Pedra de Amolar | Espada da Floresta Ancestral | Cortes que lançam ondas de folhas mágicas. |
+| Cajado de Estrelas | Cristal Celeste | Chuva de Meteoros | Estrelas cadentes atingem grupos inteiros. |
+| Arco do Bosque | Pena Encantada | Tempestade de Flechas | Rajadas de flechas atravessam a horda. |
+| Grimório Lunar | Pedra da Lua | Eclipse Infinito | Duas órbitas de luas em sentidos opostos. |
+| Martelo de Mel | Favo Dourado | Terremoto de Mel | Choques sucessivos deixam mel que atrasa a horda. |
+| Lanterna das Almas | Vela Eterna | Procissão dos Espíritos | Um cortejo de fantasmas luta ao seu lado. |
+| Colmeia de Bolso | Favo Dourado | Rainha das Abelhas | A rainha comanda um enxame de abelhas. |
+| Cogumelo Sonolento | Frasco de Orvalho | Floresta Venenosa | Jardins de cogumelos espalham veneno. |
+| Floco Encantado | Cristal Celeste | Inverno Eterno | Tempestades de cristais de gelo explosivos. |
+| Bumerangue de Biscoito | Pena Encantada | Festival de Biscoitos | Vários biscoitos em trajetórias curvas. |
+| Girassol Mágico | Pedra de Amolar | Sol Nascente | Raios de sol e sementes incendiárias. |
+| Bolhas de Slime | Frasco de Orvalho | Slime Colossal | Bolhas gigantes se dividem ao estourar. |
+
+### Fusões
+
+Guarde as duas armas no nível 8 sem evoluí-las. Abra um baú lendário e escolha a fusão. Ela ocupa um espaço, libera o outro e retira os ingredientes do sorteio até a partida acabar.
+
+| Armas | Fusão | Efeito |
+| --- | --- | --- |
+| Espadinha de Carvalho + Cajado de Estrelas | Lâmina Celestial | Ondas de energia explodem em estrelas. |
+| Martelo de Mel + Colmeia de Bolso | Fúria da Rainha | Cada impacto libera mel e abelhas. |
+| Grimório Lunar + Lanterna das Almas | Cortejo Lunar | Fantasmas saem da órbita para caçar e voltam. |
+| Arco do Bosque + Floco Encantado | Arco da Aurora | Alvos congelados explodem em fragmentos. |
+| Cogumelo Sonolento + Bolhas de Slime | Slime Tóxico | Slimes saltitantes deixam uma trilha de veneno. |
+
+| Arma inicial | Afinidade | Efeito |
+| --- | --- | --- |
+| Espadinha de Carvalho | Esgrimista | Cada quinto ataque faz um segundo corte. |
+| Cajado de Estrelas | Astrônomo | Uma estrela extra a cada 5 níveis, até 4. |
+| Arco do Bosque | Patrulheiro | Em movimento, acumule até 40% de dano. |
+| Grimório Lunar | Guardião da Lua | Uma lua extra a cada 10 níveis, até 3. |
+| Martelo de Mel | Demolidor | Cause 50% a mais de dano a inimigos atordoados. |
+| Lanterna das Almas | Espiritualista | Inimigos derrotados podem virar aliados temporários. |
+| Colmeia de Bolso | Apicultor | Cada enxame traz uma abelha a mais. |
+| Cogumelo Sonolento | Micologista | Os esporos também desaceleram inimigos. |
+| Floco Encantado | Cristalino | O congelamento dura 50% mais tempo. |
+| Bumerangue de Biscoito | Confeiteiro | Na volta, os biscoitos causam +50% de dano. |
+| Girassol Mágico | Jardineiro | Duas sementes extras por disparo. |
+| Bolhas de Slime | Soprador | O raio das explosões de bolhas aumenta 30%. |
+
+| Passivo | Efeito por nível |
+| --- | --- |
+| Pedra de Amolar | +18% de dano |
+| Cristal Celeste | +14% de velocidade de ataque |
+| Pena Encantada | +12% de velocidade dos projéteis |
+| Pedra da Lua | +12% de duração dos efeitos |
+| Favo Dourado | +10% de área de ataque |
+| Vela Eterna | +15% de potência das invocações |
+| Frasco de Orvalho | +2 de vida a cada 5 s |
+| Botinhas de Aventureiro | +7% de movimento |
+| Trevo da Sorte | +7% de chance crítica |
+| Coração de Rubi | +16 de vida máxima e cura |
+| Medalhão Magnético | +18 de alcance de coleta |
+| Casca de Carvalho | +1 de defesa |
+
+| Bênção | Efeito |
+| --- | --- |
+| Espelho Encantado | Repete cada quinto ataque. |
+| Reação em Cadeia | Explosões podem causar explosões secundárias. |
+| Pacto Carmesim | Sacrifique 40% da vida máxima por +65% de dano. |
+| Destino Incerto | A cada 10 s, uma arma é escolhida para causar dano dobrado. |
+| Passos de Coelho | Acumule velocidade de ataque ao se mover. |
+| Coração Magnético | Cristais coletados podem lançar projéteis. |
+| Amigo Imaginário | Uma sombra ataca com sua arma inicial. |
+| Zero Absoluto | Cause dano triplo a inimigos congelados. |
+| Caos Controlado | Projéteis compatíveis ricocheteiam duas vezes. |
+| Último Suspiro | Revive uma vez e limpa a horda próxima. O Ceifador ignora esse efeito. |
+| Jardim da Vida | Inimigos derrotados podem deixar flores de cura. |
+| Sobrecarga | Críticos lançam raios em cadeia. |
+
+| Companheiro | Efeito |
+| --- | --- |
+| Slime Azul | Recolhe cristais para você. |
+| Slime de Fogo | Deixa uma trilha de fogo. |
+| Slime da Natureza | Cultiva frutas que curam. |
+| Slime Espectral | Invoca pequenos espíritos. |
+| Slime Dourado | Encontra moedas e tesouros. |
+| Slime Glacial | Congela os inimigos próximos. |
+| Slime Arco-Íris | Alterna entre poderes elementais. |
+
+</details>
 
 ## Desenvolvimento
 

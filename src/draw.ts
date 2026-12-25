@@ -1,8 +1,48 @@
+import { dungeon } from "./dungeon";
 import { forest } from "./forest";
 import { creatures } from "./creatures";
-import { Run, type Enemy, angle, dist } from "./run.ts";
-import { icons } from "./icons";
-import { dungeon } from "./dungeon";
+import { Run, type Enemy, dist } from "./run.ts";
+import { art } from "./relicArt";
+import type { Slot } from "./progression";
+import { prop, projectile, pool, slash, vfx } from "./combatArt";
+
+const shotColors = [
+  "#9cefff",
+  "#7edfff",
+  "#d5ffaf",
+  "#e2b3ff",
+  "#91ed7f",
+  "#78ffcf",
+  "#ffbf40",
+  "#c7ff59",
+  "#67cfff",
+  "#ffbb84",
+  "#ffbe42",
+  "#86fbda",
+  "#fff44e",
+  "#99ffff",
+];
+const slimeColors = [
+  "#50edf9",
+  "#ff703c",
+  "#6effa8",
+  "#bca6ff",
+  "#ffcb5a",
+  "#84e6ff",
+  "#fd91ff",
+];
+const effectIds: Record<string, number> = {
+  quake: 3,
+  ice: 4,
+  meteor: 5,
+  pop: 6,
+  leaves: 7,
+  revive: 8,
+  honey: 9,
+  poison: 10,
+  sun: 11,
+};
+const { sin, cos, round, min, max, PI, sqrt } = Math;
 export const load = (name: string) => {
   const i = new Image();
   i.src = "./" + name;
@@ -43,6 +83,7 @@ export function player(
   dir = 0,
   flip = 1,
   frame = -1,
+  slot?: Slot,
 ) {
   const f =
     frame < 0 ? (dir === 0 ? Math.floor(t * 5) % 8 : 1) : Math.floor(frame) % 8;
@@ -59,7 +100,18 @@ export function player(
     24,
     32,
   );
-  g.drawImage(icons[k], 4, -14 + Math.round(Math.sin(t * 5)), 13, 13);
+  const image =
+    slot && slot.fusion >= 0
+      ? art("fusion", slot.fusion, t * 7)
+      : art(slot?.evolved ? "evolution" : "weapon", slot?.id ?? k, t * 7);
+  const winding =
+    slot &&
+    (slot.id === 4 || slot.id === 0) &&
+    slot.cooldown > 0 &&
+    slot.cooldown < 0.16;
+  g.translate(5, -4 + round(sin(t * 5)));
+  if (winding) g.rotate(-0.97 * (1 - slot.cooldown / 0.16));
+  g.drawImage(image, -3, -12, 16, 16);
   g.restore();
 }
 export class View {
@@ -86,13 +138,16 @@ export class View {
     map.draw(c, x, y, 250, 65, 0);
     return el;
   }
+  private labels = new Set<number>();
   cx = 540;
   cy = 240;
   draw(g: CanvasRenderingContext2D, r: Run, w: number, h: number, dt: number) {
     const p = r.p,
       t = r.time,
       k = r.weapon,
-      col = r.w.color;
+      lead = r.build.slots[0],
+      frame = Math.floor(t * 10) & 7,
+      detailed = r.save.particles && r.fx.length < 115;
     const jitter = () =>
       r.save.shake && r.shake > 0 ? (Math.random() - 0.5) * r.shake * 23 : 0;
     this.cx += (p.x - this.cx) * (1 - Math.exp(-dt * 10));
@@ -129,39 +184,129 @@ export class View {
       g.arc(x, y, radius, start, end);
       g.stroke();
     }
+    const sprite = (img: HTMLCanvasElement, x: number, y: number, d = 32) => {
+      const half = d * 0.5;
+      g.drawImage(img, round(x - half), round(y - half), round(d), round(d));
+    };
+    for (const field of r.fields) {
+      const { kind, x, y, r: radius, age, ttl } = field,
+        u = age / ttl;
+      if (
+        x + radius < l ||
+        x - radius > l + w ||
+        y + radius < top - 24 ||
+        y - radius > top + h + 24
+      )
+        continue;
+      const pose = Math.floor(age * 10) & 7;
+      if (kind === "queen") continue;
+      if (kind === "fruit" || kind === "flower") {
+        light(g, x, y - 5, 17, "#70ff86");
+        sprite(
+          prop(kind === "fruit" ? "berry" : "flower", pose),
+          x,
+          y - 6 + sin(5 * t),
+        );
+        continue;
+      }
+      if (kind === "meteor") {
+        // Stars travel in the sky layer. Only the frost-blue footprint is underfoot.
+        ring(x, y, radius, "#8ddefe94");
+        light(g, x, y, 14 + radius * u, "#77dcff");
+        continue;
+      }
+      if (kind === "quake") {
+        ring(x, y, radius * (1 - u), "#ffa94166", 2);
+        continue;
+      }
+      if (kind === "mushroom") {
+        const rise = min(1, u * 3),
+          d = 11 + 9 * rise;
+        sprite(
+          art(field.strike.evo ? "evolution" : "weapon", 7, pose),
+          x,
+          y - 5 * rise,
+          d,
+        );
+        continue;
+      }
+      g.globalAlpha =
+        min(1, 3 * (1 - u)) *
+        (kind === "ice" ? 0.76 : kind === "fire" ? 0.94 : 0.87);
+      sprite(pool(kind, pose), x, y, radius * 2.25);
+      g.globalAlpha = 1;
+    }
     for (const z of r.zones) {
       g.fillStyle = r.forest ? "#fd69ac55" : "#ff62634a";
       ring(z.x, z.y, z.r, "#ff997c");
       g.fill();
       ring(z.x, z.y, z.r * (1 - z.ttl / z.duration), "#ffe092", 2);
+      if (z.ttl < 0.4) sprite(prop("warning", 0), z.x, z.y - 2, 25);
     }
     for (const b of r.chests) {
-      const { x, y } = b;
-      light(g, x, y - 7, 25, "#ffaf40");
-      box(x - 9, y - 12, 18, 13, "#2d1934");
-      box(x - 7, y - 11, 14, 10, "#b85c38");
-      box(x - 7, y - 10, 14, 2, "#ffb648");
-      box(x - 8, y - 7, 16, 2, "#53213a");
-      box(x - 2, y - 7, 4, 4, "#ffdc67");
-      box(x - 1, y - 17 + Math.sin(t * 5), 2, 3, "#ffeab5");
+      if (!visible(b)) continue;
+      const { x, y, legendary: rare } = b;
+      light(g, x, y - 6, rare ? 36 : 24, rare ? "#bf85ff" : "#ffaf40");
+      sprite(
+        prop(rare ? "legendary" : "chest", Math.floor(t * 6) & 7),
+        x,
+        y - 7,
+        rare ? 42 : 32,
+      );
+      if (detailed)
+        for (let j = 0; j < (rare ? 6 : 2); j++) {
+          const u = (t * 0.59 + j * 0.618) % 1,
+            dx = sin(j * 2.7 + t) * 12;
+          box(x + dx, y - 8 - u * 20, 1, 2, rare ? "#f5bfff" : "#ffdc8b");
+        }
     }
     for (const b of r.drops) {
       if (!visible(b)) continue;
-      const x = Math.round(b.x),
-        y = Math.round(b.y - 3 + Math.cos(t * 3 + b.x)),
-        c = b.value >= 3 ? "#ffd76c" : "#73dfff";
-      light(g, x, y, 9, c);
-      box(x - 2, y - 1, 5, 3, c);
-      box(x - 1, y - 2, 3, 5, c);
-      box(x - 1, y - 1, 2, 2, "#f7ffff");
+      const x = round(b.x),
+        y = round(b.y - 3 + Math.cos(t * 3 + b.x)),
+        rare = b.value >= 3;
+      if (rare || (detailed && r.drops.length < 90))
+        light(g, x, y, rare ? 12 : 9, rare ? "#ffd76c" : "#73dfff");
+      sprite(
+        prop(rare ? "amber" : "gem", Math.floor(t * 4 + b.x)),
+        x,
+        y,
+        rare ? 32 : 24,
+      );
     }
+    if (r.echo && !r.reaper) {
+      const { x, y } = r.echo;
+      light(g, x, y - 9, 20, "#5ed4ff");
+      g.save();
+      g.translate(round(x), round(y));
+      g.globalAlpha = 0.58;
+      g.globalCompositeOperation = "lighter";
+      player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1);
+      g.restore();
+    }
+    // Keep allies visible when overlapping attacks pile up. The normal pass
+    // still handles depth relative to foreground props outside of combat.
+    let overlapping = false;
+    const drawHero = () => {
+      if (r.inv > 0 && Math.floor(t * 14) % 2) g.globalAlpha = 0.64;
+      player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1, lead);
+    };
     const chars: (Enemy | null | { x: number; y: number })[] = [
       ...r.enemies.filter((e) => e.hp > 0 && visible(e)),
       ...this.map.obstacles.filter(visible),
     ];
     chars.push(null);
+    if (!r.reaper) chars.push(r.slime);
     chars.sort((a, b) => (a || p).y - (b || p).y);
     for (const e of chars) {
+      if (e === r.slime) {
+        const { x, y, form, frame: pose } = r.slime;
+        box(x - 6, y - 1, 12, 3, "#23143e77");
+        light(g, x, y - 6, 14, slimeColors[form]);
+        if (pose >= 24) sprite(vfx(12, (pose - 24) % 12), x, y - 8, 38);
+        sprite(art("slime", form, pose), x, y - 8, 20);
+        continue;
+      }
       if (e && !("k" in e)) {
         g.save();
         if (r.forest && Math.abs(p.x - e.x) < 32 && p.y < e.y && p.y > e.y - 70)
@@ -179,6 +324,8 @@ export class View {
       box(-7, -2, 14, 4, "#27133166");
       box(-5, 2, 10, 1, "#28143442");
       if (e) {
+        if (Math.abs(e.x - p.x) < e.r + 8 && Math.abs(e.y - p.y) < e.r + 9)
+          overlapping = true;
         if (e.charge > 0.38) {
           g.save();
           g.rotate(e.angle);
@@ -203,7 +350,10 @@ export class View {
             e.elite ? "#ffce6f" : "#ff736c",
           );
         }
-        if (e.stun > 0) light(g, 0, -10, 14, "#6ceaff");
+        if (e.frozen > 0) light(g, 0, -10, 18, "#6ceaff");
+        else if (e.stun > 0)
+          sprite(prop("dazed", frame), 0, e.hp < e.max ? -30 : -24);
+        else if (e.slow > 0) sprite(prop("shackle", frame), 0, -2);
         if (e.burn > 0) light(g, 0, -7, 15, "#ff8148");
         g.scale(e.face, 1);
         const drawMob = () =>
@@ -219,14 +369,15 @@ export class View {
             32,
           );
         drawMob();
+        if (e.frozen > 0) sprite(prop("ice", frame), 0, -6);
+        if (e.burn > 0) sprite(prop("burn", frame), -5, -12);
         if (e.flash > 0) {
           g.globalCompositeOperation = "lighter";
           g.globalAlpha = 0.75;
           drawMob();
         }
       } else {
-        if (r.inv > 0 && Math.floor(t * 14) % 2) g.globalAlpha = 0.5;
-        player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1);
+        drawHero();
       }
       g.restore();
     }
@@ -235,6 +386,12 @@ export class View {
       const x = Math.round(r.reaper.x),
         y = Math.round(r.reaper.y);
       box(l, top, w, h, "#29042555");
+      sprite(vfx(15, Math.floor(18 * t) % 12), x, y - 9, 66);
+      if (detailed)
+        for (let j = 0; j < 14; j++) {
+          const u = (t * 1.5 + j * 0.382) % 1;
+          box(x + 28 * sin(j * 2.4 + u), y - u * 48, 1, 3, "#fa4078");
+        }
       light(g, x, y - 24, 52, "#f62862");
       g.save();
       g.translate(x, y);
@@ -255,88 +412,230 @@ export class View {
         ring(p.x, p.y - 9, 20, "#ffcede", 4, -2, 0.6);
         light(g, p.x, p.y - 10, 44, "#ff3867");
       }
+      g.restore();
+      return;
     }
-    if (k === 3)
+    const flower = r.build.slots.find((s) => s.id === 10);
+    if (flower) {
+      const x = min(l + w - 13, max(l + 13, p.x - r.face * 14)),
+        y = max(top + 16, p.y - 25 + sin(t * 4) * 2);
+      light(g, x, y, 13, "#ffac35");
+      sprite(art(flower.evolved ? "evolution" : "weapon", 10, frame), x, y, 18);
+    }
+    for (const field of r.fields) {
+      if (field.kind === "queen") {
+        light(g, field.x, field.y - 8, 18, "#ffbf48");
+        sprite(
+          prop("bee", Math.floor(20 * t)),
+          field.x,
+          field.y - 8 + sin(t * 6) * 2,
+          38,
+        );
+      } else if (field.kind === "meteor") {
+        const h = round((1 - field.age / field.ttl) * 108);
+        g.save();
+        g.translate(round(field.x + h * 0.35), round(field.y - h - 7));
+        g.rotate(1.91);
+        sprite(projectile(1, frame), 0, 0, 46);
+        g.restore();
+      }
+    }
+    const lunar = r.build.slots.find((w) => w.id === 3);
+    if (lunar)
       for (const m of r.moons) {
         const x = m.x,
           y = m.y - 6;
-        light(g, x, y, 15, col);
-        ring(x, y, 5, "#f5dfff", 3, 0.6, 4.3);
+        light(g, x, y, 15, m.spirit ? "#78ffcf" : "#b885ff");
+        sprite(
+          m.spirit
+            ? projectile(3, frame)
+            : prop(lunar.evolved ? "eclipse" : "moon", frame),
+          x,
+          y,
+        );
       }
     for (const b of r.shots) {
       if (!visible(b)) continue;
-      const c = b.k === -2 ? "#ff7aca" : b.k < 0 ? "#ff6446" : col;
+      const { k: id, a } = b,
+        evil = id < 0,
+        x = round(b.x),
+        y = round(b.y) - 7;
+      const c = id === -2 ? "#ff7aca" : evil ? "#ff6446" : shotColors[id];
+      const d =
+        id === 11
+          ? max(19, b.size * 4.8)
+          : id === 6
+            ? 29
+            : id === 5 && b.evo
+              ? 36
+              : 32;
+      if (!evil && Math.abs(b.x - p.x) < 22 && Math.abs(b.y - p.y) < 25)
+        overlapping = true;
+      if (evil || ((detailed || b.evo) && r.shots.length < 48))
+        light(g, x, y, id === 11 ? d * 0.44 : 11, c);
       g.save();
-      g.translate(Math.round(b.x), Math.round(b.y) - 7);
-      light(g, 0, 0, 15, c);
-      if (b.k === 5) {
-        box(-4, -4, 8, 8, c);
-        box(-3, -5, 6, 10, "#e0fff1");
-        box(-2, -2, 1, 2, "#45355d");
-        box(1, -2, 1, 2, "#45355d");
+      g.translate(x, y);
+      if (id === 9) g.rotate(15 * t + b.life * 2);
+      else if (id === 6 || id === 3 || id === 5) {
+        if (cos(a) < 0) g.scale(-1, 1);
+      } else if (id === 7) {
+        box(-5, 6, 10, 2, "#22093478");
+        g.translate(0, -round(Math.abs(sin(b.life * 14)) * 8));
+      } else if (id !== 11) g.rotate(a);
+      if (detailed && !evil && id !== 11 && id !== 7 && id !== 9) {
+        box(-11, -1, 2, 1, c);
+        box(-13, 1, 1, 1, c);
+      }
+      sprite(
+        projectile(
+          id,
+          Math.floor(t * (id === 6 ? 26 : 12)),
+          b.fusion >= 0 ? 2 : b.evo ? 1 : 0,
+        ),
+        0,
+        0,
+        d,
+      );
+      g.restore();
+    }
+    this.labels.clear();
+    for (const f of r.fx) {
+      const u = min(1, max(0, f.age / f.ttl)),
+        pose = min(11, Math.floor(12 * u)),
+        x = f.x,
+        y = f.y - 7,
+        rad = f.r;
+      if (
+        x + rad < l - 20 ||
+        x - rad > l + w + 20 ||
+        y + rad < top - 24 ||
+        y - rad > top + h + 28
+      )
+        continue;
+      if (f.kind === "burst" && !detailed) continue;
+      if (f.kind === "number") {
+        if (!r.save.text) continue;
+        const key = Math.floor(x / 19) + Math.floor((y - u * 15) / 11) * 128;
+        if (
+          f.color !== "#ff8581" &&
+          (this.labels.has(key) || this.labels.size > 36)
+        )
+          continue;
+        this.labels.add(key);
+      } else if (
+        f.kind !== "burst" &&
+        Math.abs(x - p.x) < rad + 19 &&
+        Math.abs(y - p.y) < rad + 25
+      )
+        overlapping = true;
+      g.save();
+      g.globalAlpha = min(1, (1 - u) * 3);
+      if (f.kind === "slash") {
+        g.translate(round(x), round(y));
+        g.rotate(f.a);
+        sprite(slash(f.style, pose, Number(f.label)), 0, 0, (rad * 96) / 41);
+      } else if (f.kind === "burst") {
+        const n = rad >= 15 ? 8 : 5;
+        if (u < 0.32) {
+          box(x - 4, y, 9, 1, "#fff5c2");
+          box(x, y - 5, 1, 11, "#fff5c2");
+        }
+        for (let i = 0; i < n; i++) {
+          const a = i * 2.4 + x,
+            rx = cos(a),
+            ry = sin(a),
+            d = (1 - (1 - u) ** 3) * rad;
+          box(x + rx * d, y + ry * d + u * u * 4, 1, 2, f.color);
+          if (u < 0.42)
+            box(x + rx * (d - 1.5), y + ry * (d - 1.5), 1, 1, "#fff8ec");
+        }
+      } else if (f.kind === "number" && r.save.text) {
+        g.font = "bold 9px monospace";
+        g.textAlign = "center";
+        g.fillStyle = "#351b39";
+        g.fillText(f.label, round(x), round(y - 19 - u * 15));
+        g.fillStyle = f.color;
+        g.fillText(f.label, round(x), round(y - 20 - u * 15));
+      } else if (f.kind === "bolt") {
+        g.translate(round(x), round(y));
+        g.rotate(f.a);
+        for (let i = 0; i < rad; i++) {
+          const dy = sin(i * 0.66 + pose * 0.74) * sin((PI * i) / rad) * 3;
+          box(i, dy - 2, 1, 5, f.color + "82");
+          box(i, dy - 1, 1, 3, f.color);
+          box(i, dy, 1, 1, "#fffeed");
+          if (i % 11 === 0) box(i, dy + 4, 1, 1, f.color);
+        }
+      } else if (f.kind === "ring") {
+        if (f.color === "#ff755a")
+          sprite(vfx(r.forest ? 14 : 13, pose), x, y, rad * 2.7);
+        else {
+          ring(x, y, rad * sqrt(u), f.color, 2);
+          ring(x, y, rad * u, "#fff5c5", 1);
+          if (rad > 35)
+            for (let i = 0; i < 8; i++) {
+              const a = u + (i * PI) / 4;
+              box(
+                x + cos(a) * rad * sqrt(u),
+                y + sin(a) * rad * sqrt(u),
+                2,
+                3,
+                "#ffda80",
+              );
+            }
+        }
       } else {
-        g.rotate(b.a);
-        box(-11, -1, 10, 2, c + "77");
-        if (b.k === 2) {
-          box(-6, 0, 9, 1, "#ffe9b2");
-          box(1, -1, 2, 3, "#c5ffd8");
-        } else {
-          box(-3, -2, 6, 4, c);
-          box(-2, -3, 4, 6, c);
-          box(-1, -1, 2, 2, "#ffffff");
+        let id = effectIds[f.kind];
+        if (f.kind === "leaves" && f.color === "#a3c7ff") id = 2;
+        if (f.kind === "pop" && f.color === "#ffda89") id = 5;
+        if (id !== undefined) {
+          if (id === 3) {
+            const hammer = art(
+              f.style === 2 ? "fusion" : f.style === 1 ? "evolution" : "weapon",
+              f.style === 2 ? 1 : 4,
+              pose % 8,
+            );
+            if (pose <= 3) {
+              g.save();
+              g.translate(round(x + cos(f.a) * 15), round(y + sin(f.a) * 12));
+              g.rotate(-1.5 + pose * 0.82);
+              sprite(hammer, 0, -8, 22);
+              g.restore();
+            }
+          }
+          if (id === 2) {
+            // A star trail travels with the three celestial sword waves.
+            if (detailed)
+              for (const side of [-1, 0, 1]) {
+                const a = f.a + side * 0.33,
+                  d = rad * (u + 0.19),
+                  dx = cos(a) * d,
+                  dy = sin(a) * d;
+                sprite(projectile(1, pose), x + dx, y + dy, 25);
+              }
+            g.restore();
+            continue;
+          }
+          g.globalAlpha *=
+            id === 4 || id === 7 || id === 8 || id === 3 ? 0.82 : 1;
+          // Meteor impact starts when the falling field reaches its target.
+          sprite(
+            vfx(id, id === 5 ? 3 + Math.floor(u * 8) : pose),
+            x,
+            y,
+            rad * 2.4,
+          );
         }
       }
       g.restore();
     }
-    for (const f of r.fx) {
-      const u = f.age / f.ttl,
-        x = f.x,
-        y = f.y - 7;
+    if (overlapping) {
+      const s = r.slime;
       g.save();
-      g.globalAlpha = Math.min(1, (1 - u) * 2);
-      if (f.kind === "burst" && r.save.particles) {
-        for (let i = 0; i < 7; i++) {
-          const a = i * 2.4;
-          box(
-            x + Math.cos(a) * u * f.r,
-            y + Math.sin(a) * u * f.r,
-            2,
-            2,
-            f.color,
-          );
-        }
-      }
-      if (f.kind === "ring") {
-        ring(x, y, f.r * Math.sqrt(u), f.color, 2);
-        ring(x, y, f.r * u, "#fff5c5", 1);
-      }
-      if (f.kind === "slash") {
-        let a = f.a - Number(f.label),
-          end = a + Number(f.label) * 2 * Math.min(1, u * 2 + 0.15);
-        for (let i = 0; i < 5; i++)
-          ring(
-            x,
-            y,
-            f.r - i * 3,
-            i === 0 ? "#fff6cf" : f.color + "4a",
-            3,
-            a,
-            end,
-          );
-      }
-      if (f.kind === "number" && r.save.text) {
-        g.font = "bold 9px monospace";
-        g.textAlign = "center";
-        g.fillStyle = "#351b39";
-        g.fillText(f.label, x, y - 19 - u * 15);
-        g.fillStyle = f.color;
-        g.fillText(f.label, x, y - 20 - u * 15);
-      }
-      if (f.kind === "bolt") {
-        g.translate(x, y);
-        g.rotate(f.a);
-        box(0, 0, f.r, 2, f.color);
-      }
+      g.globalAlpha = 0.9;
+      sprite(art("slime", s.form, s.frame), s.x, s.y - 8, 20);
+      g.translate(round(p.x), round(p.y));
+      drawHero();
       g.restore();
     }
     g.restore();

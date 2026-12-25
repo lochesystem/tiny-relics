@@ -118,7 +118,80 @@ export function music(track: string) {
     });
 }
 
+// Layer and retime the game's own recordings, retaining the same voice limit.
+const variation: Record<string, [string, number, number, number][]> = {
+  bee: [
+    ["shot", 1.66, 0.42, 0],
+    ["shot", 1.4, 0.32, 0.085],
+  ],
+  spore: [
+    ["step", 0.76, 0.78, 0],
+    ["collect", 0.7, 0.5, 0.075],
+  ],
+  chill: [
+    ["magic", 1.52, 0.53, 0],
+    ["collect", 1.84, 0.75, 0.11],
+  ],
+  biscuit: [
+    ["shot", 0.74, 0.68, 0],
+    ["step", 1.9, 0.55, 0.12],
+  ],
+  seed: [
+    ["shot", 1.4, 0.5, 0],
+    ["shot", 1.97, 0.32, 0.06],
+  ],
+  bubble: [
+    ["collect", 0.74, 0.85, 0],
+    ["collect", 1.24, 0.72, 0.087],
+  ],
+  morph: [
+    ["magic", 0.87, 0.87, 0],
+    ["level", 1.56, 0.54, 0.26],
+  ],
+  legend: [
+    ["chest", 0.84, 1, 0],
+    ["magic", 1.38, 0.7, 0.26],
+  ],
+  boon: [
+    ["select", 0.76, 0.6, 0],
+    ["level", 0.93, 0.86, 0.08],
+  ],
+  evolve: [
+    ["magic", 0.78, 0.95, 0],
+    ["chest", 1.32, 0.95, 0.52],
+  ],
+  fuse: [
+    ["magic", 0.68, 0.7, 0],
+    ["hit", 0.7, 0.95, 0.48],
+    ["level", 1.35, 0.86, 0.55],
+  ],
+  discover: [
+    ["collect", 1.37, 0.86, 0],
+    ["collect", 1.78, 0.86, 0.12],
+  ],
+  reap: [
+    ["hurt", 0.43, 0.85, 0],
+    ["magic", 0.34, 1.1, 0.08],
+  ],
+};
 export function sfx(name: string) {
+  if (!effectsVolume || document.hidden) return;
+  const mix = variation[name];
+  if (!mix) {
+    playCue(name, name);
+    return;
+  }
+  mix.forEach(([key, rate, level, delay], i) =>
+    playCue(key, name + i, rate, level, delay),
+  );
+}
+function playCue(
+  name: string,
+  channel: string,
+  rate = 1,
+  volume = 1,
+  delay = 0,
+) {
   if (
     !Object.prototype.hasOwnProperty.call(cues, name) ||
     !effectsVolume ||
@@ -127,9 +200,9 @@ export function sfx(name: string) {
     return;
   const [level, interval] = cues[name];
   const stamp = performance.now();
-  if (stamp - (recent.get(name) ?? -Infinity) < interval || voices >= 10)
+  if (stamp - (recent.get(channel) ?? -Infinity) < interval || voices >= 10)
     return;
-  recent.set(name, stamp);
+  recent.set(channel, stamp);
   unlockAudio();
   if (!ctx) return;
   void load(name)
@@ -143,7 +216,8 @@ export function sfx(name: string) {
         return;
       const source = ctx.createBufferSource(),
         gain = ctx.createGain();
-      gain.gain.value = level;
+      gain.gain.value = level * volume;
+      source.playbackRate.value = rate;
       source.buffer = buffer;
       source.connect(gain).connect(effects);
       source.onended = () => {
@@ -151,7 +225,7 @@ export function sfx(name: string) {
         source.disconnect();
         gain.disconnect();
       };
-      source.start();
+      source.start(ctx.currentTime + delay);
       voices++;
     })
     .catch(() => {});
