@@ -64,10 +64,12 @@ for (const forest of [false, true]) {
       const prop = { x: r.boss.x, y: r.boss.y, r: 18 };
       r.obstacles.push(prop);
       r.boss.hp = 1;
+      r.stats[5] = 100; // force a critical final hit
       r.hit(r.boss);
       assert.equal(r.save.wins, 1);
       assert.equal(r.mode, "win");
       assert.equal(e.pose, "death");
+      assert.equal(r.hitStop, 0);
       assert(!e.hazards.length);
       const x = r.p.x;
       r.continueRun();

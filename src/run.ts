@@ -602,6 +602,8 @@ export class Run {
       this.say("Elite vencida • Baú liberado");
     }
     if (e.k === 8) {
+      // The defeat sequence owns its timing even on a critical final hit.
+      this.hitStop = 0;
       this.encounter?.die(this);
       this.wonAt = this.time;
       this.coins += this.forest ? 300 : 200;
