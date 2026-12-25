@@ -1,3 +1,5 @@
+import { goblet, trophies, metals } from "./trophies";
+import "./trophies.css";
 import { FieldLesson } from "./fieldLesson";
 import "./field.css";
 import { mark } from "./campMenu";
@@ -204,7 +206,7 @@ function page(id: string, html: string, idx = 0) {
   ui.innerHTML =
     id === "intro" ||
     id === "play" ||
-    ["settings", "help", "lesson"].includes(id) ||
+    ["settings", "help", "lesson", "ach"].includes(id) ||
     (id === "menu" && !demo)
       ? html
       : '<section class="panel">' + html + "</section>";
@@ -294,7 +296,7 @@ function menu() {
         btn("Arsenal", "collection") +
         btn("Relíquias", "relics") +
         btn("Livro de Relíquias", "book") +
-        btn("Conquistas", "ach") +
+        btn("Troféus", "ach") +
         btn("Configurações", "settings") +
         btn("Como jogar", "help") +
         btn("Tela inicial", "intro"),
@@ -338,7 +340,7 @@ function menu() {
     btn(icon(0) + "Arsenal", "collection") +
     btn(picture("passive", 1) + "Relíquias", "relics") +
     btn(picture("weapon", 3) + "Livro", "book") +
-    btn(mark("cup") + "Conquistas", "ach") +
+    btn(mark("cup") + "Troféus", "ach") +
     "</nav>";
   page(
     "menu",
@@ -626,44 +628,64 @@ function relics(idx = 0) {
     idx,
   );
 }
-function ach() {
+let beforeTrophies = new Set<string>();
+function ach(tab = -1) {
+  const all = trophies(save),
+    won = all.filter((t) => t.earned),
+    total = won.length;
+  if (tab < 0) tab = total === all.length ? 1 : 0;
+  const rows = all
+    .filter((t) => t.earned === !!tab)
+    .sort((a, b) =>
+      tab
+        ? b.tier - a.tier
+        : a.tier === 3 || b.tier === 3
+          ? a.tier - b.tier
+          : !save.runs
+            ? 0
+            : b.ratio - a.ratio,
+    );
+  const bar = (ratio: number) =>
+    `<div class="tMeter"><i style="width:${ratio * 100}%"></i></div>`;
+  const stats = [
+    ["Partidas", save.runs],
+    ["Vitórias", save.wins],
+    ["Melhor tempo", clock(save.best)],
+    ["Maior nível", save.lv],
+    ["Inimigos", save.kills],
+    ["Elites", save.elites],
+    ["Elites das Dunas", all[10].progress],
+    ["Cervo do Eclipse", save.forestWins],
+    ["Nauro", save.duneWins],
+    ["Iria", save.iceWins],
+    ["Vésper", save.towerWins],
+    ["Escapadas", save.escapes],
+    ["Ceifador vencido", save.soulWins],
+    ["Ciclos completos", save.cycles],
+    ["Infinito • nível 1", clock(save.infinite[0])],
+    ["Infinito • continuação", clock(save.infinite[1])],
+  ];
+  const body =
+    tab === 2
+      ? stats.map(([n, v]) => row(String(n), v)).join("")
+      : rows
+          .map(
+            (t, i) => `<article class="tier${t.tier}">
+ <span class="pedestal">${goblet(t.tier)}</span>
+ <div><div class="tRank">${metals[t.tier]} ${!tab && !i ? " · Próxima meta" : ""}<b>${tab ? "✓ Obtido" : t.progress}</b></div>
+ <strong>${t.name}</strong><p>${t.hint}</p>${!tab && t.max !== 1 ? bar(t.ratio) : ""}</div></article>`,
+          )
+          .join("") ||
+        `<p class="tEmpty">${tab ? "Comece uma aventura para ganhar seu primeiro troféu." : "Platina conquistada! Sua coleção está completa."}</p>`;
   page(
     "ach",
-    tag("Registro da aventura") +
-      title("Conquistas") +
-      '<div class="list small">' +
-      [
-        "Primeira partida",
-        "Cem derrotados",
-        "Três minutos",
-        "Nível dez",
-        "Caça à elite",
-        "Guardião vencido",
-      ]
-        .map((e, i) =>
-          row(e, (i === 0 ? save.runs > 0 : unlocked(save)[i]) ? "★" : "—"),
-        )
-        .join("") +
-      '</div><div class="list small">' +
-      row("Cervo do Eclipse", save.forestWins + " vitórias") +
-      row("Nauro", save.duneWins + " vitórias") +
-      row("Iria", save.iceWins) +
-      row("Vésper", save.towerWins) +
-      row("Escapadas", save.escapes) +
-      row("Ceifador vencido", save.soulWins) +
-      row("Ciclos completos", save.cycles) +
-      row("Infinito • nível 1", clock(save.infinite[0])) +
-      row("Infinito • continuação", clock(save.infinite[1])) +
-      row(
-        "Elites das Dunas",
-        save.duneElites.toString(2).split("1").length - 1 + " / 3",
-      ) +
-      row("Melhor tempo", clock(save.best)) +
-      row("Maior nível", save.lv) +
-      row("Inimigos", save.kills) +
-      row("Vitórias / Partidas", save.wins + " / " + save.runs) +
-      "</div>" +
-      back(),
+    `<section class="folio trophies"><div class="tHead">
+ <div class="tEmblem">${goblet(3)}</div><div><h2>Troféus <span>${total}/${all.length}</span></h2>
+ ${bar(total / all.length)}<p>${total === all.length ? "Lenda de Tiny Relics" : total === all.length - 2 ? "Falta 1 troféu para a platina" : "Faltam " + (all.length - 1 - total) + " troféus para a platina"}</p></div></div>
+ <div class="tCounts">${metals.map((name, i) => `<span class="tier${i}" aria-label="${name}">${goblet(i)} ${won.filter((t) => t.tier === i).length}</span>`).join("")}</div>
+ <nav>${["Metas", "Obtidos", "Recordes"].map((n, i) => btn(n, "shelf" + i, tab === i ? "current" : "")).join("")}</nav>
+ <div class="folioBody tList">${body}</div>${back()}</section>`,
+    tab,
   );
 }
 const sliders = ["music", "effects", "dead"] as const;
@@ -698,7 +720,7 @@ function settings(target = "set0") {
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.7.2</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot"><small>v0.7.3</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -1230,6 +1252,11 @@ function begin() {
   const eligible = !demo && !shortcut && !endless;
   guiding = eligible && guide.mode === "on";
   prior = unlocked(save);
+  beforeTrophies = new Set(
+    trophies(save)
+      .filter((t) => t.earned)
+      .map((t) => t.name),
+  );
   save.runs++;
   savedKills = savedElites = savedCoins = 0;
   store();
@@ -1491,6 +1518,9 @@ function finish(review = false) {
     hud.style.visibility = "hidden";
     song(win ? "win" : "loss");
   }
+  const earned = trophies(save)
+    .filter((t) => t.earned && !beforeTrophies.has(t.name))
+    .reverse();
   const news = weapons
     .filter((_, i) => unlocked(save)[i] && !prior[i])
     .map((w) => w.name);
@@ -1531,6 +1561,9 @@ function finish(review = false) {
       (run.pacts.id >= 0 ? row("Maldição", curses[run.pacts.id][0]) : "") +
       row("Moedas", "+" + run.coins) +
       "</div>" +
+      (earned.length
+        ? `<div class="tAward">${goblet(earned[0].tier)}<span>Troféu de ${metals[earned[0].tier].toLowerCase()}<br><b>${earned[0].name}${earned.length > 1 ? " +" + (earned.length - 1) : ""}</b></span></div>`
+        : "") +
       (news.length
         ? '<small style="color:#ffdb86">Desbloqueio • ' +
           news.join(", ") +
@@ -2095,7 +2128,10 @@ function action(a: string, dir = 1) {
     else if (state === "menu") intro();
     else if (state === "connections") collection();
     else if (state === "arsenal") regions();
-    else if (state === "settings") {
+    else if (state === "ach") {
+      menu();
+      select(list().findIndex((el) => el.dataset.a === "ach"));
+    } else if (state === "settings") {
       if (paused) pause();
       else menu();
       select(list().findIndex((el) => el.dataset.a === "settings"));
@@ -2206,6 +2242,7 @@ function action(a: string, dir = 1) {
     }
   }
   if (a === "ach") ach();
+  if (/^shelf[012]$/.test(a)) ach(Number(a.slice(-1)));
   if (a === "settings") settings();
   if (/^set[0-5]$/.test(a) && state === "settings") {
     if (n < 3) adjust(n, save[sliders[n]] * 100 + dir * (n === 2 ? 1 : 5));
@@ -2363,6 +2400,23 @@ function navigate(a: string) {
     action(a === "prev" ? "prevPage" : "nextPage");
     return;
   }
+  if (state === "ach") {
+    if (horizontal)
+      ach(
+        (list().findIndex((b) => b.classList.contains("current")) + dir + 3) %
+          3,
+      );
+    else if (a === "up" || a === "down") {
+      const box = ui.querySelector(".tList")!;
+      if (dir > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 1)
+        select(3);
+      else {
+        select(list().findIndex((b) => b.classList.contains("current")));
+        box.scrollBy({ top: dir * Math.min(92, box.clientHeight * 0.8) });
+      }
+    }
+    return;
+  }
   if (state === "damage" && ["up", "down"].includes(a)) {
     ui.querySelector(".panel")!.scrollBy({ top: dir * 85 });
     return;
@@ -2412,7 +2466,7 @@ function navigate(a: string) {
   if (["up", "down", "left", "right"].includes(a)) select(focus + dir);
 }
 ui.addEventListener("focusin", (e) => {
-  if (!["settings", "help", "lesson"].includes(state)) return;
+  if (!["settings", "help", "lesson", "ach"].includes(state)) return;
   const i = list().findIndex((el) => el === e.target);
   if (i >= 0) select(i);
 });

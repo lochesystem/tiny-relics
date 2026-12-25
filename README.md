@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Troféus • Twin Tails • 0.7.3**
+
+Abra Troféus no acampamento. Metas destaca o objetivo mais próximo. Obtidos reúne as taças por raridade e Recordes mantém as estatísticas. Os 15 objetivos são calculados com o progresso do perfil atual. Completar todos concede a platina Lenda de Tiny Relics. Use esquerda e direita para trocar de aba e cima e baixo para rolar.
+
 **Acampamento • Twin Tails • 0.7.2**
 
 Jogar abre a seleção de biomas. Moedas, sinos, ajuda e configurações ficam no topo. A barra inferior abre Arsenal, Relíquias, Livro e Conquistas. Para rever a abertura, use Configurações → Tela inicial.
