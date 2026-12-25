@@ -1,3 +1,7 @@
+import { breakdown } from "./score";
+import { preference, liveLesson, hintFor, lessons, rehearsal } from "./guide";
+import { passiveInfo, recipes } from "./catalog";
+
 import { migrate, count, clues, bells } from "./ritual";
 import { chimes } from "./chimes";
 import { mist } from "./mist";
@@ -23,9 +27,10 @@ import {
 import { art } from "./relicArt";
 import Phaser from "phaser";
 import "./style.css";
+import "./readability.css";
 import { realms, fresh, unlocked, weapons, clock } from "./data";
 import { Run } from "./run.ts";
-import { View, hero, mobs, player } from "./draw";
+import { View, hero, mobs } from "./draw";
 import { Input } from "./input";
 
 import { music, sfx, volume, unlockAudio, needsGesture } from "./audio";
@@ -73,6 +78,11 @@ function switchProfile(id: Profile, reset = false) {
     try {
       Object.assign(save, JSON.parse(localStorage.getItem(key) || "{}"));
     } catch {}
+  if (reset)
+    try {
+      localStorage.removeItem(key + ".guide");
+    } catch {}
+  guide = readGuide();
   region = selected = 0;
   discover(save, "slime", 0);
   store();
@@ -216,7 +226,7 @@ function belfry(i = 0) {
         "/5 peças • " +
         (full ? "Sexta Badalada desperta" : "A Sexta Badalada"),
     ) +
-      title("Campanário") +
+      title("Coleção de sinos") +
       chimeArt +
       '<div style="display:flex;gap:4px">' +
       bells
@@ -257,7 +267,7 @@ function menu() {
       profile
         ? "Teste • " +
             (profile === "mapas" ? "Mapas livres" : "Confronto final")
-        : "Twin Tails • 0.6.2",
+        : "Twin Tails • 0.7.0",
     ) +
       title("Tiny Relics") +
       (profile
@@ -276,7 +286,7 @@ function menu() {
         "realms",
         profile ? "" : "gold",
       ) +
-      btn("Campanário  ·  " + count(save) + "/5", "bells") +
+      btn('Sinos <span class="count">' + count(save) + "/5</span>", "bells") +
       (save.soulWins
         ? btn("Infinito  ·  " + clock(save.infinite[0]), "endless")
         : "") +
@@ -289,13 +299,21 @@ function menu() {
           btn("Treino • Fusões", "combine")
         : "") +
       btn(
-        "Arsenal  ·  " + unlocked(save).filter(Boolean).length + "/23",
+        'Arsenal <span class="count">' +
+          unlocked(save).filter(Boolean).length +
+          "/23</span>",
         "collection",
       ) +
-      btn("Relíquias  ·  " + save.coins + " moedas", "relics") +
+      btn(
+        'Relíquias <span class="count">' +
+          save.coins.toLocaleString("pt-BR") +
+          " moedas</span>",
+        "relics",
+      ) +
       btn("Livro de Relíquias", "book") +
       btn("Conquistas", "ach") +
       btn("Configurações", "settings") +
+      btn("Como jogar", "help") +
       btn("Tela inicial", "intro"),
   );
 }
@@ -355,37 +373,124 @@ function regions() {
     el.append(view.preview(i, !!save.duneWins)),
   );
 }
+let inspected = 0;
 function collection() {
   const flags = unlocked(save);
   page(
     "collection",
-    tag("Arsenal • " + flags.filter(Boolean).length + "/23") +
+    '<div class="shelfHead">' +
       title("Coleção de armas") +
+      "<strong>" +
+      flags.filter(Boolean).length +
+      " de " +
+      weapons.length +
+      "</strong>" +
+      back() +
+      '</div><div class="armGrid">' +
       weapons
-        .map((w, i) =>
-          btn(
+        .map(
+          (w, i) =>
+            '<button aria-label="' +
+            w.name +
+            (flags[i] ? "" : " bloqueada") +
+            '" class="socket plain ' +
+            (flags[i] ? "" : "sealed") +
+            '" data-a="inspect' +
+            i +
+            '">' +
             icon(i) +
-              "<span>" +
-              w.name +
-              "<small>" +
-              (flags[i] ? "Disponível • " + w.desc : w.unlock) +
-              "</small></span>",
-            "w" + i,
-            "choice " + (flags[i] ? "" : "dormant"),
-          ),
+            (flags[i] ? "" : "<i></i>") +
+            "</button>",
         )
+        .join("") +
+      '</div><div id="sheet"></div>',
+    inspected + 1,
+  );
+  inspectWeapon(inspected);
+}
+function inspectWeapon(id: number) {
+  inspected = id;
+  const w = weapons[id],
+    ok = unlocked(save)[id];
+  ui.querySelectorAll(".socket").forEach((el, i) =>
+    el.setAttribute("aria-pressed", String(i === id)),
+  );
+  $("sheet").innerHTML =
+    '<div class="relicPortrait">' +
+    picture("weapon", id, true) +
+    "</div><h3>" +
+    w.name +
+    "</h3><p>" +
+    w.desc +
+    "</p>" +
+    (ok
+      ? '<div class="numbers"><span>Dano <b>' +
+        w.power +
+        "</b></span><span>Intervalo <b>" +
+        w.delay.toLocaleString("pt-BR") +
+        " s</b></span><span>Alcance <b>" +
+        w.range +
+        "</b></span></div>"
+      : '<p class="req"><b>Como liberar</b><br>' + w.unlock + "</p>") +
+    btn("Ver combinações", "connections", "gold");
+  paint($("sheet"), view.sprites, mobs);
+}
+function connections() {
+  const id = inspected,
+    pass = recipes[id],
+    flags = unlocked(save);
+  const line = (image: string, name: string, text: string) =>
+    '<div class="formula">' +
+    image +
+    "<div><b>" +
+    name +
+    "</b><small>" +
+    text +
+    "</small></div></div>";
+  page(
+    "connections",
+    tag("Combinações") +
+      title(weapons[id].name) +
+      line(
+        picture("passive", pass),
+        passiveInfo[pass][0],
+        passiveInfo[pass][1],
+      ) +
+      line(
+        save.seen.includes("evolution:" + id)
+          ? picture("evolution", id)
+          : icon(id),
+        save.seen.includes("evolution:" + id) ? evolutions[id][0] : "Evolução",
+        "Leve a arma ao nível 8, equipe a passiva acima e abra um baú.",
+      ) +
+      pairs
+        .map((pair, i) => {
+          if (!pair.includes(id)) return "";
+          const other = pair.find((n) => n !== id)!,
+            known = save.seen.includes("fusion:" + i);
+          return line(
+            icon(other),
+            flags[other] ? weapons[other].name : "Parceira bloqueada",
+            (known ? fusions[i][0] : "Fusão") +
+              " • " +
+              (flags[other]
+                ? "Duas armas no nível 8, sem evoluir, e um baú lendário."
+                : weapons[other].unlock),
+          );
+        })
         .join("") +
       back(),
   );
 }
 function arsenal() {
+  sample(selected);
   const w = weapons[selected],
     flags = unlocked(save);
   page(
     "arsenal",
     tag((endless ? "Infinito • " : "") + realms[region].name) +
       title("Escolha sua arma") +
-      '<canvas id="sample" width="42" height="39"></canvas><h3 style="color:' +
+      '<canvas id="sample" width="148" height="65"></canvas><h3 style="color:' +
       w.color +
       '">' +
       w.name +
@@ -573,7 +678,325 @@ function sync() {
   save.lv = Math.max(save.lv, run.lv);
   store();
 }
+function readGuide() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(key + ".guide");
+  } catch {}
+  return preference(save, raw);
+}
+let guide = readGuide(),
+  guiding = false,
+  helpPaused = false,
+  helpCursor = 0;
+function saveGuide() {
+  try {
+    localStorage.setItem(key + ".guide", JSON.stringify(guide));
+  } catch {}
+}
+function done(id?: string) {
+  if (!id || guide.done.includes(id)) return;
+  guide.done.push(id);
+  saveGuide();
+}
+function help() {
+  page(
+    "help",
+    tag("Guia de aventura") +
+      title("Como jogar") +
+      '<div class="chapters">' +
+      lessons.map(([name], i) => btn(name, "lesson" + i)).join("") +
+      "</div>" +
+      btn("Praticar evolução e fusão", "practice", "gold") +
+      btn(
+        guide.mode === "on" ? "Encerrar guia" : "Ativar dicas na partida",
+        "toggleGuide",
+      ) +
+      back(),
+    helpCursor,
+  );
+}
+function lesson(i: number) {
+  helpCursor = i;
+  page(
+    "lesson",
+    tag("Como jogar • " + (i + 1) + " de " + lessons.length) +
+      title(lessons[i][0]) +
+      "<p>" +
+      lessons[i][1] +
+      "</p>" +
+      (i === 0
+        ? "<p>Nas escolhas, Sortear troca as cartas, Pular abre mão do prêmio e Banir remove uma opção da partida. Cada uso gasta uma carga.</p>"
+        : "") +
+      (i === 1
+        ? "<p>As dicas de combate podem ser puladas com Q ou encerradas com E. No controle, use Anterior ou Próxima.</p>"
+        : "") +
+      (i >= 2 && i <= 4
+        ? btn("Experimentar no treino", "practice", "gold")
+        : "") +
+      (i < lessons.length - 1
+        ? btn("Próximo • " + lessons[i + 1][0], "lesson" + (i + 1))
+        : "") +
+      back(),
+  );
+}
+let sampleRoute: "fusion" | "evolution" | "base" | undefined;
+let sampleRun: Run | undefined,
+  sampleView: View | undefined,
+  sampleAcc = 0,
+  practiceFrom = -1;
+function sample(id: number, route?: "fusion" | "evolution" | "base") {
+  sampleRoute = route;
+  sampleView ??= new View();
+  sampleView.cx = 540;
+  sampleView.cy = 240;
+  sampleRun = rehearsal(id, route);
+  sampleAcc = 0;
+}
+function practice(route?: "fusion" | "evolution") {
+  sample(0, route ?? "base");
+  const fused = route === "fusion";
+  page(
+    "practice",
+    tag("Treino • sem recompensas") +
+      title(
+        route
+          ? fused
+            ? fusions[0][0]
+            : evolutions[0][0]
+          : "Um baú, duas escolhas",
+      ) +
+      '<canvas id="practiceField" width="224" height="100"></canvas>' +
+      (route
+        ? "<p>" +
+          (fused
+            ? "A espada e o cajado viraram uma arma. Sobrou um espaço."
+            : "A espada evoluiu. O cajado continua ao seu lado, mas o par não pode mais se fundir.") +
+          "</p>" +
+          btn("Testar o outro caminho", fused ? "tryEvo" : "tryFusion", "gold")
+        : '<p>Espada e cajado no nível 8, Pedra de Amolar equipada. Escolha uma recompensa do baú lendário.</p><div class="paths">' +
+          btn(picture("evolution", 0) + "Evoluir espada", "tryEvo") +
+          btn(picture("fusion", 0) + "Fundir o par", "tryFusion") +
+          "</div>") +
+      back(),
+  );
+}
+function showSample(dt: number) {
+  const canvas = document.querySelector<HTMLCanvasElement>(
+    "#practiceField,#sample",
+  );
+  if (!sampleRun || !canvas || !sampleView) return;
+  if (sampleRun.time > 6) sample(sampleRun.weapon, sampleRoute);
+  sampleAcc += Math.min(0.06, dt);
+  while (sampleAcc >= 1 / 60) {
+    sampleRun.stepGame(1 / 60);
+    sampleAcc -= 1 / 60;
+  }
+  sampleView.draw(
+    canvas.getContext("2d")!,
+    sampleRun,
+    canvas.width,
+    canvas.height,
+    dt,
+  );
+}
+function invite() {
+  paused = true;
+  hud.style.visibility = "hidden";
+  page(
+    "invite",
+    picture("slime", 0, true) +
+      title("Quer uma ajuda para começar?") +
+      "<p>Aprenda enquanto joga. Você pode pular quando quiser.</p>" +
+      btn("Aprender jogando", "learn", "gold") +
+      btn("Jogar sem guia", "noGuide"),
+  );
+}
+const coachButtons = () =>
+  '<div class="guideActions">' +
+  btn("Pular etapa", "skipTip") +
+  btn("Encerrar guia", "stopTips") +
+  "</div>";
+let topic = "",
+  tipAge = 0,
+  cardTip = "";
+function cardGuide() {
+  cardTip = "";
+  if (!guiding || banning) return;
+  const h = hintFor(run, guide);
+  if (!h) return;
+  cardTip = h.key;
+  const el = ui.querySelector<HTMLElement>('[data-a="pick' + h.index + '"]')!;
+  el.classList.add("taught");
+  const header = ui.querySelector("h2")!.nextElementSibling!;
+  header.innerHTML = '<span class="teaching">' + h.text + "</span>";
+  ui.querySelector(".panel")!.insertAdjacentHTML("beforeend", coachButtons());
+}
+function coach(dt: number) {
+  if (!guiding) return;
+  const holder = $("coach");
+  if (!holder) return;
+  if (run.time > 0) done("move");
+  if (run.xp > 0 || run.lv > 1) {
+    done("drop");
+    done("attack");
+  }
+  if (run.damage) done("attack");
+  if (run.lv > 1) done("xp");
+  const h = liveLesson(run, guide, input.last);
+  if (!h) {
+    holder.hidden = true;
+    return;
+  }
+  if (topic !== h.key) {
+    topic = h.key;
+    tipAge = 0;
+    holder.innerHTML =
+      '<div id="cue"></div><div class="guideBubble"><span></span>' +
+      coachButtons() +
+      "</div>";
+  }
+  const label = holder.querySelector("span")!;
+  if (label.textContent !== h.text) label.textContent = h.text;
+  const c = run.camera;
+  if (!c) return;
+  let x = 0,
+    y = 0;
+  if (h.point) {
+    x = ((h.point.x - c.left) * app.clientWidth) / c.width;
+    y =
+      ((h.point.y -
+        c.top -
+        (h.key === "move" ? 31 : h.key === "slime" ? 22 : 10)) *
+        app.clientHeight) /
+      c.height;
+  } else if (h.target) {
+    const el = $(h.target),
+      box = (
+        h.target === "exp" ? el.parentElement! : el
+      ).getBoundingClientRect(),
+      bounds = app.getBoundingClientRect();
+    x = box.left - bounds.left + box.width / 2;
+    y = box.bottom - bounds.top + 4;
+  }
+  const cue = $("cue"),
+    world = !!h.point;
+  const unsafe =
+    h.key !== "move" &&
+    (run.enemies.some(
+      (e) => e.hp > 0 && Math.hypot(e.x - run.p.x, e.y - run.p.y) < 42,
+    ) ||
+      run.shots.some(
+        (b) => b.k < 0 && Math.hypot(b.x - run.p.x, b.y - run.p.y) < 75,
+      ));
+  const bubble = holder.querySelector<HTMLElement>(".guideBubble")!;
+  bubble.classList.toggle("above", world && y > app.clientHeight * 0.59);
+  if (input.touch) {
+    const bounds = app.getBoundingClientRect();
+    bubble.classList.toggle(
+      "above",
+      input.touch.y - bounds.top > app.clientHeight * 0.55,
+    );
+  }
+  holder.hidden =
+    !!$("toast").textContent ||
+    x < 12 ||
+    x > app.clientWidth - 12 ||
+    y < 12 ||
+    y > app.clientHeight - 25 ||
+    unsafe ||
+    !!$("arrival").textContent ||
+    !!$("boss").textContent;
+  if (holder.hidden) return;
+  cue.style.left = Math.round(x - 10) + "px";
+  cue.style.top = Math.round(world ? y - 22 : y) + "px";
+  cue.classList.toggle("up", !world);
+  tipAge += dt;
+  if ((topic === "xp" || topic === "slime") && tipAge > 4.2) done(topic);
+}
+function guideAction(a: string) {
+  if (
+    a === "learn" ||
+    a === "noGuide" ||
+    (state === "invite" && a === "back")
+  ) {
+    guide.mode = a === "learn" ? "on" : "off";
+    saveGuide();
+    guiding = guide.mode === "on";
+    run.toastTime = 0;
+    resume();
+    return true;
+  }
+  if (a === "help") {
+    helpPaused = state === "pause";
+    helpCursor = 0;
+    help();
+    return true;
+  }
+  if (a === "toggleGuide") {
+    if (guide.mode === "on") guide.mode = "off";
+    else {
+      guide.mode = "on";
+      guide.done = helpPaused ? ["move"] : [];
+    }
+    guiding = helpPaused && guide.mode === "on" && !run.infinite && !shortcut;
+    saveGuide();
+    helpCursor = lessons.length + 1;
+    help();
+    return true;
+  }
+  if (a.startsWith("lesson")) {
+    lesson(Number(a.slice(6)));
+    return true;
+  }
+  if (a === "practice") {
+    practiceFrom = state === "lesson" ? helpCursor : -1;
+    practice();
+    return true;
+  }
+  if (a === "tryEvo" || a === "tryFusion") {
+    practice(a === "tryEvo" ? "evolution" : "fusion");
+    return true;
+  }
+  if (a === "back" && state === "practice") {
+    if (practiceFrom >= 0) lesson(practiceFrom);
+    else {
+      helpCursor = lessons.length;
+      help();
+    }
+    return true;
+  }
+  if (a === "back" && state === "lesson") {
+    help();
+    return true;
+  }
+  if (a === "back" && state === "help") {
+    if (helpPaused) pause();
+    else menu();
+    select(list().findIndex((b) => b.dataset.a === "help"));
+    return true;
+  }
+  if (a === "skipTip" || a === "stopTips") {
+    if (a === "stopTips") {
+      guide.mode = "off";
+      guiding = false;
+      saveGuide();
+    } else done(state === "play" ? topic : cardTip);
+    if (state === "play") $("coach").hidden = true;
+    else {
+      const prev = focus;
+      choose();
+      select(Math.min(prev, run.offers.length - 1));
+    }
+    return true;
+  }
+  return false;
+}
+
 function begin() {
+  topic = cardTip = "";
+  const eligible = !demo && !shortcut && !endless;
+  guiding = eligible && guide.mode === "on";
   prior = unlocked(save);
   save.runs++;
   savedKills = savedElites = savedCoins = 0;
@@ -590,7 +1013,7 @@ function begin() {
     '<span id="mainWeapon">' +
     icon(selected) +
     "</span>" +
-    '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="belt"></div><button hidden id="visit" data-a="visit">Mercado</button><div id="oath"></div><div id="boss"></div><div id="arrival"></div><div id="toast"></div>';
+    '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="belt"></div><button hidden id="visit" data-a="visit">Mercado</button><div id="oath"></div><div id="boss"></div><div id="arrival"></div><div id="toast"></div><div id="coach" hidden></div>';
   run.say(
     input.last === "touch"
       ? "Arraste para andar • Ataque automático"
@@ -598,9 +1021,12 @@ function begin() {
         ? "Analógico para andar • Ataque automático"
         : "WASD ou setas • Ataque automático",
   );
-  resume();
+  if (guiding) run.toastTime = 0;
+  if (eligible && !profile && guide.mode === "ask") invite();
+  else resume();
 }
 function resume() {
+  if ($("coach")) $("coach").hidden = true;
   clearTimeout(revealTimer);
   paused = false;
   banning = false;
@@ -637,6 +1063,7 @@ function pause() {
       btn("Continuar", "resume", "gold") +
       btn("Mochila e receitas", "bag") +
       btn("Configurações", "settings") +
+      btn("Como jogar", "help") +
       btn("Encerrar partida", "quit"),
   );
 }
@@ -671,7 +1098,7 @@ function choose() {
   );
   const actions = special
     ? '<div class="row chance">' +
-      btn("Guardar armas sem transformar", "defer") +
+      btn("Manter as armas como estão", "defer") +
       "</div>"
     : chest || blessing
       ? ""
@@ -715,11 +1142,12 @@ function choose() {
             ? run.pacts.id === 0
               ? "+20 moedas • Escolha uma recompensa"
               : "+20 moedas e até 15 de vida • Escolha uma recompensa"
-            : "Escolha uma melhoria") +
+            : "Escolha uma melhoria. Os números abaixo indicam usos restantes.") +
       "</small>" +
       choices +
       actions,
   );
+  cardGuide();
 }
 function pick(index: number) {
   const o = run.offers[index];
@@ -732,6 +1160,8 @@ function pick(index: number) {
     return;
   }
   const [label, n, d, img] = offerView(o, run);
+  done(cardTip);
+  cardTip = "";
   run.choose(index);
   sync();
   if (o.kind === "fusion" || o.kind === "evolution") {
@@ -788,13 +1218,47 @@ function startChallenge(final: boolean) {
   else run.summon();
   resume();
 }
-function finish() {
+function damagePanel() {
+  const rows = breakdown(run.dealt, run.damage);
+  const fmt = (v: number) =>
+    v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  page(
+    "damage",
+    tag(run.realm.name) +
+      title("Dano por fonte") +
+      "<small>" +
+      fmt(run.damage) +
+      " de dano total</small>" +
+      (rows
+        .map(
+          ({ kind, index, amount, name, share }) =>
+            '<div class="contribution">' +
+            (kind
+              ? picture(kind as Parameters<typeof picture>[0], index)
+              : "<span></span>") +
+            "<div>" +
+            name +
+            '<div class="meter"><i style="width:' +
+            share +
+            '%"></i></div></div><strong>' +
+            fmt(amount) +
+            "</strong><span>" +
+            fmt(share) +
+            "%</span></div>",
+        )
+        .join("") || "<p>Nenhum dano causado nesta aventura.</p>") +
+      back(),
+  );
+}
+function finish(review = false) {
   const win =
     run.cleared && !run.infinite && !(shortcut === "finalFight" && run.reaped);
-  volume(save.music, save.effects);
-  sync();
-  hud.style.visibility = "hidden";
-  song(win ? "win" : "loss");
+  if (!review) {
+    volume(save.music, save.effects);
+    sync();
+    hud.style.visibility = "hidden";
+    song(win ? "win" : "loss");
+  }
   const news = weapons
     .filter((_, i) => unlocked(save)[i] && !prior[i])
     .map((w) => w.name);
@@ -854,8 +1318,10 @@ function finish() {
             "begin",
             win && run.region < 4 ? "" : "gold",
           )) +
+      btn("Dano por fonte", "damage") +
       btn("Menu principal", "menu"),
   );
+  if (review) select(list().findIndex((b) => b.dataset.a === "damage"));
 }
 function market(choice = -1) {
   paused = true;
@@ -873,9 +1339,9 @@ function market(choice = -1) {
             picture("curse", i, true) +
               "<span><b>" +
               name +
-              '</b><small class="gain">' +
+              '</b><small class="gain">Ganho • ' +
               gain +
-              '</small><small class="cost">' +
+              '</small><small class="cost">Preço • ' +
               cost +
               "</small><small>" +
               run.pacts.preview(run, i) +
@@ -1145,6 +1611,15 @@ function animateGallery() {
 }
 
 function action(a: string, dir = 1) {
+  if (guideAction(a)) return;
+  if (a === "damage") {
+    damagePanel();
+    return;
+  }
+  if (a === "back" && state === "damage") {
+    finish(true);
+    return;
+  }
   if (demo && ["effects", "prevFx", "nextFx", "speed"].includes(a)) {
     sfx("select");
     if (a === "speed") {
@@ -1230,6 +1705,7 @@ function action(a: string, dir = 1) {
   if (a === "carry" && state === "crowned") {
     shortcut = "";
     endless = true;
+    guiding = false;
     run.save = save;
     run.startInfinite(1);
     view.cx = 540;
@@ -1348,7 +1824,8 @@ function action(a: string, dir = 1) {
     return;
   }
   if (state === "market") {
-    if (a.startsWith("oath")) market(n);
+    if (a === "back" && ui.querySelector('[data-a^="seal"]')) market();
+    else if (a.startsWith("oath")) market(n);
     else if (a.startsWith("seal")) {
       run.pacts.seal(run, n);
       sync();
@@ -1372,6 +1849,7 @@ function action(a: string, dir = 1) {
     }
     if (state === "bag") {
       pause();
+      select(1);
       return;
     }
     if (banning && state === "level") {
@@ -1383,6 +1861,7 @@ function action(a: string, dir = 1) {
     else if (state === "pause" || state === "quit") resume();
     else if (state === "pad") settings(6);
     else if (state === "menu") intro();
+    else if (state === "connections") collection();
     else if (state === "arsenal") regions();
     else if (state === "settings" && paused) pause();
     else if (!["intro", "chest", "level"].includes(state)) menu();
@@ -1393,8 +1872,6 @@ function action(a: string, dir = 1) {
     return;
   }
   if (a === "book") {
-    pageNo = 0;
-    entryNo = 0;
     codex();
     return;
   }
@@ -1467,6 +1944,15 @@ function action(a: string, dir = 1) {
   if (a === "menu") menu();
   if (a === "intro") intro();
   if (a === "collection") collection();
+  if (/^inspect\d+$/.test(a)) {
+    inspectWeapon(Number(a.slice(7)));
+    select(inspected + 1);
+    return;
+  }
+  if (a === "connections") {
+    connections();
+    return;
+  }
   if (/^w\d+$/.test(a)) {
     selected = Number(a.slice(1));
     arsenal();
@@ -1574,6 +2060,16 @@ function navigate(a: string) {
     action("back");
     return;
   }
+  if (
+    guiding &&
+    ((state === "play" && !$("coach")?.hidden) ||
+      ((state === "chest" || state === "level") && cardTip))
+  ) {
+    if (a === "prev" || a === "next") {
+      action(a === "prev" ? "skipTip" : "stopTips");
+      return;
+    }
+  }
   if (state === "play") {
     if (a === "ok" && run.ritual?.outro && run.save.soulWins > 1) {
       action("skip");
@@ -1584,6 +2080,10 @@ function navigate(a: string) {
   }
   if (a === "ok") {
     unlockAudio();
+    if (state === "collection" && focus > 0 && focus <= weapons.length) {
+      connections();
+      return;
+    }
     list()[focus]?.click();
     return;
   }
@@ -1591,6 +2091,26 @@ function navigate(a: string) {
     dir = ["left", "prev", "up"].includes(a) ? -1 : 1;
   if (state === "book" && (a === "prev" || a === "next")) {
     action(a === "prev" ? "prevPage" : "nextPage");
+    return;
+  }
+  if (state === "damage" && ["up", "down"].includes(a)) {
+    ui.querySelector(".panel")!.scrollBy({ top: dir * 85 });
+    return;
+  }
+  if (
+    state === "collection" &&
+    ["up", "down", "left", "right", "prev", "next"].includes(a)
+  ) {
+    const cols = getComputedStyle(
+      ui.querySelector(".armGrid")!,
+    ).gridTemplateColumns.split(" ").length;
+    const max = weapons.length;
+    let next = focus + (horizontal ? 1 : cols) * dir;
+    if (focus === 0) next = dir > 0 ? 1 : max + 1;
+    else if (focus === max + 1) next = dir < 0 ? inspected + 1 : 0;
+    else next = Math.max(0, Math.min(max + 1, next));
+    if (next > 0 && next <= max) inspectWeapon(next - 1);
+    select(next);
     return;
   }
   if (state === "arsenal" && horizontal) {
@@ -1696,9 +2216,24 @@ function updateHud() {
             ? "Ceifador em " + clock(Math.max(0, Math.ceil(900 - run.time)))
             : run.time >= 480
               ? "Chefe em " + clock(Math.ceil(540 - run.time))
-              : run.time < 7
+              : run.time < 7 && !guiding
                 ? run.realm.boss + " • 09:00"
                 : "";
+  if (
+    guiding &&
+    run.boss &&
+    run.region === 0 &&
+    !run.reaper &&
+    !guide.done.includes("dodge")
+  ) {
+    const hazard = run.encounter?.hazards.find(
+      (h) => h.kind === "land" && h.age < h.warn,
+    );
+    if (hazard) {
+      $("arrival").textContent = "Saia do círculo antes do impacto!";
+      if (hazard.warn - hazard.age < 0.16) done("dodge");
+    }
+  }
   $("kills").textContent = "⚔ " + run.kills;
   $("toast").textContent = run.toastTime > 0 ? run.toast : "";
   const bar = $("boss");
@@ -1783,18 +2318,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
         p.buttons.flatMap((b, i) => (b.pressed ? [i] : [])).join(" ")
       : "Conecte o controle e aperte A";
   }
-  if (state === "arsenal") {
-    const c = ($("sample") as HTMLCanvasElement).getContext("2d")!;
-    c.clearRect(0, 0, 42, 39);
-    c.imageSmoothingEnabled = false;
-    c.save();
-    c.translate(20, 35);
-    c.fillStyle = "#190f29";
-    c.fillRect(-9, -2, 18, 4);
-    player(c, elapsed, selected);
-    c.restore();
-    c.drawImage(art("slime", 0, Math.floor(elapsed * 7) % 8), 1, 19, 16, 16);
-  }
+  if (state === "arsenal" || state === "practice") showSample(dt);
   if (state === "play") {
     acc += dt;
     const [x, y] = input.vector();
@@ -1805,7 +2329,12 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
     )
       view.draw(g, run, g.canvas.width, g.canvas.height, 0);
     while (acc >= 1 / 60) {
-      run.stepGame(1 / 60, x, y);
+      if (guiding && run.time === 0 && !guide.done.includes("move")) {
+        const startX = run.p.x,
+          startY = run.p.y;
+        run.walk(1 / 60, x, y);
+        if (Math.hypot(run.p.x - startX, run.p.y - startY) > 0.01) done("move");
+      } else run.stepGame(1 / 60, x, y);
       if (run.dirty) sync();
       acc -= 1 / 60;
     }
@@ -1896,7 +2425,9 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
           title(bells[run.region]) +
           chimeArt +
           "<small>" +
-          (run.newlyFound ? "Sino conquistado • " : "Vitória • ") +
+          (run.newlyFound
+            ? "Sino conquistado! Veja a coleção em Sinos. "
+            : "Vitória • ") +
           (count(save) === 5
             ? "A Sexta Badalada desperta. Você pode enfrentar a Morte nesta partida."
             : "Abra o baú lendário e sobreviva à perseguição das 15:00.") +
@@ -1925,7 +2456,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       const end = run.p;
       run.effect(end, "burst", run.cleared ? "#ffd077" : "#ff8581", 0.85, 62);
       run.effect(end, "ring", run.cleared ? "#ffe792" : "#ff8581", 0.85, 54);
-      window.setTimeout(finish, 900);
+      window.setTimeout(() => finish(), 900);
     }
   }
   if (state === "ending") {
@@ -1934,6 +2465,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
   }
   if (cover.hidden && run)
     view.draw(g, run, g.canvas.width, g.canvas.height, dt);
+  if (state === "play") coach(dt);
 }
 async function init() {
   await Promise.all([hero.decode(), mobs.decode()]);

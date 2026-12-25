@@ -2,14 +2,22 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
-**A Sexta Badalada • Twin Tails • 0.6.2**
+**Aprender jogando • Twin Tails • 0.7.0**
+
+## Primeira aventura
+
+Escolha **Jogar → Bioma → Arma → Entrar**. Na primeira partida da campanha, escolha **Aprender jogando** ou **Jogar sem guia**. O relógio espera pelo primeiro movimento enquanto a dica inicial está ativa. Arraste, use WASD, as setas ou o analógico. Nas dicas, use os botões na tela ou Q para pular e E para encerrar. No controle, use os comandos mapeados como Anterior e Próxima.
+
+Já tem progresso? Em **Como jogar**, no menu ou na pausa, escolha **Ativar dicas na partida**. No menu, isso reinicia as dicas para a próxima partida. O treino de evolução e fusão é independente e permite comparar os dois resultados sem gastar itens. Veja as receitas no Arsenal fora da partida ou em **Pausa → Mochila e receitas** durante o jogo. Ao terminar, consulte **Dano por fonte**.
+
+[Verificações e limites da versão](docs/0.7.0-validacao.md)
 
 [Abrir o jogo](https://lochesystem.github.io/tiny-relics/) · [Ver os 32 quadros do aventureiro](https://lochesystem.github.io/tiny-relics/sprites.html)
 
 Sobreviva às hordas, recolha cristais e vença o Guardião da Brasa que aparece aos 09:00 para liberar a Floresta da Lua em **Jogar → Escolha o bioma**. Vitórias anteriores também contam. Entrar na floresta começa outra partida no nível 1 com a mesma arma. Moedas, relíquias e desbloqueios ficam salvos neste navegador.
 ## A Sexta Badalada
 
-Vença os cinco chefes em partidas independentes. O sino de cada região entra na coleção assim que o chefe cai. A Geleira dos Ecos se abre depois de Nauro. Derrote Iria para chegar ao Campanário do Ocaso e Vésper para completar o conjunto. Consulte as pistas em Campanário ou no Livro de Relíquias.
+Vença os cinco chefes em partidas independentes. O sino de cada região entra na coleção assim que o chefe cai. A Geleira dos Ecos se abre depois de Nauro. Derrote Iria para chegar ao Campanário do Ocaso e Vésper para completar o conjunto. Consulte as pistas em Sinos ou no Livro de Relíquias.
 
 Aos 15 minutos, sobreviva por 30 segundos e atravesse a saída. Para duelar, chegue a esse instante com os cinco sinos e o chefe local derrotado. Posicione o sino luminoso na linha do golpe e saia da faixa quando a direção travar. A primeira abertura permite derrotar o Ceifador. O conjunto também salva de um golpe fatal por duelo, mesmo sob Coração Oco. Último Suspiro continua reservado para ameaças comuns.
 

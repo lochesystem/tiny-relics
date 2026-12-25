@@ -213,8 +213,29 @@ export function bag(r: Run) {
               "/8 • " +
               (s.level === 8 && b.passives[recipes[id]]
                 ? "Abra um baú para evoluir"
-                : "Evolui no nível 8 com " + passiveInfo[recipes[id]][0])
+                : b.passives[recipes[id]]
+                  ? "✓ " + passiveInfo[recipes[id]][0] + " • alcance o nível 8"
+                  : "Falta " + passiveInfo[recipes[id]][0])
             : info[kind][id][1];
+        if (kind === "weapon") {
+          for (const pair of pairs) {
+            if (!pair.includes(id)) continue;
+            const partner = b.slots.find(
+              (v) =>
+                v.id !== id &&
+                pair.includes(v.id) &&
+                v.fusion < 0 &&
+                !v.evolved,
+            );
+            if (partner)
+              hint +=
+                "<br>Fusão com " +
+                name(partner) +
+                (partner.level === 8 && s.level === 8
+                  ? " • abra um baú lendário"
+                  : " • leve as duas ao nível 8 sem evoluir");
+          }
+        }
         return line(slotIcon(s), name(s), hint);
       })
       .join("") +
@@ -280,7 +301,7 @@ export function offerView(o: Offer, r: Run) {
       sub =
         "+21% de dano base e +5% de velocidade" +
         ([2, 4, 6].includes(w.level) ? " • " + weapons[id].special : "");
-    if (b.passives[recipes[id]]) sub += " • Par equipado";
+    if (b.passives[recipes[id]]) sub += " • Passiva equipada";
   } else if (kind === "passive") {
     const v = b.passives[id],
       s = b.slots.find(

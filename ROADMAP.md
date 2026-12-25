@@ -1,19 +1,19 @@
 # Tiny Relics • Caminho até a versão 1.0
 
-**Twin Tails · Base publicada 0.6.2 · Próximo marco 0.7.0 em planejamento**
+**Twin Tails · Versão 0.7.0 · Próximo marco 0.8.0 em planejamento**
 
-Este é o registro de prioridades do projeto. Comece pelo [briefing de implementação da 0.7.0](docs/0.7.0.md). A ordem abaixo vale mais que as estimativas, que são orçamentos iniciais e dependem de revisão visual, testes e escopo acordado.
+Este é o registro de prioridades do projeto. Consulte o [histórico da 0.7.0](docs/0.7.0-validacao.md). A ordem abaixo vale mais que as estimativas, que são orçamentos iniciais e dependem de revisão visual, testes e escopo acordado.
 
 A campanha já tem cinco biomas, 23 armas, slimes, evoluções, fusões, pactos, cinco sinos, Ceifador e Infinito. Até a 1.0, reservar novos biomas, armas e chefes para depois do lançamento. Priorizar clareza, profundidade do que existe, acabamento e confiança no progresso salvo.
 
-## 0.7.0 • Aprender jogando — 2 a 3 h iniciais
+## 0.7.0 • Aprender jogando — orçamento de 2 h
 
-- [ ] Resolver sobreposições na Coleção, separar consulta de seleção e revisar tipografia e navegação em todas as telas.
-- [ ] Oferecer tutorial opcional em etapas, com setas, objetivos contextuais, saída imediata e repetição por assunto.
-- [ ] Explicar armas, passivas, combinações, evoluções, fusões, slimes e desbloqueios com exemplos reais.
-- [ ] Revisar HUD e resultados com desempenho por fonte de dano.
+- [x] Resolver sobreposições na Coleção, separar consulta de seleção e revisar tipografia e navegação nas telas principais.
+- [x] Oferecer tutorial opcional em etapas, com setas, objetivos contextuais, saída imediata e repetição por assunto.
+- [x] Explicar armas, passivas, combinações, evoluções, fusões, slimes e desbloqueios com exemplos reais.
+- [x] Revisar HUD e resultados com desempenho por fonte de dano.
 
-**Para fechar** alguém sem instruções externas consegue começar, entender a próxima melhoria, voltar, pular o guia e consultar uma receita. Testar campanha, perfis isolados, celular e controle. Registrar evidências conforme o [plano](docs/0.7.0.md).
+**Validação** testes automatizados, navegador móvel simulado e controle virtual passaram. Antes do lançamento 1.0, conferir em aparelhos físicos e observar alguém sem instruções tentando iniciar uma partida, entender a próxima melhoria, voltar, pular o guia e consultar uma receita. [Escopo original](docs/0.7.0.md) · [Evidências e pendências](docs/0.7.0-validacao.md).
 
 ## 0.8.0 • Personagens e maestria — 4 a 6 h iniciais
 

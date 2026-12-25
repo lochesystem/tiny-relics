@@ -449,6 +449,7 @@ export class Tide {
     if (enemy) {
       const strike = {
         ...(w ?? b.weapon),
+        sourceId: 500,
         power: (w?.power ?? 14) * (full ? 3 : 1),
         secondary: w?.fusion !== 5,
       };

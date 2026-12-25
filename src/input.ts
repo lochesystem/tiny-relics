@@ -84,6 +84,8 @@ export class Input {
         enter: "ok",
         " ": "ok",
         escape: "back",
+        q: "prev",
+        e: "next",
         p: "pause",
       };
       if (a[k]) this.act(a[k]);

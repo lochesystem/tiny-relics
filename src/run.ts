@@ -1,3 +1,4 @@
+import { origin } from "./score.ts";
 import { Midnight } from "./midnight.ts";
 import { highUnits, highElites, summitStep } from "./summit.ts";
 import { Ritual, count } from "./ritual.ts";
@@ -19,6 +20,7 @@ import {
 import { Build, type Offer } from "./progression.ts";
 type Slot = Build["slots"][number];
 export type Strike = {
+  sourceId?: number;
   leech?: boolean;
   sticky?: boolean;
   k: number;
@@ -115,13 +117,13 @@ type Effect = Point & {
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x);
 const tau = Math.PI * 2,
-  rand = Math.random,
   clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const move = (p: Point, a: number, d: number) => {
   p.x += Math.cos(a) * d;
   p.y += Math.sin(a) * d;
 };
 export class Run {
+  private readonly random: () => number;
   p = { x: 540, y: 240, r: 6 };
   time = 0;
   lv = 1;
@@ -133,6 +135,7 @@ export class Run {
   elites = 0;
   coins = 0;
   damage = 0;
+  readonly dealt = new Map<number, number>();
   frame = 0;
   dir = 0;
   face = 1;
@@ -231,7 +234,16 @@ export class Run {
           lv * 0.05 +
           (this.blessed(4) ? this.motion * 0.45 : 0),
       );
-    return { k, power, range, delay, rank, evo, fusion };
+    return {
+      k,
+      power,
+      range,
+      delay,
+      rank,
+      evo,
+      fusion,
+      sourceId: origin({ k, evo, fusion }),
+    };
   }
   get range() {
     return this.strike().range;
@@ -398,7 +410,7 @@ export class Run {
     }
     if (this.time >= this.nextWave && age < 235) {
       this.nextWave += 40;
-      const a = rand() * tau;
+      const a = this.random() * tau;
       for (let i = 0; i < 10 && this.enemies.length < 138; i++) {
         const m = this.spawn((i + f.stage) % 8, false, 178);
         Object.assign(m, this.p, { r: m.r });
@@ -410,7 +422,7 @@ export class Run {
       this.spawnIn = Math.max(0.115, 0.58 - age * 0.0012 - f.stage * 0.055);
       if (this.enemies.length < 140)
         this.spawn(
-          Math.floor(rand() * Math.min(8, 3 + f.stage + age / 30)),
+          Math.floor(this.random() * Math.min(8, 3 + f.stage + age / 30)),
           false,
           196,
         );
@@ -510,7 +522,9 @@ export class Run {
     obstacles: Body[],
     sound: (id: string) => void = () => {},
     forest: boolean | number = false,
+    random = Math.random,
   ) {
+    this.random = random;
     this.region = Number(forest);
     this.forest = this.region === 1;
     this.dunes = this.region === 2;
@@ -621,7 +635,7 @@ export class Run {
     let p = { ...this.p };
     for (let i = 0; i < 20; i++) {
       p = { ...this.p };
-      move(p, rand() * tau, d);
+      move(p, this.random() * tau, d);
       this.solid(p);
       if (dist(this.p, p) > d * 0.82) break;
     }
@@ -647,7 +661,7 @@ export class Run {
           0.06 +
           (this.infinite ? Math.min(790, this.endlessTime) : this.time) / 940),
       power,
-      cd: 1 + rand() * 2,
+      cd: 1 + this.random() * 2,
       flash: 0,
       frozen: -1,
       slow: 0,
@@ -771,7 +785,8 @@ export class Run {
       k = w.k;
     const fuse =
       proc && !w.secondary && this.pacts.id === 6 && !this.pacts.resting;
-    const crit = fuse || (proc && rand() < (s[5] + (k === 2 ? 20 : 6)) / 100);
+    const crit =
+      fuse || (proc && this.random() < (s[5] + (k === 2 ? 20 : 6)) / 100);
     const raw =
       w.power *
       factor *
@@ -844,7 +859,10 @@ export class Run {
     }
     if (proc && !w.secondary) this.magic.share(this, e, damage);
     this.sea.damage(this, e, w, Math.min(e.hp, damage), proc);
-    this.damage += Math.min(e.hp, damage);
+    const dealt = Math.min(e.hp, damage),
+      source = w.sourceId ?? origin(w);
+    this.damage += dealt;
+    this.dealt.set(source, (this.dealt.get(source) ?? 0) + dealt);
     e.hp -= damage;
     e.flash = 0.1;
     if (this.save.text)
@@ -891,15 +909,15 @@ export class Run {
         move(e, angle(this.p, e), (k === 0 ? 11 : 4) * (1 + s[12] / 100));
         this.solid(e);
         if (k === 4) e.stun = (0.5 + w.rank * 0.15) * this.duration;
-        if (k === 8 || w.fusion === 3 || rand() < s[9] / 100)
+        if (k === 8 || w.fusion === 3 || this.random() < s[9] / 100)
           this.freeze(e, k === 8 ? 1.35 : 0.9);
       }
-      if (rand() < s[11] / 100 || (k === 10 && w.evo)) {
+      if (this.random() < s[11] / 100 || (k === 10 && w.evo)) {
         e.burn = 2 * this.duration;
         e.burnPower = w;
       }
       // Secondary effects cannot recursively trigger other on-hit effects.
-      if ((crit && this.blessed(11)) || rand() < s[10] / 100) {
+      if ((crit && this.blessed(11)) || this.random() < s[10] / 100) {
         let at = e;
         for (let j = 0; j < 3; j++) {
           const next = this.enemies.find(
@@ -983,8 +1001,9 @@ export class Run {
     }
     if (proc && e.frozen > 0 && w.fusion === 3)
       this.queue("shatter", 0.04, e, w);
-    if (this.blessed(10) && rand() < 0.045) this.field(e, "flower", 8, 10, w);
-    if (proc && !w.secondary && this.weapon === 5 && rand() < 0.16) {
+    if (this.blessed(10) && this.random() < 0.045)
+      this.field(e, "flower", 8, 10, w);
+    if (proc && !w.secondary && this.weapon === 5 && this.random() < 0.16) {
       // A bounded number of temporary phantoms can come from kills.
       if (this.shots.filter((b) => b.k === 5).length < 12) {
         const next = this.nearest(e, 112);
@@ -995,6 +1014,7 @@ export class Run {
             fusion: -1,
             evo: false,
             secondary: true,
+            sourceId: 5,
             power: 16 * this.summons,
           });
       }
@@ -1306,7 +1326,7 @@ export class Run {
     const p = this.p;
     if (this.blessed(3) && this.time >= this.destinyAt) {
       const choices = this.build.slots;
-      this.destiny = choices[Math.floor(rand() * choices.length)].id;
+      this.destiny = choices[Math.floor(this.random() * choices.length)].id;
       this.destinyAt = this.time + 10;
     }
     for (const slot of this.build.slots) {
@@ -1357,7 +1377,7 @@ export class Run {
         this.echoCd = Math.max(0.64, w.delay);
         this.cast(
           this.echo,
-          { ...w, power: w.power * 0.55 },
+          { ...w, sourceId: 406, power: w.power * 0.55 },
           angle(this.echo, e),
         );
       }
@@ -1420,6 +1440,7 @@ export class Run {
     if (this.slimeCd <= 0) {
       const w = {
         ...this.strike(),
+        sourceId: 300 + s.form,
         power: (10 + this.lv * 0.66) * this.summons,
         k: 5,
         range: 112,
@@ -1655,7 +1676,7 @@ export class Run {
       Math.floor(9 + this.time / 23),
     );
     if (count < 3) return;
-    const a = rand() * tau,
+    const a = this.random() * tau,
       p = this.p;
     this.say(
       [
@@ -1716,7 +1737,7 @@ export class Run {
       )
         this.spawn(
           Math.floor(
-            rand() *
+            this.random() *
               (this.dunes && this.boss
                 ? 2
                 : Math.min(
@@ -1760,7 +1781,7 @@ export class Run {
       )
         this.nextChest = 480;
       let box = { ...this.p };
-      move(box, rand() * tau, 75);
+      move(box, this.random() * tau, 75);
       this.solid(box);
       this.chests.push({
         ...box,
@@ -1876,7 +1897,7 @@ export class Run {
       if (e.k !== 8 && !e.elite && dist(e, p) > 395) {
         e.x = p.x;
         e.y = p.y;
-        move(e, rand() * tau, 265);
+        move(e, this.random() * tau, 265);
         this.solid(e);
       }
       const d = dist(p, e),
@@ -1967,6 +1988,32 @@ export class Run {
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0);
   }
+  walk(dt: number, x: number, y: number) {
+    const p = this.p,
+      s = this.stats,
+      len = Math.hypot(x, y);
+    this.walking = len > 0.025 && this.encounter?.pose !== "death";
+    if (this.walking) {
+      this.dir = Math.abs(x) > Math.abs(y) ? 2 : y < 0 ? 1 : 0;
+      this.face = this.dir === 2 && x < 0 ? -1 : 1;
+      this.frame += dt * 11;
+      this.step -= dt;
+      if (this.step <= 0) {
+        this.step = 0.33;
+        this.sound("step");
+      }
+      move(
+        p,
+        Math.atan2(y, x),
+        dt *
+          84 *
+          (this.time < this.sea.slowUntil ? 0.65 : 1) *
+          Math.min(1, len) *
+          (1 + s[4] / 100),
+      );
+      this.solid(p);
+    }
+  }
   stepGame(dt: number, x = 0, y = 0) {
     if (this.mode !== "play") return;
     if (this.hitStop > 0) {
@@ -1995,30 +2042,9 @@ export class Run {
       s.cooldown -= dt * (this.pacts.id === 2 ? (this.muted ? 0 : 4) : 1);
 
     this.toastTime -= dt;
+    this.walk(dt, x, y);
     const p = this.p,
-      s = this.stats,
-      len = Math.hypot(x, y);
-    this.walking = len > 0.025 && this.encounter?.pose !== "death";
-    if (this.walking) {
-      this.dir = Math.abs(x) > Math.abs(y) ? 2 : y < 0 ? 1 : 0;
-      this.face = this.dir === 2 && x < 0 ? -1 : 1;
-      this.frame += dt * 11;
-      this.step -= dt;
-      if (this.step <= 0) {
-        this.step = 0.33;
-        this.sound("step");
-      }
-      move(
-        p,
-        Math.atan2(y, x),
-        dt *
-          84 *
-          (this.time < this.sea.slowUntil ? 0.65 : 1) *
-          Math.min(1, len) *
-          (1 + s[4] / 100),
-      );
-      this.solid(p);
-    }
+      s = this.stats;
     this.heal((dt * s[7]) / 5);
     this.fx = this.fx.filter((f) => {
       f.age += dt;
@@ -2107,11 +2133,12 @@ export class Run {
       const toSlime = dist(g, this.slime);
       if (d < 10 || toSlime < 9) {
         if (toSlime < 9) this.pleasedUntil = this.time + 0.31;
-        if (this.blessed(5) && rand() < 0.32) {
+        if (this.blessed(5) && this.random() < 0.32) {
           const target = this.nearest(g, 105);
           if (target)
             this.shoot(g, 13, angle(g, target), 172, 0.75, target, {
               ...this.strike(),
+              sourceId: 405,
               power: 16 + this.lv,
             });
         }
