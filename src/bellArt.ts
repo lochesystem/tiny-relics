@@ -1,3 +1,4 @@
+import { iria } from "./glacier.ts";
 import {
   type Ctx,
   pixels,
@@ -14,7 +15,6 @@ import {
 const { sin, cos, PI, round: R, max, min } = Math,
   black = "#100d21",
   robe = ramp("0d0b1f 19142e 271e47 413467 615193 9986be d6caff");
-const snow = ramp("171945 203765 37579a 6697db 94cef3 cbf4fc fffef2");
 export function sovereign(
   g: Ctx,
   kind: number,
@@ -31,7 +31,6 @@ export function sovereign(
   g.translate(R(x), R(y));
   g.scale(face, 1);
   const { line, poly, box, oval, gem, path, dot, star, orb } = pixels(g),
-    a = phase > 1 ? v : snow,
     h = phase > 1 ? r : c;
   const mirror = (fn: (k: number) => void) => {
     for (let k of [-1, 1]) {
@@ -43,111 +42,7 @@ export function sovereign(
   };
   oval(0, 19, 27, 6, "#1c103e66");
   if (kind === 1) {
-    const beat = sin(t * 5),
-      arc = R(8 * beat - 14 * wind + 17 * hit);
-    g.translate(0, R((open ? 9 : 0) + 4 * beat - 7 * wind + 5 * hit));
-    mirror(() => {
-      // Three rows of overlapping flight feathers, lighter at the tips.
-      for (let n = 6; n >= 0; n--) {
-        let u = R(59 - n * 5 - 11 * hit),
-          y = R(-11 + arc + n * 4),
-          z = R(arc * 0.4 - 17 + n * 2);
-        poly(
-          ink,
-          6,
-          -14,
-          22,
-          z - 6,
-          u - 6,
-          y - 5,
-          u,
-          y - 5,
-          u - 3,
-          y + 2,
-          u - 13,
-          y + 7,
-          12,
-          y + 3,
-        );
-        poly(
-          a[3],
-          8,
-          -13,
-          24,
-          z - 4,
-          u - 1,
-          y - 4,
-          u - 5,
-          y + 2,
-          u - 14,
-          y + 5,
-          10,
-          y + 1,
-        );
-        poly(a[5], u - 1, y - 4, u - 7, y + 1, u - 15, y + 1, u - 21, y - 2);
-        path(a[6], 1, u - 13, y + 3, u - 5, y + 1, u - 2, y - 3);
-        line(u - 13, y, u - 8, y - 2, a[2], 2);
-      }
-      poly(
-        a[4],
-        8,
-        -15,
-        22,
-        arc * 0.5 - 23,
-        48,
-        arc - 15,
-        38,
-        arc - 10,
-        35,
-        arc - 4,
-        28,
-        arc * 0.6 - 10,
-        21,
-        arc * 0.4 - 4,
-        8,
-        -1,
-      );
-      path(salt, 2, 9, -17, 21, arc * 0.5 - 23, 38, arc - 19, 48, arc - 15);
-      for (let n = 0; n < 3; n++)
-        gem(20 + n * 7, arc * (0.41 + n * 0.21) - 14, 2, 3, phase > 1 ? j : b);
-      path(ink, 6, 6, 2, 9, 10, 13, 13);
-      path(b[4], 4, 6, 2, 9, 10, 13, 13);
-      for (let n = 0; n < 3; n++) {
-        let u = 7 + 4 * n;
-        path(ink, 3, u, 11, u + 1, 15 + hit * 3, u - 1, 17 + hit * 3);
-        path(b[5], 1, u, 11, u + 1, 15 + hit * 3, u - 1, 17 + hit * 3);
-      }
-    });
-    orb(0, -4, 16, 18, a);
-    for (let y = 0; y < 3; y++)
-      for (let u = -2 + y; u <= 2 - y; u++)
-        path(a[3], 2, u * 5 - 2, y * 4, u * 5, y * 4 + 2, u * 5 + 2, y * 4);
-    g.translate(0, R(3 * hit + 2 * wind));
-    mirror(() => {
-      poly(ink, 1, -27, 9, -32, 22, -38, 18, -22, 21, -20, 15, -9, 4, -7);
-      poly(a[4], 1, -26, 10, -31, 20, -35, 16, -21, 19, -20, 12, -10, 4, -9);
-      poly(a[6], 6, -26, 19, -34, 14, -25, 4, -16);
-      orb(8, -18, 11, 11, a);
-      oval(8, -17, 9, 9, a[5]);
-      oval(8, -17, 7, 7, ink);
-      if (!open) {
-        oval(7, -17, 5, 6, phase > 1 ? j[4] : b[4]);
-        oval(6, -17, 3, 5, black);
-        dot(8, -20, salt, 2);
-      } else line(3, -17, 12, -17, b[5], 2);
-      path(a[2], 3, 1, -18, 8, -23, 17, -26);
-      path(a[6], 2, 1, -20, 8, -25, 18, -28);
-      path(b[4], 2, 0, -4, 10, -6, 15, -9);
-    });
-    poly(ink, -4, -16, 0, -19, 4, -16, 0, -8);
-    poly(b[4], -2, -16, 0, -18, 3, -16, 0, -10);
-    gem(0, -28, 4, 6, phase > 1 ? b : j);
-    gem(0, -3, 4, 5, open ? b : j);
-    if (phase > 1)
-      mirror(() => {
-        for (let k = 0; k < 3; k++)
-          star(22 + k * 11, arc - 24 + sin(t * 6 + k) * 5, j[5], 2);
-      });
+    iria(g, t, phase, wind, hit, open);
   } else {
     g.translate(0, R(2 * sin(t * 3) + hit * 3 + Number(open) * 4));
     mirror((k) => {

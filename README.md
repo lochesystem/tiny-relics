@@ -2,7 +2,9 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
-**Aprender jogando • Twin Tails • 0.7.0**
+**Geleira dos Ecos • Twin Tails • 0.7.1**
+
+Iria ganhou novas poses de voo, mergulho e guarda aberta nas duas fases. A Geleira tem novos sprites para as oito criaturas comuns e os três elites, também no bestiário. Os golpes e a progressão continuam iguais. [Mapas livres](https://lochesystem.github.io/tiny-relics/?teste=mapas) e [Confronto final](https://lochesystem.github.io/tiny-relics/?teste=ceifador) usam perfis de teste separados da campanha.
 
 ## Primeira aventura
 

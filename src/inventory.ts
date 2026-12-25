@@ -107,11 +107,14 @@ export function paint(
           g.scale(0.42, 0.42);
           deathArt(g, -5, 4, frame / 7);
         } else if (n === 8) {
-          g.scale(0.27, 0.27);
+          const scale = zone === 3 ? 0.22 : 0.27;
+          g.scale(scale, scale);
           sovereign(g, zone - 2, 0, 0, frame / 7, 1, 0, 0);
         } else {
-          if (n > 8) g.scale(0.56, 0.56);
-          else if (zone === 4) g.scale(0.76, 0.76);
+          if (n > 8) {
+            const scale = zone === 3 ? 0.5 : 0.56;
+            g.scale(scale, scale);
+          } else g.scale(0.76, 0.76);
           mist(g, zone, n > 8 ? [1, 6, 5][n - 9] : n, n > 8, frame / 7);
         }
         g.restore();

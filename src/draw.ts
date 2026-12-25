@@ -448,6 +448,8 @@ export class View {
                 ? 40 + 12 * (e.homeRegion! - 3) + officers.indexOf(e.k)
                 : 28 + officers.indexOf(e.k)
             ] ?? "Elite";
+          if (e.homeRegion === 3)
+            g.translate(0, e.k === 5 ? -16 : e.k === 1 ? -7 : 0);
           g.strokeText(label, 0, -46);
           g.fillText(label, 0, -46);
           box(-18, -43, 36, 4, "#271530");
@@ -459,7 +461,7 @@ export class View {
           (rank || e.hp < e.max) &&
           e.k !== 8
         ) {
-          const barY = r.dunes ? -29 : -26;
+          const barY = e.homeRegion === 3 ? -34 : r.dunes ? -29 : -26;
           box(-8, barY, 16, 3, "#271530");
           box(
             -7,
@@ -474,7 +476,15 @@ export class View {
           sprite(
             prop("dazed", frame),
             0,
-            rank ? -36 : e.hp < e.max ? -30 : -24,
+            e.homeRegion === 3
+              ? e.elite
+                ? -40
+                : -38
+              : rank
+                ? -36
+                : e.hp < e.max
+                  ? -30
+                  : -24,
           );
         else if (e.slow > 0) sprite(prop("shackle", frame), 0, -2);
         if (e.burn > 0) light(g, 0, -7, 15, "#ff8148");

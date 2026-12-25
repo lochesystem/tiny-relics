@@ -267,7 +267,7 @@ function menu() {
       profile
         ? "Teste • " +
             (profile === "mapas" ? "Mapas livres" : "Confronto final")
-        : "Twin Tails • 0.7.0",
+        : "Twin Tails • 0.7.1",
     ) +
       title("Tiny Relics") +
       (profile
