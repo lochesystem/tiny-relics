@@ -36,7 +36,7 @@ const shuffle = <T>(a: T[]) => {
   }
   return a;
 };
-const token = (kind: Kind, id: number, tier = 1, bonus = 1): Offer => ({
+export const token = (kind: Kind, id: number, tier = 1, bonus = 1): Offer => ({
   kind,
   id,
   tier,

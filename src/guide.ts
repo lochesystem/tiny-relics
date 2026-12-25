@@ -35,55 +35,57 @@ export function preference(save: Save, raw: string | null): Guide {
 export const lessons = [
   [
     "Primeiros passos",
-    "Arraste no campo, use WASD, as setas ou o analógico. A arma ataca sozinha quando o alvo entra no alcance. Recolha cristais azuis para encher a barra de experiência e subir de nível.",
+    "Arraste na tela para andar. No teclado, use WASD ou as setas. No controle, use o analógico.",
+    "A arma ataca sozinha. Desvie dos inimigos e recolha cristais azuis para subir de nível.",
+    "Ao subir de nível, escolha uma melhoria. Sortear troca as opções, Pular recusa a recompensa e Banir remove uma opção da partida. Cada ação gasta uma carga.",
   ],
   [
     "Armas e afinidades",
-    "A arma inicial dá uma afinidade especial durante a partida. Escolha outra arma para atacar junto ou repita uma para melhorá-la até o nível 8. Certos pactos reduzem os espaços de quatro para dois.",
+    "Sua arma inicial dá uma habilidade especial, a afinidade. Confira o efeito ao escolher a arma.",
+    "Escolha outra arma para atacar junto ou repita uma para melhorá-la até o nível 8.",
+    "Há quatro espaços de arma. Alguns pactos reduzem o limite para dois.",
+    "Para pular uma dica, use Q ou Anterior no controle. Para encerrar o guia, use E ou Próxima.",
   ],
   [
     "Passivas e combinações",
-    "Você pode levar quatro tipos de passiva. " +
-      passiveInfo[0][0] +
-      " dá " +
-      passiveInfo[0][1] +
-      " na hora e prepara a evolução da espada. Confira o que falta em Pausa → Mochila e receitas.",
+    "Equipe até quatro tipos de passiva. Elas melhoram seus atributos durante a partida.",
+    `A ${passiveInfo[0][0]} dá ${passiveInfo[0][1]} e prepara a evolução da espada.`,
+    "Abra Pausa → Mochila e receitas para ver quais itens faltam.",
   ],
   [
     "Evoluções",
-    "Leve " +
-      weapons[0].name +
-      " ao nível 8 e equipe " +
-      passiveInfo[recipes[0]][0] +
-      ". Abra um baú e escolha " +
-      evolutions[0][0] +
-      ". Depois de evoluir, a espada não pode mais entrar numa fusão nesta partida.",
+    `Leve a ${weapons[0].name} ao nível 8.`,
+    `Equipe a passiva ${passiveInfo[recipes[0]][0]}.`,
+    `Abra um baú e escolha ${evolutions[0][0]}. Depois de evoluir, a espada não pode entrar numa fusão nesta partida.`,
   ],
   [
     "Fusões",
-    "Leve " +
-      weapons[0].name +
-      " e " +
-      weapons[1].name +
-      " ao nível 8, sem evoluir. Em um baú lendário, escolha " +
-      fusions[0][0] +
-      ". As duas armas viram uma e liberam um espaço. Não é preciso ter uma passiva.",
+    `Leve ${weapons[0].name} e ${weapons[1].name} ao nível 8. Deixe as duas sem evoluir.`,
+    `Abra um baú lendário e escolha ${fusions[0][0]}.`,
+    "As duas armas viram uma e liberam um espaço. Você pode fazer a fusão sem passiva.",
   ],
   [
     "Slimes",
-    "Seu slime recolhe cristais. Aos 05:00 ele muda de forma de acordo com seu equipamento e seus atributos. Veja as formas descobertas no Livro de Relíquias.",
+    "Seu slime recolhe cristais de experiência para você.",
+    "Aos 05:00, ele muda de forma de acordo com seu equipamento e seus atributos.",
+    "Abra o Livro de Relíquias para ver as formas que já descobriu.",
   ],
   [
     "Relíquias e bênçãos",
-    "No acampamento, gaste moedas em Relíquias para melhorar as próximas aventuras. As bênçãos e passivas que escolher durante a partida só valem até ela terminar.",
+    "No acampamento, abra Relíquias e gaste moedas em melhorias permanentes.",
+    "As bênçãos e passivas escolhidas durante uma aventura só valem até o fim daquela partida.",
   ],
   [
     "Mercado e maldições",
-    "Aproxime-se do mercador e abra o mercado. Leia o ganho e o preço antes de confirmar. A maldição dura até o fim da partida. Você pode sair sem aceitar.",
+    "Aproxime-se do mercador e abra o mercado.",
+    "Compare o benefício do pacto com o preço da maldição. Os efeitos duram até o fim da partida.",
+    "Se o preço for alto demais, saia sem aceitar.",
   ],
   [
     "Chefes e sinos",
-    "Na aventura normal o chefe chega aos 09:00. Leia os avisos no chão e observe o movimento antes de desviar. Cada chefe guarda um sino. Confira os que faltam em Sinos, no menu.",
+    "Na aventura normal, o chefe chega aos 09:00. Observe os avisos no chão e desvie antes do golpe.",
+    "Derrote o chefe para ganhar o sino do bioma. Confira os que faltam em Sinos, no acampamento.",
+    "Reúna os cinco sinos para desafiar o Ceifador.",
   ],
 ];
 export function hintFor(r: Run, guide: Guide) {

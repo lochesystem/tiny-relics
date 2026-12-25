@@ -43,6 +43,50 @@ def check(browser):
         return tab.evaluate('(key) => localStorage.getItem(key)', campaign)
 
     start()
+    tap('settings')
+    state('settings')
+    slider = tab.locator('[data-a="set0"]')
+    tab.keyboard.press("ArrowRight")
+    assert slider.input_value() == "41"
+    bounds = slider.bounding_box()
+    tab.touchscreen.tap(bounds["x"] + bounds["width"]*.72, bounds["y"]+bounds["height"]/2)
+    value = int(slider.input_value())
+    assert 65 <= value <= 80, value
+    tap('set4')
+    assert tab.locator('[data-a="set4"]').get_attribute('aria-checked')=='false'
+    tap('pad')
+    tap('back')
+    state('settings')
+    tap('back')
+    start()
+    tap('settings')
+    assert int(slider.input_value())==value
+    assert tab.locator('[data-a="set4"]').get_attribute('aria-checked')=='false'
+    tap('back')
+    tap('help')
+    state('field')
+    tap('manual')
+    for i in range(9):
+        tap('lesson'+str(i))
+        state('lesson')
+        if i in (3,4):
+            assert tab.locator('.formula canvas').count()==3
+            tap('practice')
+            tap('back')
+            state('lesson')
+        tap('back')
+        state('help')
+    for screen in ['help','settings']:
+        if screen=='settings':
+            tap('back')
+            tap('settings')
+        for w,h in [(320,568),(390,844),(640,360),(853,393),(1366,768)]:
+            tab.set_viewport_size(dict(width=w,height=h))
+            assert tab.evaluate("""()=>Array.from(document.querySelectorAll('.folio button,.folioBody')).every(el=>el.scrollWidth<=el.clientWidth+1)"""),(w,h,screen)
+    tab.set_viewport_size(dict(width=853,height=393))
+    tab.evaluate("localStorage.clear()")
+    print('Guia, treino, som e opções persistentes OK')
+    start()
     begin()
     state('invite')
     tap('noGuide')
@@ -54,6 +98,8 @@ def check(browser):
     tap('pause')
     before = saved()
     tap('help')
+    state('field')
+    tap('manual')
     tap('practice')
     tap('tryEvo')
     tap('tryFusion')
@@ -63,6 +109,8 @@ def check(browser):
     state('pause')
     assert saved() == before
     tap('help')
+    state('field')
+    tap('manual')
     tap('toggleGuide')
     tap('back')
     tap('resume')
@@ -74,19 +122,24 @@ def check(browser):
     begin()
     state('invite')
     tap('learn')
-    tab.wait_for_selector('#coach:not([hidden])')
-    tab.wait_for_timeout(1100)
-    assert tab.locator('#time').inner_text() == '00:00'
-    tab.keyboard.down('d')
-    tab.wait_for_timeout(100)
-    tab.keyboard.up('d')
-    tab.wait_for_function("JSON.parse(localStorage['twin.tiny.v1.guide']).done.includes('move')")
-    tab.keyboard.press('e')
-    tab.wait_for_function("JSON.parse(localStorage['twin.tiny.v1.guide']).mode==='off'")
-    assert tab.locator('#coach').is_hidden()
+    state('field')
+    before=saved()
+    for step in range(12):
+        tab.wait_for_selector(f'#ui[data-step="{step}"]')
+        assert saved()==before
+        if step in (3,5,7,8,10,11):
+            tap('fieldNext')
+        else:
+            tab.wait_for_selector('#fieldPointer:not([hidden])')
+            direction = tab.evaluate("parseFloat(document.getElementById('fieldPointer').style.left)>50?'d':'a'")
+            tab.keyboard.down(direction)
+            tab.wait_for_function("step=>document.querySelector('#ui').dataset.step!==step",arg=str(step))
+            tab.keyboard.up(direction)
+    state('play')
+    assert tab.evaluate("JSON.parse(localStorage['twin.tiny.v1.guide']).mode==='off'")
     tap('pause')
     before = saved()
-    print('Convite, movimento, pausa do relógio e saída OK')
+    print('Treino de campo completo e campanha isolada OK')
     start('?teste=mapas')
     tap('bossSelect')
     tap('land4')

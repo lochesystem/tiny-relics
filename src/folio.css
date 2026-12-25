@@ -1,0 +1,421 @@
+/* Camp reference screens keep the return action outside the scroll area. */
+.folio {
+  --gap: clamp(7px, 1.5cqh, 15px);
+  --edge: clamp(12px, 3.8cqw, 26px);
+  width: 94%;
+  max-height: 95%;
+  padding: var(--edge);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  background: linear-gradient(150deg, #382049fa, #21132ffb);
+  border: 2px solid #b77870;
+  box-shadow:
+    0 0 0 3px #20112c,
+    inset 0 0 0 3px #5c385e,
+    0 7px #12081e;
+  border-radius: 13px;
+  font: 600 clamp(14px, 3.85cqw, 19px)/1.22 var(--reading);
+  text-align: left;
+  color: #fff4e4;
+  animation: pop 0.16s ease-out;
+}
+.folio header {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55em;
+  min-height: 2.2em;
+}
+.folio h2 {
+  font: 700 1.68em/1.12 "Pixelify Sans";
+  letter-spacing: -0.03em;
+}
+.folio header .icon {
+  width: 2.35em;
+  height: 2.35em;
+}
+.folioBody {
+  display: grid;
+  gap: var(--gap);
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding: 4px;
+  margin: -4px;
+  scrollbar-width: thin;
+  scrollbar-color: #a46c95 transparent;
+}
+.folioBody,
+.folioBody * {
+  touch-action: pan-y;
+}
+.folio .group {
+  min-width: 0;
+  background: #1a0e2b99;
+  border: 1px solid #643c62;
+  border-radius: 9px;
+  padding: 0 0.7em 0.25em;
+  display: flex;
+  flex-direction: column;
+}
+.folio h3 {
+  font: 700 0.83em/1.25 var(--reading);
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  color: #ffc579;
+  margin: 0.82em 0 0.26em;
+}
+.folio button {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+  min-height: 44px;
+}
+.folio :is(button, input):is(.focus, :focus-visible) {
+  outline: 2px solid #ffdf87;
+  outline-offset: 0;
+  border-radius: 5px;
+}
+.folio button.focus:before {
+  display: none;
+}
+.folio .chapter,
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  text-align: left;
+  min-height: clamp(44px, 5.8cqh, 61px);
+}
+.folio .group button + button,
+.folio .tune + .tune {
+  border-top: 1px solid #543451;
+}
+.folio .chapter .icon {
+  width: 2.1em;
+  height: 2.1em;
+  flex: none;
+}
+.folio .chapter i {
+  width: 0.55em;
+  height: 0.55em;
+  transform: rotate(45deg);
+  border: solid #cb97b4;
+  border-width: 2px 2px 0 0;
+  margin: 0 0.4em 0 auto;
+  flex: none;
+}
+.folio .btn {
+  border-radius: 7px;
+  font: 700 1.08em/1.15 "Pixelify Sans";
+  padding: 0.46em 0.6em;
+}
+.folio .gold {
+  color: #491f32;
+}
+.folio .guideTools,
+.settingsFoot {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+.folio .guideTools {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--gap);
+}
+.folio .guideTools .gold {
+  grid-column: 1/-1;
+}
+.folio [data-a="back"] {
+  min-width: 5em;
+}
+.folio .switchRow {
+  justify-content: space-between;
+}
+.folio .switchRow i {
+  flex: none;
+  width: 2.6em;
+  height: 1.45em;
+  border-radius: 1em;
+  background: #553858;
+  border: 1px solid #a07996;
+  position: relative;
+  box-shadow: inset 0 2px #150d254d;
+}
+.folio .switchRow i:before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.15em;
+  transform: translateY(-50%);
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  background: #e3cade;
+  box-shadow: 0 2px #24122f66;
+}
+.folio [aria-checked="true"] i {
+  background: #116669;
+  border-color: #5adecf;
+}
+.folio [aria-checked="true"] i:before {
+  left: auto;
+  right: 0.15em;
+  background: #88ffdb;
+}
+.folio .tune {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding-top: 0.4em;
+  font: inherit;
+}
+.folio output {
+  color: #85f2dc;
+  font-variant-numeric: tabular-nums;
+}
+.folio input {
+  grid-column: 1/-1;
+  margin: 0;
+  width: 100%;
+  height: 36px;
+  touch-action: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.folio input::-webkit-slider-runnable-track {
+  height: 7px;
+  background: linear-gradient(90deg, #6be7cc var(--fill), #513654 var(--fill));
+  border-radius: 4px;
+}
+.folio input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  background: #ffcb73;
+  border: 2px solid #fff1ac;
+  border-radius: 5px;
+  box-shadow: 0 2px #933f51;
+}
+.folio input::-moz-range-track {
+  height: 7px;
+  background: linear-gradient(90deg, #6be7cc var(--fill), #513654 var(--fill));
+  border-radius: 4px;
+}
+.folio input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #ffcb73;
+  border: 2px solid #fff1ac;
+  border-radius: 5px;
+}
+.folio .group .btn {
+  margin: 0.35em 0 0.55em;
+  border: 1px solid #946182;
+  font: 600 0.94em var(--reading);
+  min-height: 43px;
+}
+.folio .controls p {
+  font: 400 0.9em/1.35 var(--reading);
+  color: #decadd;
+  margin-bottom: 0.25em;
+}
+.settingsFoot small {
+  margin-right: auto;
+  color: #c7acc7;
+}
+.settingsFoot [data-a="intro"] {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: #dfc4dc;
+}
+@media (orientation: landscape) {
+  .folio {
+    --edge: clamp(11px, 3.3cqh, 27px);
+    --gap: clamp(6px, 2.2cqh, 18px);
+    width: min(95%, 195cqh);
+    font-size: clamp(13px, 1.82cqw, 20px);
+  }
+  .folio header {
+    min-height: 1.9em;
+  }
+  .folio h2 {
+    font-size: 1.55em;
+  }
+  .folio .guideTools {
+    grid-template-columns: 1.45fr 1fr auto;
+    gap: 1.2em;
+  }
+  .folio .guideTools .gold {
+    grid-column: auto;
+  }
+  .topics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .folio .chapter {
+    min-height: clamp(44px, 13cqh, 76px);
+    flex: 1;
+    gap: 0.45em;
+  }
+  .folio .group {
+    padding: 0 0.6em 0.25em;
+  }
+  .folio .chapter .icon {
+    width: 1.88em;
+    height: 1.88em;
+  }
+  .folio .chapter i {
+    display: none;
+  }
+  .preferences {
+    grid-template-columns: 1fr 1fr;
+  }
+  .display {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .folio .display .switchRow {
+    flex: 1;
+  }
+  .folio .controls p {
+    font-size: 0.83em;
+  }
+  .folio .tune {
+    grid-template-columns: 1.15fr 1fr 3.2em;
+    gap: 0.6em;
+    min-height: 42px;
+    padding: 0;
+  }
+  .folio .tune input {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .folio output {
+    text-align: right;
+  }
+  .folio h3 {
+    margin: 0.52em 0 0.15em;
+  }
+  .folio .group .btn {
+    min-height: 38px;
+  }
+}
+@media (orientation: landscape) {
+  .folio .guideTools .gold {
+    grid-column: 1;
+  }
+  .folio:has(.preferences) {
+    --gap: clamp(5px, 1.65cqh, 12px);
+    --edge: clamp(10px, 2.8cqh, 22px);
+  }
+  .folio .tune {
+    min-height: max(35px, 9.4cqh);
+  }
+  .folio .tune input {
+    height: 32px;
+  }
+  .folio .controls p {
+    margin-bottom: 0;
+  }
+  .folio .group .btn {
+    margin: 0.26em 0 0.34em;
+  }
+  .folio .display .switchRow {
+    min-height: 38px;
+  }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  .folio:has(.preferences) header {
+    display: none;
+  }
+  .folio .tune {
+    min-height: 34px;
+  }
+}
+.folio.detail {
+  width: min(94%, 650px);
+}
+.folio.detail header {
+  justify-content: start;
+}
+.folio.detail header small {
+  margin-left: auto;
+  color: #f7c493;
+}
+.folio.detail h2 {
+  font-size: 1.4em;
+}
+.formula {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  color: #ffc46c;
+  font-size: 1.35em;
+  background: #1b102b99;
+  border: 1px solid #714763;
+  border-radius: 9px;
+  padding: 0.25em;
+}
+.formula .icon {
+  height: 2.3em;
+  width: 2.3em;
+}
+.detail ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.detail li {
+  display: flex;
+  align-items: start;
+  gap: 0.7em;
+  font: 500 1em/1.4 var(--reading);
+  padding: 0.68em 0;
+  color: #ffefee;
+}
+.detail li + li {
+  border-top: 1px solid #643d59;
+}
+.detail li:before {
+  counter-increment: step;
+  content: counter(step);
+  font-weight: bold;
+  flex: none;
+  color: #86ffdc;
+  background: #182538;
+  border-radius: 6px;
+  width: 1.6em;
+  text-align: center;
+  line-height: 1.6;
+}
+.lessonFoot {
+  display: flex;
+  gap: 0.7em;
+}
+.lessonFoot button {
+  flex: 1;
+}
+@media (orientation: landscape) {
+  .detail li {
+    padding: 0.42em 0;
+  }
+  .formula .icon {
+    width: 1.95em;
+    height: 1.95em;
+  }
+  .folio.detail {
+    font-size: clamp(14px, 3.8cqh, 18px);
+  }
+}
+.folio .lessonFoot .btn {
+  padding: 0.4em 0.12em;
+  font-size: min(1.1em, 4.5cqw);
+  min-width: 0;
+}

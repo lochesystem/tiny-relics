@@ -2,15 +2,21 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Acampamento • Twin Tails • 0.7.2**
+
+Jogar abre a seleção de biomas. Moedas, sinos, ajuda e configurações ficam no topo. A barra inferior abre Arsenal, Relíquias, Livro e Conquistas. Para rever a abertura, use Configurações → Tela inicial.
+
+O guia organiza nove lições por assunto e mostra as receitas de evolução e fusão com ícones. Em Configurações, arraste as barras ou use esquerda e direita para ajustar volume e zona morta. As opções visuais têm interruptores individuais.
+
 **Geleira dos Ecos • Twin Tails • 0.7.1**
 
 Iria ganhou novas poses de voo, mergulho e guarda aberta nas duas fases. A Geleira tem novos sprites para as oito criaturas comuns e os três elites, também no bestiário. Os golpes e a progressão continuam iguais. [Mapas livres](https://lochesystem.github.io/tiny-relics/?teste=mapas) e [Confronto final](https://lochesystem.github.io/tiny-relics/?teste=ceifador) usam perfis de teste separados da campanha.
 
 ## Primeira aventura
 
-Escolha **Jogar → Bioma → Arma → Entrar**. Na primeira partida da campanha, escolha **Aprender jogando** ou **Jogar sem guia**. O relógio espera pelo primeiro movimento enquanto a dica inicial está ativa. Arraste, use WASD, as setas ou o analógico. Nas dicas, use os botões na tela ou Q para pular e E para encerrar. No controle, use os comandos mapeados como Anterior e Próxima.
+Escolha **Jogar → Bioma → Arma → Entrar**. Na primeira partida, escolha **Aprender jogando** ou **Jogar sem guia**. No treino, siga a seta com o toque, WASD, as setas ou o analógico. Aproxime-se do inimigo para atacar, pegue cristais e equipe uma arma e uma passiva. O treino adianta as armas para o nível 8 e permite experimentar evolução e fusão separadamente. Use **Pular etapa** (Q) ou saia do treino (E) a qualquer momento.
 
-Já tem progresso? Em **Como jogar**, no menu ou na pausa, escolha **Ativar dicas na partida**. No menu, isso reinicia as dicas para a próxima partida. O treino de evolução e fusão é independente e permite comparar os dois resultados sem gastar itens. Veja as receitas no Arsenal fora da partida ou em **Pausa → Mochila e receitas** durante o jogo. Ao terminar, consulte **Dano por fonte**.
+Para repetir o treino, abra **Como jogar** pelo menu ou pela pausa. O treino não consome itens, não rende recompensas e mantém a partida pausada. Para consultar um assunto ou ativar **Dicas na partida**, abra **Manual** no treino. Veja as receitas no Arsenal ou em **Pausa → Mochila e receitas**. Ao terminar, consulte **Dano por fonte**.
 
 [Verificações e limites da versão](docs/0.7.0-validacao.md)
 

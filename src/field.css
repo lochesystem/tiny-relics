@@ -1,0 +1,178 @@
+#ui[data-state="field"] {
+  background: linear-gradient(
+    #160d2bbf,
+    transparent 29%,
+    transparent 68%,
+    #120823cc
+  );
+  pointer-events: none;
+}
+.fieldGuide {
+  position: absolute;
+  inset: 0;
+  font: 600 clamp(14px, min(4.1cqw, 4.4cqh), 20px)/1.28 var(--reading);
+}
+.fieldText,
+.fieldFoot {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(93%, 540px);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 0.32em;
+}
+.fieldText {
+  top: 3%;
+  background: #21132ef5;
+  border: 2px solid #ad7180;
+  border-radius: 10px;
+  box-shadow: 0 4px #130c22;
+  padding: 0.64em 0.75em;
+}
+.fieldText b {
+  color: #ffcc78;
+  font: 700 1.15em "Pixelify Sans";
+}
+.fieldFoot {
+  bottom: 3%;
+  gap: 0.6em;
+}
+.fieldGuide .btn {
+  pointer-events: auto;
+  min-height: 44px;
+  font: 600 0.95em var(--reading);
+  padding: 0.6em 0.85em;
+  background: #281634ed;
+  border: 1px solid #ac7187;
+  box-shadow: 0 3px #1b102b;
+  border-radius: 8px;
+}
+.fieldNav,
+.held {
+  display: flex;
+  gap: 0.55em;
+  align-items: center;
+  justify-content: center;
+}
+.fieldGuide .gold {
+  font: 700 1.22em "Pixelify Sans";
+  background: linear-gradient(#ffdb8c, #ffad4f);
+  border: 2px solid #fff2b6;
+  box-shadow:
+    0 4px #963c40,
+    inset 0 -4px #e48045;
+  padding: 0.35em 0.8em;
+  gap: 0.4em;
+}
+.fieldGuide .icon {
+  width: 2.05em;
+  height: 2.05em;
+}
+.fieldGuide .held {
+  padding: 0.25em 0.5em;
+  background: #1a102dd9;
+  border: 1px solid #a1728e;
+  border-radius: 7px;
+}
+.fieldGuide .focus:before {
+  display: none;
+}
+#fieldPointer {
+  position: absolute;
+  width: clamp(36px, min(14cqw, 14cqh), 80px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -64%);
+  border-radius: 50%;
+  border: 2px dashed #ffdf75;
+  box-shadow:
+    inset 0 0 13px #ff9d2844,
+    0 0 10px #ff9b2a3d;
+}
+#fieldPointer i {
+  position: absolute;
+  bottom: 110%;
+  left: 50%;
+  width: 1.5em;
+  height: 1.4em;
+  filter: drop-shadow(0 3px #4c1e36);
+  animation: pointDown 0.5s ease-in-out infinite alternate;
+}
+#fieldPointer i:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#fff9bf, #ffb326);
+  clip-path: polygon(
+    34% 0,
+    66% 0,
+    66% 44%,
+    100% 44%,
+    100% 60%,
+    82% 60%,
+    82% 76%,
+    65% 76%,
+    65% 90%,
+    55% 90%,
+    55% 100%,
+    45% 100%,
+    45% 90%,
+    35% 90%,
+    35% 76%,
+    18% 76%,
+    18% 60%,
+    0 60%,
+    0 44%,
+    34% 44%
+  );
+}
+@keyframes pointDown {
+  from {
+    transform: translate(-50%, -28%);
+  }
+  to {
+    transform: translate(-50%, 0);
+  }
+}
+#app:has([data-state="field"]) #stick {
+  z-index: 3;
+}
+@media (orientation: landscape) {
+  .fieldText {
+    padding: 0.35em 0.6em;
+    top: 2%;
+  }
+  .fieldFoot {
+    bottom: 3%;
+    width: 94%;
+    justify-content: space-between;
+    flex-direction: row;
+  }
+  .fieldNav .btn {
+    font-size: 0.84em;
+  }
+  .fieldGuide .gold {
+    font-size: 1em;
+  }
+}
+.fieldGuide .gold:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 118%;
+  width: 1.25em;
+  height: 1.25em;
+  background: #ffdf79;
+  clip-path: polygon(33% 0, 67% 0, 67% 45%, 100% 45%, 50% 100%, 0 45%, 33% 45%);
+  animation: pointDown 0.5s ease-in-out infinite alternate;
+}
+@media (orientation: landscape) and (max-width: 700px) {
+  .fieldGuide .btn {
+    font-size: 12px;
+    padding: 0.45em 0.65em;
+  }
+  .fieldText {
+    max-width: 88%;
+  }
+}

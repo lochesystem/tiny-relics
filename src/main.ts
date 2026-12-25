@@ -1,3 +1,6 @@
+import { FieldLesson } from "./fieldLesson";
+import "./field.css";
+import { mark } from "./campMenu";
 import { breakdown } from "./score";
 import { preference, liveLesson, hintFor, lessons, rehearsal } from "./guide";
 import { passiveInfo, recipes } from "./catalog";
@@ -28,6 +31,8 @@ import { art } from "./relicArt";
 import Phaser from "phaser";
 import "./style.css";
 import "./readability.css";
+import "./campMenu.css";
+import "./folio.css";
 import { realms, fresh, unlocked, weapons, clock } from "./data";
 import { Run } from "./run.ts";
 import { View, hero, mobs } from "./draw";
@@ -158,16 +163,25 @@ const row = (s: string, v: any) =>
   '<div class="row"><span>' + s + "</span><b>" + v + "</b></div>";
 const logo = '<h1 class="logo"><span><b>✦</b> TINY <b>✦</b></span>RELICS</h1>';
 const padButtons = ["Confirmar", "Voltar", "Pausa", "Anterior", "Próxima"];
-const input = new Input(save, app, () => state === "play", navigate);
+const input = new Input(
+  save,
+  app,
+  () => state === "play" || state === "field",
+  navigate,
+);
 const list = () =>
-  Array.from(ui.querySelectorAll<HTMLButtonElement>("button:not([hidden])"));
+  Array.from(
+    ui.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
+      'button:not([hidden]),input[type="range"]',
+    ),
+  );
 function select(i: number) {
   const all = list();
   focus = (i + all.length) % all.length || 0;
   all.forEach((b, n) =>
     b.classList.toggle("focus", n === focus && input.last !== "touch"),
   );
-  if (input.last !== "touch" && all[focus]?.closest(".panel"))
+  if (input.last !== "touch" && all[focus]?.closest(".panel,.folioBody"))
     all[focus].scrollIntoView({ block: "nearest" });
 }
 function page(id: string, html: string, idx = 0) {
@@ -186,9 +200,12 @@ function page(id: string, html: string, idx = 0) {
       "bag",
     ].includes(id);
   ui.dataset.state = id;
-  ui.className = id === "intro" || id === "play" ? "" : "shade";
+  ui.className = ["intro", "play", "field"].includes(id) ? "" : "shade";
   ui.innerHTML =
-    id === "intro" || id === "play"
+    id === "intro" ||
+    id === "play" ||
+    ["settings", "help", "lesson"].includes(id) ||
+    (id === "menu" && !demo)
       ? html
       : '<section class="panel">' + html + "</section>";
   paint(ui, view.sprites, mobs);
@@ -261,60 +278,100 @@ function menu() {
   paused = false;
   hud.innerHTML = "";
   song("menu");
+  if (demo) {
+    page(
+      "menu",
+      title("Tiny Relics") +
+        btn("Jogar", "realms", "gold") +
+        btn("Sinos", "bells") +
+        btn("Infinito", "endless") +
+        btn("Treino • Chefes e Morte", "trials") +
+        btn("Ver ataques", "effects") +
+        btn("Ver monstros", "gallery") +
+        btn("Treino • Nauro", "duel") +
+        btn("Treino • Pactos", "merchant") +
+        btn("Treino • Fusões", "combine") +
+        btn("Arsenal", "collection") +
+        btn("Relíquias", "relics") +
+        btn("Livro de Relíquias", "book") +
+        btn("Conquistas", "ach") +
+        btn("Configurações", "settings") +
+        btn("Como jogar", "help") +
+        btn("Tela inicial", "intro"),
+    );
+    return;
+  }
+  const complete = profile && count(save) === 5;
+  const play = profile ? (complete ? "finalFight" : "bossSelect") : "realms";
+  const tools =
+    '<div class="campTools">' +
+    '<span class="wallet" aria-label="' +
+    save.coins +
+    ' moedas">' +
+    mark("coin") +
+    save.coins.toLocaleString("pt-BR") +
+    "</span>" +
+    btn(
+      picture("bell", 0) +
+        "<span>Sinos <strong>" +
+        count(save) +
+        "/5</strong></span>",
+      "bells",
+    ) +
+    '<button data-a="help" title="Como jogar" aria-label="Como jogar">' +
+    mark("help") +
+    "</button>" +
+    '<button data-a="settings" title="Configurações" aria-label="Configurações">' +
+    mark("settings") +
+    "</button></div>";
+  const shortcuts =
+    (profile
+      ? btn("Jogar do início", "realms") +
+        (complete ? btn("Chefes", "bossSelect") : "") +
+        btn("Perfis", "profiles")
+      : "") +
+    (save.soulWins
+      ? btn("Infinito · " + clock(save.infinite[0]), "endless")
+      : "");
+  const dock =
+    '<nav class="campDock" aria-label="Coleções">' +
+    btn(icon(0) + "Arsenal", "collection") +
+    btn(picture("passive", 1) + "Relíquias", "relics") +
+    btn(picture("weapon", 3) + "Livro", "book") +
+    btn(mark("cup") + "Conquistas", "ach") +
+    "</nav>";
   page(
     "menu",
-    tag(
-      profile
-        ? "Teste • " +
-            (profile === "mapas" ? "Mapas livres" : "Confronto final")
-        : "Twin Tails • 0.7.1",
-    ) +
-      title("Tiny Relics") +
+    '<div class="campMenu">' +
+      tools +
+      logo +
       (profile
-        ? (count(save) === 5
-            ? btn("Enfrentar o Ceifador", "finalFight", "gold")
-            : "") +
-          btn(
-            "Ir direto ao chefe",
-            "bossSelect",
-            count(save) === 5 ? "" : "gold",
-          ) +
-          btn("Perfis de teste", "profiles")
+        ? '<div class="campTest">Teste · ' +
+          (profile === "mapas" ? "Mapas livres" : "Confronto final") +
+          "</div>"
         : "") +
+      '<div class="campActions">' +
       btn(
-        profile ? "Jogar do início" : "Jogar",
-        "realms",
-        profile ? "" : "gold",
+        (complete
+          ? "Enfrentar o Ceifador"
+          : profile
+            ? "Ir direto ao chefe"
+            : "Jogar") + ' <i aria-hidden="true"></i>',
+        play,
+        "gold",
       ) +
-      btn('Sinos <span class="count">' + count(save) + "/5</span>", "bells") +
-      (save.soulWins
-        ? btn("Infinito  ·  " + clock(save.infinite[0]), "endless")
-        : "") +
-      (demo ? btn("Treino • Chefes e Morte", "trials") : "") +
-      (demo
-        ? btn("Ver ataques", "effects") +
-          btn("Ver monstros", "gallery") +
-          btn("Treino • Nauro", "duel") +
-          btn("Treino • Pactos", "merchant") +
-          btn("Treino • Fusões", "combine")
-        : "") +
-      btn(
-        'Arsenal <span class="count">' +
-          unlocked(save).filter(Boolean).length +
-          "/23</span>",
-        "collection",
-      ) +
-      btn(
-        'Relíquias <span class="count">' +
-          save.coins.toLocaleString("pt-BR") +
-          " moedas</span>",
-        "relics",
-      ) +
-      btn("Livro de Relíquias", "book") +
-      btn("Conquistas", "ach") +
-      btn("Configurações", "settings") +
-      btn("Como jogar", "help") +
-      btn("Tela inicial", "intro"),
+      (shortcuts ? '<div class="campModes">' + shortcuts + "</div>" : "") +
+      dock +
+      "</div></div>",
+    3,
+  );
+  ui.querySelector("[data-a=book]")!.setAttribute(
+    "aria-label",
+    "Livro de Relíquias",
+  );
+  ui.querySelector("[data-a=collection]")!.setAttribute(
+    "aria-label",
+    "Arsenal, " + unlocked(save).filter(Boolean).length + " de 23 armas",
   );
 }
 function regions() {
@@ -609,41 +666,45 @@ function ach() {
       back(),
   );
 }
-function settings(i = 0) {
+const sliders = ["music", "effects", "dead"] as const;
+const switches = ["particles", "shake", "text"] as const;
+function adjust(id: number, value: number) {
+  const el = ui.querySelector<HTMLInputElement>(`[data-a="set${id}"]`)!;
+  const percent = Math.min(+el.max, Math.max(0, Math.round(value)));
+  el.value = String(percent);
+  el.style.setProperty("--fill", (100 * percent) / +el.max + "%");
+  el.setAttribute("aria-valuetext", percent + "%");
+  el.closest("label")!.querySelector("output")!.textContent = percent + "%";
+  save[sliders[id]] = percent / 100;
+  store();
+  if (paused) volume(save.music * 0.32, save.effects);
+}
+function settings(target = "set0") {
+  const slider = (name: string, index: number) => {
+    const value = Math.round(save[sliders[index]] * 100),
+      max = index === 2 ? 40 : 100;
+    return `<label class="tune"><span>${name}</span><output>${value}%</output>
+ <input type="range" aria-label="${name}" aria-valuetext="${value}%" data-a="set${index}" min="0" max="${max}" value="${value}" style="--fill:${(value * 100) / max}%"></label>`;
+  };
   page(
     "settings",
-    title("Configurações") +
-      [
-        "Música",
-        "Efeitos",
-        "Zona morta",
-        "Partículas",
-        "Tremor",
-        "Dano flutuante",
-      ]
-        .map((v, n) =>
-          btn(
-            row(
-              v,
-              n < 3
-                ? Math.round([save.music, save.effects, save.dead][n] * 100) +
-                    "%"
-                : ["Não", "Sim"][
-                    +[save.particles, save.shake, save.text][n - 3]
-                  ],
-            ),
-            "set" + n,
-          ),
-        )
-        .join("") +
-      btn("Testar e mapear controle", "pad") +
-      btn(
-        document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia",
-        "full",
-      ) +
-      back(),
-    i,
+    `<section class="folio">
+ <header>${title("Configurações")}</header>
+ <div class="folioBody preferences">
+ <section class="group sound"><h3>Som</h3>${slider("Música", 0)}${slider("Efeitos sonoros", 1)}</section>
+ <section class="group controls"><h3>Controle</h3>${slider("Zona morta", 2)}<p>Ignora movimentos leves do analógico.</p>
+ ${btn("Testar e mapear controle", "pad")}</section>
+ <section class="group display"><h3>Imagem</h3>
+ ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
+ ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
+ </div>
+ <div class="settingsFoot"><small>v0.7.2</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ </section>`,
   );
+  for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
+    el.oninput = () => adjust(Number(el.dataset.a!.slice(3)), +el.value);
+  }
+  select(list().findIndex((el) => el.dataset.a === target));
 }
 function padPage(i = 0) {
   page(
@@ -699,45 +760,60 @@ function done(id?: string) {
   guide.done.push(id);
   saveGuide();
 }
+const lessonArt = [
+  picture("slime", 0),
+  icon(0),
+  picture("passive", 0),
+  picture("evolution", 0),
+  picture("fusion", 0),
+  picture("slime", 2),
+  picture("blessing", 0),
+  picture("curse", 0),
+  picture("bell", 0),
+];
+function switchRow(name: string, id: string, checked: boolean) {
+  return `<button class="switchRow" role="switch" aria-checked="${checked}" data-a="${id}"><span>${name}</span><i aria-hidden="true"></i></button>`;
+}
 function help() {
+  const sections = ["Comece aqui", "Fique mais forte", "Aventura"];
+  const chapters = sections
+    .map(
+      (name, j) =>
+        `<section class="group"><h3>${name}</h3>${lessons
+          .slice(j * 3, j * 3 + 3)
+          .map(([label], idx) => {
+            const i = j * 3 + idx;
+            return `<button class="chapter" data-a="lesson${i}">${lessonArt[i]}<span>${label}</span><i aria-hidden="true"></i></button>`;
+          })
+          .join("")}</section>`,
+    )
+    .join("");
   page(
     "help",
-    tag("Guia de aventura") +
-      title("Como jogar") +
-      '<div class="chapters">' +
-      lessons.map(([name], i) => btn(name, "lesson" + i)).join("") +
-      "</div>" +
-      btn("Praticar evolução e fusão", "practice", "gold") +
-      btn(
-        guide.mode === "on" ? "Encerrar guia" : "Ativar dicas na partida",
-        "toggleGuide",
-      ) +
-      back(),
+    `<section class="folio">
+ <header>${icon(3)}${title("Como jogar")}</header>
+ <div class="folioBody topics">${chapters}</div>
+ <div class="guideTools">${btn("Praticar evolução e fusão", "practice", "gold")}${switchRow("Dicas na partida", "toggleGuide", guide.mode === "on")}${back()}</div>
+ </section>`,
     helpCursor,
   );
+  if (helpCursor < lessons.length)
+    list()[helpCursor]?.scrollIntoView({ block: "nearest" });
 }
 function lesson(i: number) {
   helpCursor = i;
+  const recipe = i === 3 || i === 4;
+  const [name, ...steps] = lessons[i];
+  const formula = recipe
+    ? `<div class="formula">${icon(0)} + ${i === 3 ? picture("passive", recipes[0]) : icon(1)} <span>→</span> ${lessonArt[i]}</div>`
+    : "";
   page(
     "lesson",
-    tag("Como jogar • " + (i + 1) + " de " + lessons.length) +
-      title(lessons[i][0]) +
-      "<p>" +
-      lessons[i][1] +
-      "</p>" +
-      (i === 0
-        ? "<p>Nas escolhas, Sortear troca as cartas, Pular abre mão do prêmio e Banir remove uma opção da partida. Cada uso gasta uma carga.</p>"
-        : "") +
-      (i === 1
-        ? "<p>As dicas de combate podem ser puladas com Q ou encerradas com E. No controle, use Anterior ou Próxima.</p>"
-        : "") +
-      (i >= 2 && i <= 4
-        ? btn("Experimentar no treino", "practice", "gold")
-        : "") +
-      (i < lessons.length - 1
-        ? btn("Próximo • " + lessons[i + 1][0], "lesson" + (i + 1))
-        : "") +
-      back(),
+    `<section class="folio detail">
+ <header>${recipe ? "" : lessonArt[i]}${title(name)}<small>${i + 1}/${lessons.length}</small></header>
+ <div class="folioBody">${formula}<ol>${steps.map((step) => "<li>" + step + "</li>").join("")}</ol></div>
+ <div class="lessonFoot">${i >= 2 && i <= 4 ? btn("Praticar", "practice", "gold") : ""}${i < lessons.length - 1 ? btn("Próximo", "lesson" + (i + 1)) : ""}${back()}</div>
+ </section>`,
   );
 }
 let sampleRoute: "fusion" | "evolution" | "base" | undefined;
@@ -807,7 +883,7 @@ function invite() {
     "invite",
     picture("slime", 0, true) +
       title("Quer uma ajuda para começar?") +
-      "<p>Aprenda enquanto joga. Você pode pular quando quiser.</p>" +
+      "<p>Treine com a espada antes de começar. Pode sair a qualquer hora.</p>" +
       btn("Aprender jogando", "learn", "gold") +
       btn("Jogar sem guia", "noGuide"),
   );
@@ -914,15 +990,167 @@ function coach(dt: number) {
   tipAge += dt;
   if ((topic === "xp" || topic === "slime") && tipAge > 4.2) done(topic);
 }
-function guideAction(a: string) {
-  if (
-    a === "learn" ||
-    a === "noGuide" ||
-    (state === "invite" && a === "back")
-  ) {
-    guide.mode = a === "learn" ? "on" : "off";
+let training: FieldLesson | undefined, trainingView: View | undefined;
+let firstLesson = false,
+  fieldTime = 0;
+function enterField(first: boolean) {
+  firstLesson = first;
+  training = new FieldLesson(sfx);
+  trainingView ??= new View();
+  trainingView.cx = 540;
+  trainingView.cy = 240;
+  fieldTime = 0;
+  page("field", "");
+  cover.hidden = true;
+  showTask();
+}
+function showTask() {
+  const f = training!,
+    i = f.step;
+  const captions = [
+    ["Movimento", "Vá até o círculo dourado."],
+    ["Ataque automático", "Chegue perto do inimigo. A espada ataca sozinha."],
+    ["Experiência", "Pegue o cristal azul para subir de nível."],
+    ["Nova arma", "Equipe o cajado para atacar junto com a espada."],
+    ["Combinação", "O cajado atira de longe. Pegue mais um cristal."],
+    ["Passiva", "Equipe a pedra para ganhar 18% de dano."],
+    ["Evolução", "No treino, as armas já estão no nível 8. Abra o baú."],
+    ["Evolução", "Junte a espada e a pedra."],
+    ["Espada evoluída", "O cajado continua equipado. Teste a espada!"],
+    ["Fusão", "Voltamos às duas armas de nível 8. Abra o baú dourado."],
+    ["Fusão", "Una a espada e o cajado."],
+    ["Lâmina Celestial", "Duas armas viraram uma. Você liberou um espaço!"],
+  ][i];
+  const offers: Record<number, string> = {
+    3: icon(1) + weapons[1].name,
+    5: picture("passive", 0) + passiveInfo[0][0],
+    7:
+      icon(0) + " + " + picture("passive", 0) + " → " + picture("evolution", 0),
+    10: icon(0) + " + " + icon(1) + " → " + picture("fusion", 0),
+  };
+  const held =
+    f.r.build.slots
+      .map((s) =>
+        s.fusion >= 0
+          ? picture("fusion", 0)
+          : s.evolved
+            ? picture("evolution", 0)
+            : icon(s.id),
+      )
+      .join("") + (f.r.build.passives[0] ? picture("passive", 0) : "");
+  const reward = f.choice
+    ? btn(
+        offers[i] + (i === 7 ? " Evoluir" : i === 10 ? " Fundir" : ""),
+        "fieldNext",
+        "gold",
+      )
+    : f.demo
+      ? btn(
+          i === 8
+            ? "Testar fusão"
+            : firstLesson
+              ? "Começar partida"
+              : "Concluir treino",
+          "fieldNext",
+          "gold",
+        )
+      : "";
+  ui.dataset.step = String(i);
+  ui.innerHTML = `<div class="fieldGuide"><div class="fieldText"><b>Treino · ${i + 1}/12 · ${captions[0]}</b><span>${captions[1]}</span></div>
+ <div class="fieldFoot">${reward || '<div class="held">' + held + "</div>"}
+ <div class="fieldNav">${!firstLesson ? btn("Manual", "manual") : ""}${i < 11 ? btn("Pular etapa", "fieldSkip") : ""}${btn(firstLesson ? "Jogar sem treino" : "Sair", "fieldExit")}</div></div>
+ <div id="fieldPointer" hidden><i></i></div></div>`;
+  paint(ui, view.sprites, mobs);
+  if (reward) select(0);
+}
+function leaveField() {
+  training = undefined;
+  input.release();
+  if (firstLesson) {
+    guide.mode = "off";
     saveGuide();
-    guiding = guide.mode === "on";
+    guiding = false;
+    run.toastTime = 0;
+    acc = 0;
+    resume();
+  } else if (helpPaused) pause();
+  else menu();
+}
+function fieldAction(a: string) {
+  const f = training!;
+  if (a === "fieldExit" || a === "back" || a === "next") {
+    leaveField();
+    return;
+  }
+  if (a === "manual" && !firstLesson) {
+    training = undefined;
+    help();
+    return;
+  }
+  if (a === "fieldSkip" || a === "prev" || a === "fieldNext") {
+    if (f.step === 11) {
+      leaveField();
+      return;
+    }
+    input.release();
+    f.advance();
+    showTask();
+  }
+}
+function drawField(g: CanvasRenderingContext2D, dt: number) {
+  const f = training!,
+    v = trainingView!;
+  const [x, y] = input.vector();
+  fieldTime += dt;
+  while (fieldTime >= 1 / 60) {
+    const before = f.step;
+    f.tick(1 / 60, x, y);
+    fieldTime -= 1 / 60;
+    if (before !== f.step) {
+      if (f.choice) input.release();
+      showTask();
+      break;
+    }
+  }
+  const w = g.canvas.width,
+    h = g.canvas.height;
+  const inv = f.r.inv;
+  f.r.inv = 0;
+  v.draw(g, f.r, w, h, dt);
+  f.r.inv = inv;
+  const point = f.target,
+    camera = f.r.camera;
+  const arrow = $("fieldPointer");
+  arrow.hidden = !point;
+  if (point && camera) {
+    arrow.style.left = (100 * (point.x - camera.left)) / w + "%";
+    arrow.style.top = (100 * (point.y - camera.top)) / h + "%";
+  }
+  if (!f.step) {
+    const mode =
+      input.last === "touch"
+        ? "Arraste"
+        : input.last === "pad"
+          ? "Use o analógico"
+          : "Use WASD ou as setas";
+    const text = mode + " até o círculo dourado.";
+    const span = ui.querySelector(".fieldText span")!;
+    if (span.textContent !== text) span.textContent = text;
+  }
+}
+function guideAction(a: string) {
+  if (state === "field") {
+    fieldAction(a);
+    return true;
+  }
+  if (a === "learn") {
+    enterField(true);
+    return true;
+  }
+  if (a === "noGuide" || (state === "invite" && a === "back")) {
+    guide.mode = "off";
+    saveGuide();
+    guiding = false;
     run.toastTime = 0;
     resume();
     return true;
@@ -930,7 +1158,7 @@ function guideAction(a: string) {
   if (a === "help") {
     helpPaused = state === "pause";
     helpCursor = 0;
-    help();
+    enterField(false);
     return true;
   }
   if (a === "toggleGuide") {
@@ -942,7 +1170,11 @@ function guideAction(a: string) {
     guiding = helpPaused && guide.mode === "on" && !run.infinite && !shortcut;
     saveGuide();
     helpCursor = lessons.length + 1;
-    help();
+    ui.querySelector('[data-a="toggleGuide"]')!.setAttribute(
+      "aria-checked",
+      String(guide.mode === "on"),
+    );
+    select(helpCursor);
     return true;
   }
   if (a.startsWith("lesson")) {
@@ -1859,12 +2091,15 @@ function action(a: string, dir = 1) {
     }
     if (state === "play") pause();
     else if (state === "pause" || state === "quit") resume();
-    else if (state === "pad") settings(6);
+    else if (state === "pad") settings("pad");
     else if (state === "menu") intro();
     else if (state === "connections") collection();
     else if (state === "arsenal") regions();
-    else if (state === "settings" && paused) pause();
-    else if (!["intro", "chest", "level"].includes(state)) menu();
+    else if (state === "settings") {
+      if (paused) pause();
+      else menu();
+      select(list().findIndex((el) => el.dataset.a === "settings"));
+    } else if (!["intro", "chest", "level"].includes(state)) menu();
     return;
   }
   if (a === "bag") {
@@ -1972,19 +2207,19 @@ function action(a: string, dir = 1) {
   }
   if (a === "ach") ach();
   if (a === "settings") settings();
-  if (/^set\d/.test(a)) {
-    if (n < 3) {
-      const k = (["music", "effects", "dead"] as const)[n],
-        max = n === 2 ? 0.4 : 1,
-        step = n === 2 ? 0.05 : 0.1;
-      let v = Math.round((save[k] + dir * step) * 100) / 100;
-      save[k] = v > max ? 0 : v < 0 ? max : v;
-    } else {
-      const k = (["particles", "shake", "text"] as const)[n - 3];
+  if (/^set[0-5]$/.test(a) && state === "settings") {
+    if (n < 3) adjust(n, save[sliders[n]] * 100 + dir * (n === 2 ? 1 : 5));
+    else {
+      const k = switches[n - 3];
       save[k] = !save[k];
+      ui.querySelector('[data-a="' + a + '"]')!.setAttribute(
+        "aria-checked",
+        String(save[k]),
+      );
+      store();
+      if (paused) volume(save.music * 0.32, save.effects);
     }
-    store();
-    settings(n);
+    return;
   }
   if (a === "pad") padPage();
   if (a.startsWith("bind")) {
@@ -2038,13 +2273,21 @@ async function fullscreen() {
         // Some browsers manage rotation themselves.
       }
     }
-    settings(7);
+    if (state === "settings") settings("full");
   } catch {
     if (state === "settings")
-      list()[7].textContent = "Indisponível neste navegador";
+      ui.querySelector('[data-a="full"]')!.textContent =
+        "Indisponível neste navegador";
   }
 }
 function navigate(a: string) {
+  if (state === "field") {
+    if (a === "pause") return;
+    else if (a === "ok" && (training!.choice || training!.demo))
+      fieldAction("fieldNext");
+    else if (["back", "pause", "next", "prev"].includes(a)) fieldAction(a);
+    return;
+  }
   if (state === "studio") {
     if (["ok", "pause", "back"].includes(a)) skipStudio?.();
     return;
@@ -2084,11 +2327,38 @@ function navigate(a: string) {
       connections();
       return;
     }
-    list()[focus]?.click();
+    const active = list()[focus];
+    if (active instanceof HTMLInputElement) action(active.dataset.a!);
+    else active?.click();
     return;
   }
   const horizontal = ["left", "right", "prev", "next"].includes(a),
     dir = ["left", "prev", "up"].includes(a) ? -1 : 1;
+  if (
+    state === "menu" &&
+    !demo &&
+    ["up", "down", "left", "right"].includes(a)
+  ) {
+    const buttons = list(),
+      current = buttons[focus];
+    const rows = [
+      ".campTools",
+      ".campActions > .gold",
+      ".campModes",
+      ".campDock",
+    ]
+      .map((selector) => buttons.filter((b) => b.closest(selector)))
+      .filter((group) => group.length);
+    const row = rows.findIndex((group) => group.includes(current));
+    const line = rows[row];
+    const adjacent = rows[(row + dir + rows.length) % rows.length];
+    const target =
+      horizontal && line.length > 1
+        ? line[(line.indexOf(current) + dir + line.length) % line.length]
+        : adjacent[Math.min(line.indexOf(current), adjacent.length - 1)];
+    select(buttons.indexOf(target));
+    return;
+  }
   if (state === "book" && (a === "prev" || a === "next")) {
     action(a === "prev" ? "prevPage" : "nextPage");
     return;
@@ -2118,8 +2388,17 @@ function navigate(a: string) {
     arsenal();
     return;
   }
-  if (state === "settings" && horizontal && focus < 6) {
-    action("set" + focus, dir);
+  if (state === "help" && horizontal && focus < lessons.length) {
+    const across = window.matchMedia("(orientation:landscape)").matches;
+    select((focus + (across ? 3 : 1) * dir + lessons.length) % lessons.length);
+    return;
+  }
+  if (
+    state === "settings" &&
+    horizontal &&
+    list()[focus]?.dataset.a?.startsWith("set")
+  ) {
+    action(list()[focus].dataset.a!, dir);
     return;
   }
   if (state === "arsenal" && a === "up" && focus === weapons.length) {
@@ -2132,6 +2411,11 @@ function navigate(a: string) {
   }
   if (["up", "down", "left", "right"].includes(a)) select(focus + dir);
 }
+ui.addEventListener("focusin", (e) => {
+  if (!["settings", "help", "lesson"].includes(state)) return;
+  const i = list().findIndex((el) => el === e.target);
+  if (i >= 0) select(i);
+});
 app.addEventListener("pointerdown", (e) => {
   input.last = "touch";
   if (!(e.target as Element).closest(".titleSound")) unlockAudio();
@@ -2305,6 +2589,10 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
   }
   if (!cover.hidden && state !== "studio") animateCamp(elapsed);
   input.poll(performance.now());
+  if (state === "field") {
+    drawField(g, dt);
+    return;
+  }
   if (state === "pad") {
     const p = input.pad;
     $("padInfo").textContent = p

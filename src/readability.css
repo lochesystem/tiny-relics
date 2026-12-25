@@ -291,30 +291,17 @@
 #ui[data-state="menu"] .panel [data-a="help"] {
   grid-column: auto;
 }
-#ui:is(
-    [data-state="invite"],
-    [data-state="lesson"],
-    [data-state="help"],
-    [data-state="practice"]
-  )
-  .panel {
+#ui:is([data-state="invite"], [data-state="practice"]) .panel {
   width: min(95%, 660px);
   padding: clamp(12px, 3cqh, 26px);
   gap: max(9px, 2cqh);
 }
-#ui:is(
-    [data-state="invite"],
-    [data-state="lesson"],
-    [data-state="help"],
-    [data-state="practice"]
-  )
-  .btn {
+#ui:is([data-state="invite"], [data-state="practice"]) .btn {
   min-height: 44px;
   padding: 7px 10px;
   font-size: clamp(16px, 3.2cqh, 23px);
 }
-#ui:is([data-state="invite"], [data-state="lesson"], [data-state="practice"])
-  p {
+#ui:is([data-state="invite"], [data-state="practice"]) p {
   font: 500 clamp(16px, 2.6cqh, 21px)/1.4 var(--reading);
   text-wrap: balance;
 }
@@ -325,11 +312,6 @@
   align-self: center;
   width: 64px;
   height: 64px;
-}
-.chapters {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 9px;
 }
 .paths {
   display: flex;
@@ -495,9 +477,6 @@
   }
 }
 @container (orientation:portrait) {
-  .chapters {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .paths {
     flex-direction: column;
   }
@@ -522,21 +501,6 @@
   color: #fff4de;
 }
 @container (orientation:landscape) {
-  #ui[data-state="help"] .panel {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-  }
-  #ui[data-state="help"] :is(h2, .chapters, [data-a="practice"]) {
-    grid-column: 1/-1;
-  }
-  #ui[data-state="help"] .tag {
-    display: none;
-  }
-  #ui[data-state="help"] .btn {
-    font-size: clamp(15px, 3cqh, 21px);
-    padding: 4px;
-  }
   #ui[data-state="arsenal"] .panel {
     width: min(96%, 171cqh);
     grid-template-columns: 35% minmax(0, 1fr);
@@ -643,9 +607,6 @@
 #ui[data-state="realms"] .panel .land b {
   font-size: clamp(16px, 3cqh, 25px);
   line-height: 1.1;
-}
-#ui[data-state="help"] .panel [data-a="back"] {
-  grid-column: auto;
 }
 #ui[data-state="damage"] .panel .btn {
   position: static;
