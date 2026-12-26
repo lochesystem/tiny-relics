@@ -816,3 +816,27 @@
     border-inline-width: 4px;
   }
 }
+
+/* Keep the recipe title and return action visible at both scroll limits. */
+#ui[data-state="connections"] .recipeList {
+  margin: 0 0 4px;
+  padding: 0;
+  flex: 1 1 auto;
+  grid-auto-rows: max-content;
+  gap: clamp(6px, 1.5cqh, 12px);
+  scrollbar-gutter: stable;
+}
+.recipeList .formula {
+  justify-content: flex-start;
+  border: 1px solid #684261;
+  border-radius: 9px;
+  gap: clamp(8px, 2cqh, 14px);
+}
+.recipeList .icon {
+  flex: none;
+  width: clamp(34px, 10cqh, 50px);
+  height: clamp(34px, 10cqh, 50px);
+}
+.recipeList b {
+  color: #ffda86;
+}

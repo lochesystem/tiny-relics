@@ -1,4 +1,4 @@
-import { neighbor } from "./navigation";
+import { neighbor, scrollMenu } from "./navigation";
 import { cardFlip, fxSheet, stamp } from "./talentArt";
 import { token } from "./progression";
 import { heroes, available, normalize } from "./heroes";
@@ -524,6 +524,7 @@ function connections() {
     "connections",
     tag("Combinações") +
       title(weapons[id].name) +
+      '<div class="folioBody recipeList">' +
       line(
         picture("passive", pass),
         passiveInfo[pass][0],
@@ -552,6 +553,7 @@ function connections() {
           );
         })
         .join("") +
+      "</div>" +
       back(),
   );
 }
@@ -2772,8 +2774,10 @@ function navigate(a: string) {
     }
     return;
   }
-  if (state === "damage" && ["up", "down"].includes(a)) {
-    ui.querySelector(".panel")!.scrollBy({ top: dir * 85 });
+  if (["damage", "connections"].includes(state) && ["up", "down"].includes(a)) {
+    ui.querySelector(
+      state === "connections" ? ".recipeList" : ".panel",
+    )!.scrollBy({ top: dir * 85 });
     return;
   }
   if (
@@ -2989,6 +2993,8 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
   }
   if (!cover.hidden && state !== "studio") animateCamp(elapsed);
   input.poll(performance.now());
+  if (input.pad && !input.play() && input.bind === -1)
+    scrollMenu(ui, input.pad.axes, save.dead, dt);
   if (state === "tryout") {
     drawTrial(g, dt);
     return;

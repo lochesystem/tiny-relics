@@ -40,3 +40,45 @@ export function neighbor(items: Target[], current: number, direction: string) {
   });
   return best;
 }
+
+// The right stick reads the current menu without sending navigation actions.
+export function scrollMenu(
+  ui: HTMLElement,
+  axes: readonly number[],
+  dead: number,
+  dt: number,
+) {
+  const x = axes[2] ?? 0,
+    y = axes[3] ?? 0;
+  const vertical = Math.abs(y) >= Math.abs(x);
+  const value = vertical ? y : x;
+  const threshold = Math.max(0.15, dead);
+  if (Math.abs(value) <= threshold) return;
+
+  const canScroll = (el: HTMLElement) => {
+    const overflow = vertical
+      ? el.scrollHeight - el.clientHeight
+      : el.scrollWidth - el.clientWidth;
+    if (overflow <= 1) return false;
+    const css = getComputedStyle(el);
+    return ["auto", "scroll"].includes(
+      vertical ? css.overflowY : css.overflowX,
+    );
+  };
+  const inner = Array.from(
+    ui.querySelectorAll<HTMLElement>(".folioBody,.armGrid,#sheet,.scroll"),
+  );
+  const panel = ui.querySelector<HTMLElement>(".panel");
+  const area =
+    inner.find((el) => el.querySelector(".focus") && canScroll(el)) ??
+    inner.find(canScroll) ??
+    (panel && canScroll(panel) ? panel : null);
+  if (!area) return;
+  const strength = (Math.abs(value) - threshold) / (1 - threshold);
+  const span = vertical ? area.clientHeight : area.clientWidth;
+  const delta =
+    Math.sign(value) *
+    Math.max(1, Math.round(Math.max(360, span * 1.8) * strength * dt));
+  if (vertical) area.scrollTop += delta;
+  else area.scrollLeft += delta;
+}

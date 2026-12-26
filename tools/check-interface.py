@@ -312,6 +312,28 @@ def check(browser):
     focused('inspect0')
     pad(0)
     state('connections')
+    focused('back')
+    recipes=tab.locator('.recipeList')
+    def position():
+        return recipes.evaluate('el=>el.scrollTop')
+    assert position()==0 and recipes.evaluate('el=>el.scrollHeight>el.clientHeight')
+    button=tab.locator('[data-a="back"]').first
+    tab.wait_for_timeout(240)
+    top=button.bounding_box()['y']
+    pad(axes=(0,0,0,.1))
+    assert position()==0
+    pad(axes=(0,0,0,1))
+    assert position()>0
+    focused('back')
+    assert abs(button.bounding_box()['y']-top)<1
+    recipes.evaluate('el=>el.scrollTop=el.scrollHeight')
+    bottom=position()
+    pad(axes=(0,0,0,-1))
+    assert position()<bottom
+    focused('back')
+    tab.keyboard.press('ArrowUp')
+    assert position()<bottom
+    print('Receitas e rolagem independente OK')
     tap('back')
     tap('back')
     tap('realms')
