@@ -3396,6 +3396,7 @@ init().catch((e) => {
   console.error(e);
 });
 if (
+  import.meta.env.MODE !== "android" &&
   import.meta.env.PROD &&
   location.protocol !== "file:" &&
   "serviceWorker" in navigator
@@ -3403,3 +3404,16 @@ if (
   navigator.serviceWorker
     .register("./sw.js", { updateViaCache: "none" })
     .catch(console.warn);
+
+if (import.meta.env.MODE === "android") {
+  Object.assign(window, {
+    tinyBack() {
+      if (state === "intro") return false;
+      action("back");
+      return true;
+    },
+    tinyPause() {
+      if (state === "play") pause();
+    },
+  });
+}

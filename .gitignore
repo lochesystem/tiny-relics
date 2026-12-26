@@ -2,3 +2,9 @@ node_modules
 dist
 *.log
 .DS_Store
+
+android/out/
+*.p12
+*.jks
+*.keystore
+Tiny-Relics-Senha.txt
