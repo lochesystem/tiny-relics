@@ -1644,6 +1644,14 @@ export class Run {
       if (this.sea.reflect(this, b, before)) return false;
       if (dist(p, b) < 13 && this.talent.block(this, before, b)) return false;
       if (dist(p, b) < 9) {
+        if (
+          k === -1 &&
+          b.source?.k === 3 &&
+          b.insignia === undefined &&
+          !this.ritual?.hunt &&
+          this.inv <= 0
+        )
+          this.effect(b, "impact", "#ff8228", 0.27, 18, b.a);
         this.hurt(this.boss || this.time > 360 ? 11 : 7, "bullet");
         return false;
       }
@@ -2007,6 +2015,15 @@ export class Run {
           e.charge = 1.06;
         }
         if (pattern === 1) {
+          if (!this.forest)
+            this.effect(
+              { x: e.x + Math.cos(a) * 10, y: e.y + Math.sin(a) * 10 },
+              "release",
+              "#ff8228",
+              0.2,
+              13,
+              a,
+            );
           const count = this.forest ? 2 : 1;
           for (let i = 0; i < count; i++)
             this.shoot(

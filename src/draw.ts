@@ -1,3 +1,4 @@
+import { cinder } from "./cinder.ts";
 import { contactCel } from "./contactArt.ts";
 import { guardCel } from "./oldGuard.ts";
 import { archery, bowOffset, holdBow } from "./bowArt.ts";
@@ -276,6 +277,7 @@ export class View {
     }
     return el;
   }
+  blinkOnInvulnerability = true;
   private labels = new Set<number>();
   cx = 540;
   cy = 240;
@@ -454,7 +456,8 @@ export class View {
     // still handles depth relative to foreground props outside of combat.
     let overlapping = false;
     const drawHero = () => {
-      if (r.inv > 0 && Math.floor(t * 14) % 2) g.globalAlpha = 0.64;
+      if (this.blinkOnInvulnerability && r.inv > 0 && Math.floor(t * 14) % 2)
+        g.globalAlpha = 0.64;
       player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1, lead, r);
     };
     tideFx(g, r, false);
@@ -758,6 +761,12 @@ export class View {
         phantomBlade(g, x, y, a, t, r.ritual.phase);
         continue;
       }
+      if (id === -1 && b.source?.k === 3) {
+        const pose = 11 - (Math.floor(Math.max(0, b.life) * 20) % 12);
+        light(g, x, y, 13, "#ff5422");
+        blit(g, cinder("flight", pose), x, y, 48, a);
+        continue;
+      }
       const c = id === -2 ? "#ff7aca" : evil ? "#ff6446" : shotColors[id];
       const d =
         id === 11
@@ -845,7 +854,9 @@ export class View {
       g.save();
       g.globalAlpha =
         min(1, (1 - u) * 3) * (b && f.kind !== "number" ? 0.57 : 1);
-      if (f.kind === "surf") {
+      if (f.kind === "release" || f.kind === "impact") {
+        blit(g, cinder(f.kind, pose), x, y, 48, f.a);
+      } else if (f.kind === "surf") {
         if (detailed && pose < 4) light(g, x, y, rad, f.color);
         if (detailed || rad > 24) blit(g, bloom(f.style, pose), x, y, rad * 2);
       } else if (f.kind === "oath")
