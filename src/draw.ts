@@ -150,7 +150,22 @@ export function player(
   g.drawImage(image, -3, -12, 16, 16);
   g.restore();
 }
-type Terrain = ReturnType<typeof dungeon>;
+type Terrain = Omit<ReturnType<typeof dungeon>, "drawFront"> & {
+  drawFront(
+    g: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    t?: number,
+  ): void;
+  drawGround?(
+    g: CanvasRenderingContext2D,
+    l: number,
+    top: number,
+    w: number,
+    h: number,
+    t: number,
+  ): void;
+};
 // Yield to input and painting without accumulating timer delays on Chromium.
 const scheduler = (
   globalThis as typeof globalThis & {
@@ -235,6 +250,7 @@ export class View {
       y = wood ? 110 : 26;
     c.translate(-x, -y);
     c.drawImage(map.floor, 0, 0);
+    map.drawGround?.(c, x, y, 250, 124, 0);
     for (const b of map.obstacles)
       if (b.x >= x - 35 && b.x < x + 285 && b.y >= y && b.y < y + 124)
         map.drawFront(c, b.x, b.y);
@@ -280,6 +296,7 @@ export class View {
     g.imageSmoothingEnabled = false;
     g.translate(-l, -top);
     g.drawImage(this.map.floor, l, top, w, h, l, top, w, h);
+    this.map.drawGround?.(g, l, top, w, h, t);
     if (r.region >= 3 && top < 69) skyline(g, r.region === 3, l, w, t);
     if (r.reaper) {
       g.fillStyle = "#160b2d5e";
@@ -290,7 +307,10 @@ export class View {
       g.fillRect(Math.round(x), Math.round(y), b, h);
     };
     const visible = (q: { x: number; y: number }) =>
-      q.x > l - 45 && q.x < l + w + 45 && q.y > top - 20 && q.y < top + h + 56;
+      q.x > l - 45 &&
+      q.x < l + w + 45 &&
+      q.y > top - 20 &&
+      q.y < top + h + (r.region === 4 ? 86 : 56);
     function ring(
       x: number,
       y: number,
@@ -464,11 +484,11 @@ export class View {
           (r.region > 0 &&
             Math.abs(p.x - e.x) < 32 &&
             p.y < e.y &&
-            p.y > e.y - 70) ||
+            p.y > e.y - (r.region === 4 ? 84 : 70)) ||
           (b && Math.abs(b.x - e.x) < 55 && Math.abs(b.y - e.y) < 85)
         )
           g.globalAlpha = 0.4;
-        this.map.drawFront(g, e.x, e.y);
+        this.map.drawFront(g, e.x, e.y, t);
         g.restore();
         continue;
       }
