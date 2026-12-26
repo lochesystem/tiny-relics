@@ -19,6 +19,13 @@ def check(browser):
     tab.on('pageerror', lambda e: errors.append(str(e)))
     campaign = 'twin.tiny.v1'
 
+    def resize(size):
+        # Chromium cannot resize a fullscreen window through the test protocol.
+        if tab.evaluate('!!document.fullscreenElement'):
+            tab.evaluate('document.exitFullscreen()')
+            tab.wait_for_timeout(180)
+        tab.set_viewport_size(size)
+
     def state(s):
         tab.wait_for_selector('#ui[data-state="' + s + '"]', state='attached')
 
@@ -81,9 +88,9 @@ def check(browser):
             tap('back')
             tap('settings')
         for w,h in [(320,568),(390,844),(640,360),(853,393),(1366,768)]:
-            tab.set_viewport_size(dict(width=w,height=h))
+            resize(dict(width=w,height=h))
             assert tab.evaluate("""()=>Array.from(document.querySelectorAll('.folio button,.folioBody')).every(el=>el.scrollWidth<=el.clientWidth+1)"""),(w,h,screen)
-    tab.set_viewport_size(dict(width=853,height=393))
+    resize(dict(width=853,height=393))
     tab.evaluate("localStorage.clear()")
     print('Guia, treino, som e opções persistentes OK')
     start()
@@ -118,7 +125,7 @@ def check(browser):
     print('Recusa, recarga, treino isolado e retomada OK')
     original_size = tab.viewport_size
     for w,h in [(320,568),(360,708),(390,844),(430,932),(768,1024),(853,393)]:
-        tab.set_viewport_size(dict(width=w,height=h))
+        resize(dict(width=w,height=h))
         tab.wait_for_timeout(120)
         issues=tab.evaluate("""()=>{
           const head=document.querySelector('#hud header')
@@ -140,7 +147,7 @@ def check(browser):
           return bad
         }""")
         assert not issues,(w,h,issues)
-    tab.set_viewport_size(original_size)
+    resize(original_size)
     print('HUD em retrato e paisagem OK')
     tap('pause')
     tab.evaluate('localStorage.clear()')
@@ -188,7 +195,7 @@ def check(browser):
         tap('collection')
         assert tab.locator('.socket:not(.sealed)').count() == count
         for w,h in [(640,360),(853,393),(915,412),(1366,768),(1536,691),(390,844)]:
-            tab.set_viewport_size(dict(width=w,height=h))
+            resize(dict(width=w,height=h))
             tab.wait_for_timeout(220)
             issues = tab.evaluate("""async()=>{
               await document.fonts.ready
@@ -208,7 +215,7 @@ def check(browser):
         state('collection')
         assert tab.locator('[aria-pressed=true]').get_attribute('data-a')=='inspect22'
         tap('back')
-        tab.set_viewport_size(dict(width=853,height=393))
+        resize(dict(width=853,height=393))
         tap('realms')
         assert tab.evaluate("Array.from(document.querySelectorAll('.land')).every(b=>b.scrollHeight<=b.clientHeight+2)")
         print('Coleção e biomas OK',count)
@@ -220,7 +227,7 @@ def check(browser):
         tap('party')
         assert tab.locator('.recruit').count()==7
         for w,h in [(320,568),(390,844),(1536,691),(1366,768),(853,393)]:
-            tab.set_viewport_size(dict(width=w,height=h))
+            resize(dict(width=w,height=h))
             tab.wait_for_timeout(200)
             tap('recruit5')
             tap('goals')
@@ -279,11 +286,17 @@ def check(browser):
     def columns(selector):
         return tab.locator(selector).evaluate("""e=>getComputedStyle(e).gridTemplateColumns.split(' ').length""")
 
+    pad(0)
+    state('party')
+    focused('recruit1')
+    assert saved()==clean
     tab.evaluate("localStorage.removeItem('twin.tiny.validacao.mapas')")
     start('?teste=mapas')
+    if tab.evaluate('document.fullscreenEnabled'):
+        tab.wait_for_function('!!document.fullscreenElement')
     tap('book')
     for w,h in [(853,393),(360,708)]:
-        tab.set_viewport_size(dict(width=w,height=h))
+        resize(dict(width=w,height=h))
         tab.wait_for_timeout(160)
         cols=columns('.shelf')
         pad(13)
@@ -304,7 +317,7 @@ def check(browser):
     pad(4)
     pad(1)
     state('menu')
-    tab.set_viewport_size(dict(width=853,height=393))
+    resize(dict(width=853,height=393))
     tap('collection')
     pad(13)
     focused('inspect'+str(columns('.armGrid')))
@@ -357,6 +370,29 @@ def check(browser):
     focused('recruit3')
     pad(12)
     focused('recruit0')
+    pad(15)
+    pad(15)
+    focused('recruit2')
+    pad(13)
+    focused('recruit5')
+    pad(0)
+    state('arsenal')
+    assert 'Amaldiçoado' in tab.locator('.heroBar').inner_text()
+    assert tab.evaluate("JSON.parse(localStorage['twin.tiny.validacao.mapas']).hero")==5
+    tap('party')
+    pad(12)
+    focused('recruit2')
+    pad(0)
+    state('arsenal')
+    assert 'Feiticeira' in tab.locator('.heroBar').inner_text()
+    print('A confirma diretamente o herói destacado OK')
+
+    if tab.evaluate('document.fullscreenEnabled'):
+        assert not tab.evaluate('!!document.fullscreenElement')
+        tap('begin')
+        state('play')
+        tab.wait_for_function('!!document.fullscreenElement')
+        print('Tela cheia no início e na partida OK')
     print('Direcional, analógico, páginas e confirmação OK')
 
     assert not errors,errors

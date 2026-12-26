@@ -4,7 +4,7 @@
 
 **Publicação**
 
-Manter `?teste=mapas` e `?teste=ceifador` no GitHub Pages até pedido explícito de remoção. Validar os dois perfis sem alterar o progresso da campanha normal.
+Publicar as atualizações do Tiny Relics no GitHub Pages após os testes, sem pedir nova confirmação. Manter `?teste=mapas` e `?teste=ceifador` no GitHub Pages até pedido explícito de remoção. Validar os dois perfis sem alterar o progresso da campanha normal.
 
 Este é o registro de prioridades do projeto. Consulte o [histórico da 0.7.0](docs/0.7.0-validacao.md). A ordem abaixo vale mais que as estimativas, que são orçamentos iniciais e dependem de revisão visual, testes e escopo acordado.
 

@@ -1478,6 +1478,7 @@ function guideAction(a: string) {
 }
 
 function begin() {
+  void fullscreen(true);
   topic = cardTip = "";
   const eligible = !demo && !shortcut && !endless;
   guiding = eligible && guide.mode === "on";
@@ -2563,7 +2564,10 @@ function action(a: string, dir = 1) {
     begin();
     return;
   }
-  if (a === "menu") menu();
+  if (a === "menu") {
+    if (state === "intro") void fullscreen(true);
+    menu();
+  }
   if (a === "intro") intro();
   if (a === "collection") collection();
   if (/^inspect\d+$/.test(a)) {
@@ -2650,11 +2654,37 @@ function action(a: string, dir = 1) {
     pick(Number(a.slice(4)));
   }
 }
-async function fullscreen() {
+let fullscreenPending = false;
+let retryFullscreen = false;
+
+// A gamepad press can be accepted by the game without activating the browser.
+function retryOnGesture(event: Event) {
+  if (!retryFullscreen || !event.isTrusted) return;
+  if (
+    event.target instanceof Element &&
+    event.target.closest('[data-a="full"]')
+  )
+    return;
+  void fullscreen(true);
+}
+app.addEventListener("click", retryOnGesture, true);
+window.addEventListener("keydown", retryOnGesture, true);
+
+async function fullscreen(enterOnly = false) {
+  if (fullscreenPending) return;
+  retryFullscreen = false;
+  if (
+    enterOnly &&
+    (document.fullscreenElement || document.fullscreenEnabled === false)
+  )
+    return;
+  fullscreenPending = true;
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
     else {
-      await document.documentElement.requestFullscreen();
+      await document.documentElement.requestFullscreen({
+        navigationUI: "hide",
+      });
       try {
         screen.orientation?.unlock?.();
       } catch {
@@ -2663,9 +2693,14 @@ async function fullscreen() {
     }
     if (state === "settings") settings("full");
   } catch {
-    if (state === "settings")
+    if (enterOnly) {
+      retryFullscreen =
+        !navigator.userActivation?.isActive && !!document.fullscreenEnabled;
+    } else if (state === "settings")
       ui.querySelector('[data-a="full"]')!.textContent =
         "Indisponível neste navegador";
+  } finally {
+    fullscreenPending = false;
   }
 }
 function moveFocus(direction: string) {
@@ -2747,6 +2782,12 @@ function navigate(a: string) {
       return;
     }
     const active = list()[focus];
+    if (state === "party" && active?.classList.contains("recruit")) {
+      // Touch previews a card. With a controller the focus already previews it.
+      if (available(save, browsing, !!profile || demo)) action("acceptHero");
+      else select(focus);
+      return;
+    }
     if (active instanceof HTMLInputElement) action(active.dataset.a!);
     else active?.click();
     return;
