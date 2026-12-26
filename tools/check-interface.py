@@ -186,6 +186,53 @@ def check(browser):
         tap('realms')
         assert tab.evaluate("Array.from(document.querySelectorAll('.land')).every(b=>b.scrollHeight<=b.clientHeight+2)")
         print('Coleção e biomas OK',count)
+    before = saved()
+    for flag in ['mapas','ceifador']:
+        start('?teste='+flag)
+        tap('realms')
+        tap('land0')
+        tap('party')
+        assert tab.locator('.recruit').count()==7
+        for w,h in [(320,568),(390,844),(1536,691),(1366,768),(853,393)]:
+            tab.set_viewport_size(dict(width=w,height=h))
+            tab.wait_for_timeout(200)
+            tap('recruit5')
+            tap('goals')
+            assert tab.evaluate("Array.from(document.querySelectorAll('.recruit,.partyFoot .btn')).every(el=>el.scrollWidth<=el.clientWidth+2 && el.getBoundingClientRect().bottom<=innerHeight+1)"), (flag,w,h)
+            tap('goals')
+        tap('recruit6')
+        tap('tryHero')
+        state('tryout')
+        tab.keyboard.down('d')
+        tab.wait_for_timeout(380)
+        tab.keyboard.up('d')
+        tab.wait_for_function("document.getElementById('tInstruction').textContent.includes('acertou')")
+        tap('back')
+        tap('acceptHero')
+        tap('begin')
+        state('play')
+        tap('pause')
+        tap('bag')
+        assert saved()==before
+        start('?teste='+flag)
+        tap('realms')
+        tap('land0')
+        assert 'Herdeiro' in tab.locator('.heroBar').inner_text()
+        assert saved()==before
+    tab.evaluate('(key)=>localStorage.removeItem(key)',campaign)
+    start()
+    tap('realms')
+    tap('land0')
+    tap('party')
+    assert tab.locator('.recruit').count()==6
+    tap('recruit1')
+    assert not tab.locator('[data-a="acceptHero"]').count()
+    clean=saved()
+    tap('tryHero')
+    state('tryout')
+    tap('back')
+    assert saved()==clean
+    print('Heróis, treino e isolamento OK')
     assert not errors,errors
     tab.close()
 

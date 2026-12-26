@@ -2,6 +2,12 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Heróis da Fogueira • Twin Tails • 0.8.0**
+
+Abra Jogar → Biomas → escolha um bioma → Trocar. Confira o talento pelo botão Experimente, inclusive com um herói bloqueado. Escolher confirma o herói e o traje no perfil. Voltar cancela a prévia. A arma inicial mantém sua própria afinidade. Durante a partida, abra a Mochila para ver a meta de maestria.
+
+Cada herói tem três desafios independentes. O primeiro libera uma insígnia, o segundo um efeito e o terceiro um traje reversível. Os perfis `?teste=mapas` e `?teste=ceifador` liberam os sete heróis para teste. Os selos continuam separados por perfil. [Resultados e testes](docs/0.8.0-validacao.md).
+
 **Troféus • Twin Tails • 0.7.3**
 
 Abra Troféus no acampamento. Metas destaca o objetivo mais próximo. Obtidos reúne as taças por raridade e Recordes mantém as estatísticas. Os 15 objetivos são calculados com o progresso do perfil atual. Completar todos concede a platina Lenda de Tiny Relics. Use esquerda e direita para trocar de aba e cima e baixo para rolar.

@@ -1,3 +1,4 @@
+import { ground } from "./talentArt";
 import { mist } from "./mist";
 import { spells } from "./midnightFx";
 import { heights, skyline } from "./heights";
@@ -57,13 +58,9 @@ const effectIds: Record<string, number> = {
   sun: 11,
 };
 const { sin, cos, round, min, max, PI, sqrt } = Math;
-export const load = (name: string) => {
-  const i = new Image();
-  i.src = "./" + name;
-  return i;
-};
-export const hero = load("hero-small.png"),
-  mobs = load("enemies.png");
+import { hero, mobs, load } from "./actorImages";
+export { hero, mobs, load };
+import { sheet, signals } from "./heroArt";
 const tau = Math.PI * 2;
 const halos = new Map<string, HTMLCanvasElement>();
 function light(
@@ -98,13 +95,20 @@ export function player(
   flip = 1,
   frame = -1,
   slot?: Slot,
+  r?: Run,
 ) {
   const f =
     frame < 0 ? (dir === 0 ? Math.floor(t * 5) % 8 : 1) : Math.floor(frame) % 8;
   g.save();
   g.scale(flip, 1);
   g.drawImage(
-    hero,
+    r && (r.talent.id || r.save.suits[0])
+      ? sheet(
+          r.talent.id,
+          !!r.save.suits[r.talent.id],
+          r.talent.id === 1 && r.time < r.talent.ready,
+        )
+      : hero,
     24 * f,
     32 * (frame < 0 && dir === 0 ? 3 : dir),
     24,
@@ -123,6 +127,7 @@ export function player(
     (slot.id === 4 || slot.id === 0) &&
     slot.cooldown > 0 &&
     slot.cooldown < 0.16;
+  if (r?.talent.id === 1 && dir === 2) g.scale(-1, 1);
   g.translate(5, -4 + round(sin(t * 5)));
   if (winding) g.rotate(-0.97 * (1 - slot.cooldown / 0.16));
   g.drawImage(image, -3, -12, 16, 16);
@@ -329,7 +334,7 @@ export class View {
       g.translate(round(x), round(y));
       g.globalAlpha = 0.58;
       g.globalCompositeOperation = "lighter";
-      player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1);
+      player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1, lead, r);
       g.restore();
     }
     // Keep allies visible when overlapping attacks pile up. The normal pass
@@ -337,9 +342,10 @@ export class View {
     let overlapping = false;
     const drawHero = () => {
       if (r.inv > 0 && Math.floor(t * 14) % 2) g.globalAlpha = 0.64;
-      player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1, lead);
+      player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1, lead, r);
     };
     tideFx(g, r, false);
+    ground(g, r);
     if (r.pacts.id === 3)
       for (const d of [-1, 1]) {
         g.save();
@@ -366,7 +372,8 @@ export class View {
         continue;
       }
       if (e === r.slime) {
-        const { x, y, form, frame: pose } = r.slime;
+        const { form, frame: pose } = r.slime,
+          { x, y } = r.talent.jump ?? r.slime;
         box(x - 6, y - 1, 12, 3, "#23143e77");
         light(g, x, y - 6, 14, slimeColors[form]);
         if (pose >= 24) sprite(vfx(12, (pose - 24) % 12), x, y - 8, 38);
@@ -788,11 +795,17 @@ export class View {
       const s = r.slime;
       g.save();
       g.globalAlpha = 0.9;
-      sprite(art("slime", s.form, s.frame), s.x, s.y - 8, 20);
+      sprite(
+        art("slime", s.form, s.frame),
+        r.talent.jump?.x ?? s.x,
+        (r.talent.jump?.y ?? s.y) - 8,
+        20,
+      );
       g.translate(round(p.x), round(p.y));
       drawHero();
       g.restore();
     }
+    signals(g, r);
     g.restore();
   }
 }

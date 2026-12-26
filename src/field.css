@@ -1,4 +1,4 @@
-#ui[data-state="field"] {
+#ui:is([data-state="field"], [data-state="tryout"]) {
   background: linear-gradient(
     #160d2bbf,
     transparent 29%,

@@ -1,3 +1,9 @@
+import { cardFlip, fxSheet, stamp } from "./talentArt";
+import { token } from "./progression";
+import { heroes, available, normalize } from "./heroes";
+import { sheet } from "./heroArt";
+import { portraits, hall, heroBar } from "./company";
+import "./company.css";
 import { goblet, trophies, metals } from "./trophies";
 import "./trophies.css";
 import { FieldLesson } from "./fieldLesson";
@@ -89,6 +95,8 @@ function switchProfile(id: Profile, reset = false) {
     try {
       localStorage.removeItem(key + ".guide");
     } catch {}
+  normalize(save, true);
+  prepareSheet();
   guide = readGuide();
   region = selected = 0;
   discover(save, "slime", 0);
@@ -125,6 +133,7 @@ if (demo) {
   selected = 14;
 }
 
+normalize(save, !!profile || demo);
 if (!Array.isArray(save.seen)) save.seen = [];
 discover(save, "slime", 0);
 if (save.wins) discover(save, "enemy", 8);
@@ -168,7 +177,7 @@ const padButtons = ["Confirmar", "Voltar", "Pausa", "Anterior", "Próxima"];
 const input = new Input(
   save,
   app,
-  () => state === "play" || state === "field",
+  () => state === "play" || state === "field" || state === "tryout",
   navigate,
 );
 const list = () =>
@@ -192,6 +201,7 @@ function page(id: string, html: string, idx = 0) {
   cover.hidden =
     (!!run && paused) ||
     [
+      "tryout",
       "level",
       "chest",
       "win",
@@ -202,15 +212,18 @@ function page(id: string, html: string, idx = 0) {
       "bag",
     ].includes(id);
   ui.dataset.state = id;
-  ui.className = ["intro", "play", "field"].includes(id) ? "" : "shade";
+  ui.className = ["intro", "play", "field", "tryout"].includes(id)
+    ? ""
+    : "shade";
   ui.innerHTML =
     id === "intro" ||
     id === "play" ||
-    ["settings", "help", "lesson", "ach"].includes(id) ||
+    ["settings", "help", "lesson", "ach", "party", "tryout"].includes(id) ||
     (id === "menu" && !demo)
       ? html
       : '<section class="panel">' + html + "</section>";
   paint(ui, view.sprites, mobs);
+  if (id === "bag" || id === "pause") portraits(ui, elapsed);
   select(idx);
 }
 function intro() {
@@ -541,6 +554,215 @@ function connections() {
       back(),
   );
 }
+let browsing = 0,
+  costume = false,
+  showGoals = false,
+  swapping = false,
+  swapMsg = "";
+let trial: Run | undefined,
+  trialTimer = 0,
+  trialNext = 0,
+  trialDone = false,
+  turnBack = false;
+function tryHero() {
+  const id = browsing;
+  trainingView ??= new View();
+  trainingView.cx = 540;
+  trainingView.cy = 240;
+  const r = (trial = new Run(
+    id === 3 ? 2 : 0,
+    { ...fresh(), hero: id, shake: false, particles: save.particles },
+    [],
+    sfx,
+  ));
+  r.save.suits[id] = +costume;
+  r.enemies = [];
+  r.inv = r.nextWave = r.nextChest = r.nextElite = r.spawnIn = r.need = 1e8;
+  const x = [44, 88, 62, 88, 72, 64, 68][id];
+  Object.assign(r.spawn(id === 1 ? 3 : 0), {
+    x: r.p.x + x,
+    y: r.p.y,
+    v: 0,
+    cd: 1e8,
+    hp: 99999,
+    max: 99999,
+  });
+  if (id === 0) {
+    r.offer();
+    r.offers = [token("weapon", 0), token("weapon", 1), token("weapon", 2)];
+  }
+  if (id === 4) {
+    r.slime.x = r.p.x + 55;
+    r.slime.y = r.p.y;
+    r.talent.charge = 4;
+    r.drops.push({ x: r.slime.x + 1, y: r.slime.y, value: 1 });
+  }
+  if (id === 5) r.hp = 24;
+  trialTimer = 0;
+  trialNext = 1;
+  trialDone = false;
+  turnBack = false;
+  const cards =
+    id === 0
+      ? '<div class="trialCards">' +
+        r.offers
+          .map((o, i) => btn(offerView(o, r)[3], "replace" + i))
+          .join("") +
+        "</div>"
+      : "";
+  page(
+    "tryout",
+    `<div class="fieldGuide"><div class="fieldText"><b>Treino · ${heroes[id][1]}</b><span id="tInstruction">Experimente seu talento.</span></div><div id="fieldPointer" hidden><i></i></div><div class="fieldFoot">${cards}<div class="fieldNav">${btn("Repetir", "retryHero")}${btn("Voltar", "back")}</div></div></div>`,
+  );
+}
+function trialAction(a: string) {
+  const r = trial!;
+  if (a === "back") {
+    trial = undefined;
+    party(browsing);
+    return;
+  }
+  if (a === "retryHero") {
+    tryHero();
+    return;
+  }
+  if (a.startsWith("replace") && !trialDone) {
+    const i = +a.slice(7);
+    if (r.talent.swap(r, i)) {
+      const el = list()[i];
+      el.innerHTML = offerView(r.offers[i], r)[3];
+      el.classList.add("gold");
+      paint(el, view.sprites, mobs);
+      cardFlip(el);
+      trialDone = true;
+    }
+  }
+}
+function drawTrial(g: CanvasRenderingContext2D, dt: number) {
+  const r = trial!,
+    h = r.talent,
+    id = h.id,
+    v = trainingView!,
+    [x, y] = input.vector(),
+    e = r.enemies[0];
+  trialTimer += dt;
+  while (trialTimer >= 1 / 60) {
+    trialTimer -= 1 / 60;
+    if (id === 4 && !h.count) r.slime.x = 595;
+    if (id === 1 && r.time >= trialNext && !h.defenses) {
+      r.shoot(e, -1, Math.atan2(r.p.y - e.y, r.p.x - e.x), 75, 3);
+      trialNext = r.time + 2;
+    }
+    r.stepGame(1 / 60, x, y);
+    if (id === 3 && r.p.x >= 599) turnBack = true;
+    r.p.x = Math.max(470, Math.min(624, r.p.x));
+    r.p.y = Math.max(196, Math.min(284, r.p.y));
+
+    if (id !== 1) {
+      e.x = 540 + [44, 88, 62, 88, 72, 64, 68][id];
+      e.y = 240;
+    }
+  }
+  const w = g.canvas.width,
+    height = g.canvas.height;
+  r.inv = 0;
+  v.draw(g, r, w, height, dt);
+  r.inv = 1e8;
+  const ok = trialDone || !!(h.earned & 1);
+  const target = ok
+    ? null
+    : [null, e, h.seal ?? e, turnBack ? { x: 493, y: 240 } : e, r.slime, e, e][
+        id
+      ];
+  const arrow = $("fieldPointer");
+  arrow.hidden = !target;
+  if (target && r.camera) {
+    arrow.style.left = (100 * (target.x - r.camera.left)) / w + "%";
+    arrow.style.top = (100 * (target.y - r.camera.top)) / height + "%";
+  }
+  const msg = ok
+    ? [
+        "Só essa carta mudou. As outras ficaram.",
+        "Você devolveu o tiro!",
+        "Selo completo! Recarga adiantada.",
+        "Flecha de vento no alvo!",
+        "O slime saltou e acertou!",
+        "Você roubou vida!",
+        "O eco acertou o inimigo!",
+      ][id]
+    : [
+        "Toque em uma carta para trocá-la.",
+        "Dê um passo em direção ao atirador e pare.",
+        h.seal
+          ? "Fique sobre o selo até ele fechar."
+          : "Chegue perto do slime e pare.",
+        turnBack
+          ? "Volte para a esquerda e dispare."
+          : "Corra até a marca à direita.",
+        "Volte até seu slime para fazê-lo saltar.",
+        "Aproxime-se do inimigo e ataque.",
+        h.echo
+          ? "Recue e observe o corte da sombra."
+          : "Aproxime-se e ataque o slime.",
+      ][id];
+  const el = $("tInstruction");
+  const text =
+    msg +
+    (id === 5 ? "  ♥ " + r.hp.toFixed(1).replace(".", ",") + "/" + r.max : "");
+  if (el.textContent !== text) el.textContent = text;
+}
+
+const partySize = () => (available(save, 6, !!profile || demo) ? 7 : 6);
+function party(i: number, at = i) {
+  if (i !== browsing) {
+    costume = !!save.suits[i];
+    showGoals = false;
+  }
+  browsing = i;
+  page("party", hall(save, !!profile || demo, i, costume, showGoals), at);
+  portraits(ui, elapsed);
+}
+function prepareSheet() {
+  const id = save.hero;
+  const src =
+    id || save.suits[id] ? sheet(id, !!save.suits[id]).toDataURL() : hero.src;
+  app.style.setProperty("--hero", 'url("' + src + '")');
+}
+function partyAction(a: string) {
+  if (a === "party") {
+    browsing = -1;
+    party(save.hero);
+    return true;
+  }
+  if (state === "tryout") {
+    trialAction(a);
+    return true;
+  }
+  if (state !== "party") return false;
+  if (a === "back") {
+    arsenal();
+    return true;
+  }
+  if (a.startsWith("recruit")) party(+a.slice(7));
+  if (a === "goals") {
+    showGoals = !showGoals;
+    party(browsing, partySize());
+  }
+  if (a === "outfit") {
+    costume = !costume;
+    party(browsing, partySize() + 1);
+  }
+  if (a === "acceptHero" && available(save, browsing, !!profile || demo)) {
+    save.hero = browsing;
+    save.suits[browsing] = Number(costume);
+    store();
+    prepareSheet();
+    arsenal();
+  }
+  if (a === "tryHero") tryHero();
+  return true;
+}
+
 function arsenal() {
   sample(selected);
   const w = weapons[selected],
@@ -548,7 +770,7 @@ function arsenal() {
   page(
     "arsenal",
     tag((endless ? "Infinito • " : "") + realms[region].name) +
-      title("Escolha sua arma") +
+      heroBar(save) +
       '<canvas id="sample" width="148" height="65"></canvas><h3 style="color:' +
       w.color +
       '">' +
@@ -594,7 +816,7 @@ function arsenal() {
           w.unlock +
           "</small></p>") +
       back(),
-    flags[selected] ? weapons.length : selected,
+    flags[selected] ? weapons.length + 1 : selected + 1,
   );
 }
 function relics(idx = 0) {
@@ -720,7 +942,7 @@ function settings(target = "set0") {
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.7.3</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot"><small>v0.8.0</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -849,6 +1071,11 @@ function sample(id: number, route?: "fusion" | "evolution" | "base") {
   sampleView.cx = 540;
   sampleView.cy = 240;
   sampleRun = rehearsal(id, route);
+  if (route === undefined) {
+    sampleRun.talent.id = save.hero;
+    sampleRun.save.suits = [...save.suits];
+    sampleRun.save.seals = [...save.seals];
+  }
   sampleAcc = 0;
 }
 function practice(route?: "fusion" | "evolution") {
@@ -1288,6 +1515,8 @@ function resume() {
   if ($("coach")) $("coach").hidden = true;
   clearTimeout(revealTimer);
   paused = false;
+  swapping = false;
+  swapMsg = "";
   banning = false;
   $("belt").innerHTML = belt(run);
   $("mainWeapon").innerHTML = $("belt").querySelector("span")!.innerHTML;
@@ -1361,15 +1590,21 @@ function choose() {
       "</div>"
     : chest || blessing
       ? ""
-      : banning
-        ? btn("Cancelar", "ban")
-        : '<div class="row chance">' +
-          (b.rerolls ? btn("Sortear · " + b.rerolls, "roll") : "") +
-          (b.skips ? btn("Pular · " + b.skips, "skip") : "") +
-          (b.bans && run.offers.some((o) => !["heal", "coins"].includes(o.kind))
-            ? btn("Banir · " + b.bans, "ban")
-            : "") +
-          "</div>";
+      : swapping
+        ? btn("Cancelar", "swap")
+        : banning
+          ? btn("Cancelar", "ban")
+          : '<div class="row chance">' +
+            (run.talent.id === 0 && !run.talent.swapped
+              ? btn("Improviso", "swap")
+              : "") +
+            (b.rerolls ? btn("Sortear · " + b.rerolls, "roll") : "") +
+            (b.skips ? btn("Pular · " + b.skips, "skip") : "") +
+            (b.bans &&
+            run.offers.some((o) => !["heal", "coins"].includes(o.kind))
+              ? btn("Banir · " + b.bans, "ban")
+              : "") +
+            "</div>";
   page(
     run.mode,
     tag(
@@ -1380,28 +1615,33 @@ function choose() {
         : "Nível " + run.lv + " • " + run.realm.name,
     ) +
       title(
-        banning
-          ? "Qual opção banir?"
-          : blessing
-            ? "Escolha uma bênção"
-            : chest
-              ? b.legendary
-                ? "Baú lendário"
-                : "Baú encantado"
-              : "Subiu de nível!",
+        swapping
+          ? "Trocar só esta carta?"
+          : banning
+            ? "Qual opção banir?"
+            : blessing
+              ? "Escolha uma bênção"
+              : chest
+                ? b.legendary
+                  ? "Baú lendário"
+                  : "Baú encantado"
+                : "Subiu de nível!",
       ) +
       "<small>" +
-      (banning
-        ? "Ela deixará de aparecer nesta partida."
-        : blessing
-          ? run.cleared
-            ? "O baú lendário está no campo. A aventura continua!"
-            : "Vale até o fim da partida."
-          : chest
-            ? run.pacts.id === 0
-              ? "+20 moedas • Escolha uma recompensa"
-              : "+20 moedas e até 15 de vida • Escolha uma recompensa"
-            : "Escolha uma melhoria. Os números abaixo indicam usos restantes.") +
+      (swapMsg ||
+        (swapping
+          ? "Toque na carta que quer trocar. As outras ficam."
+          : banning
+            ? "Ela deixará de aparecer nesta partida."
+            : blessing
+              ? run.cleared
+                ? "O baú lendário está no campo. A aventura continua!"
+                : "Vale até o fim da partida."
+              : chest
+                ? run.pacts.id === 0
+                  ? "+20 moedas • Escolha uma recompensa"
+                  : "+20 moedas e até 15 de vida • Escolha uma recompensa"
+                : "Escolha uma melhoria. Os números abaixo indicam usos restantes.")) +
       "</small>" +
       choices +
       actions,
@@ -1411,6 +1651,17 @@ function choose() {
 function pick(index: number) {
   const o = run.offers[index];
   if (!o) return;
+  if (swapping) {
+    swapMsg = run.talent.swap(run, index)
+      ? "Carta trocada. Escolha sua melhoria."
+      : "Sem outra opção. Improviso preservado.";
+    swapping = false;
+    choose();
+    select(index);
+    const card = ui.querySelector<HTMLElement>('[data-a="pick' + index + '"]');
+    if (card && run.talent.swapped) cardFlip(card);
+    return;
+  }
   if (banning) {
     if (["coins", "heal"].includes(o.kind)) return;
     run.build.alter(run, "ban", index);
@@ -1418,6 +1669,7 @@ function pick(index: number) {
     choose();
     return;
   }
+  swapMsg = "";
   const [label, n, d, img] = offerView(o, run);
   done(cardTip);
   cardTip = "";
@@ -1456,8 +1708,8 @@ function prepareChallenge(final: boolean) {
     nextElite: 9999,
     spawnIn: 9999,
     enemies: [],
-    hp: 125,
-    max: 125,
+    hp: save.hero === 5 ? 106 : 125,
+    max: save.hero === 5 ? 106 : 125,
   });
   run.build.slots = [16, 12, 17, 13].map((id) => ({
     ...slot(id),
@@ -1524,6 +1776,7 @@ function finish(review = false) {
   const news = weapons
     .filter((_, i) => unlocked(save)[i] && !prior[i])
     .map((w) => w.name);
+  if (!prior[20] && save.soulWins > 0) news.push("Herdeiro da Sexta Badalada");
   if (!profile && win && run.newlyFound && run.region < 4)
     news.push(realms[run.region + 1].name);
   page(
@@ -1561,6 +1814,22 @@ function finish(review = false) {
       (run.pacts.id >= 0 ? row("Maldição", curses[run.pacts.id][0]) : "") +
       row("Moedas", "+" + run.coins) +
       "</div>" +
+      (run.talent.earned
+        ? '<small class="newSeal">Maestria · ' +
+          heroes[run.talent.id][0] +
+          " · " +
+          [1, 2, 4]
+            .filter((v) => run.talent.earned & v)
+            .map((v) =>
+              v === 1
+                ? "Insígnia"
+                : v === 2
+                  ? "Brilho"
+                  : heroes[run.talent.id][7],
+            )
+            .join(" + ") +
+          "</small>"
+        : "") +
       (earned.length
         ? `<div class="tAward">${goblet(earned[0].tier)}<span>Troféu de ${metals[earned[0].tier].toLowerCase()}<br><b>${earned[0].name}${earned.length > 1 ? " +" + (earned.length - 1) : ""}</b></span></div>`
         : "") +
@@ -1628,7 +1897,35 @@ let demoId = 26,
   studyRun: Run,
   studyStep = 0,
   studyAcc = 0;
+const firstTalent = 49,
+  studyTotal = firstTalent + heroes.length;
 function resetCombat() {
+  if (demoId >= firstTalent) {
+    const hero = demoId - firstTalent;
+    view.map = view.terrain(0);
+    view.cx = 540;
+    view.cy = 240;
+    const r = (studyRun = new Run(
+      hero === 3 ? 2 : 0,
+      { ...fresh(), hero, shake: false },
+      [],
+      sfx,
+    ));
+    r.enemies = [];
+    r.spawnIn = r.need = r.nextElite = r.nextWave = r.nextChest = 1e6;
+    Object.assign(r.spawn(hero === 1 ? 3 : 0), {
+      x: 540 + [45, 90, 62, 86, 84, 62, 68][hero],
+      y: 240,
+      v: 0,
+      cd: 999,
+      hp: 9999,
+      max: 9999,
+    });
+    if (hero === 5) r.hp = 24;
+    studyStep = 0;
+    return;
+  }
+
   const i = demoId,
     id =
       i >= 40
@@ -1702,40 +1999,45 @@ function combatPage(idx = 2) {
   resetCombat();
   const i = demoId;
   const titleText =
-    i >= 40
-      ? fusions[i - 25][0]
-      : i >= 33
-        ? evolutions[i - 17][0]
-        : i >= 26
-          ? weapons[i - 10].name
-          : i < 4
-            ? weapons[12 + i].name
-            : i < 8
-              ? evolutions[i + 8][0]
-              : i < 18
-                ? fusions[i - 3][0]
-                : curses[i - 18][0];
+    i >= firstTalent
+      ? heroes[i - firstTalent][1]
+      : i >= 40
+        ? fusions[i - 25][0]
+        : i >= 33
+          ? evolutions[i - 17][0]
+          : i >= 26
+            ? weapons[i - 10].name
+            : i < 4
+              ? weapons[12 + i].name
+              : i < 8
+                ? evolutions[i + 8][0]
+                : i < 18
+                  ? fusions[i - 3][0]
+                  : curses[i - 18][0];
   page(
     "effects",
     tag(
-      ["Arma", "Evolução", "Fusão", "Maldição"][
-        i >= 40
-          ? 2
-          : i >= 33
-            ? 1
-            : i >= 26
-              ? 0
-              : i < 4
+      ["Arma", "Evolução", "Fusão", "Maldição", "Talento"][
+        i >= firstTalent
+          ? 4
+          : i >= 40
+            ? 2
+            : i >= 33
+              ? 1
+              : i >= 26
                 ? 0
-                : i < 8
-                  ? 1
-                  : i < 18
-                    ? 2
-                    : 3
+                : i < 4
+                  ? 0
+                  : i < 8
+                    ? 1
+                    : i < 18
+                      ? 2
+                      : 3
       ] +
         " • " +
         (i + 1) +
-        " / 49",
+        " / " +
+        studyTotal,
     ) +
       title(titleText) +
       '<canvas id="arenaStudy" width="264" height="146"></canvas><div class="studyControls">' +
@@ -1753,6 +2055,34 @@ function animateCombat(dt: number) {
     studyAcc -= 1 / 60;
     if (studyStep >= 240) resetCombat();
     const r = studyRun;
+    if (demoId >= firstTalent) {
+      const id = r.talent.id,
+        e = r.enemies[0],
+        n = studyStep;
+      if (id === 1 && n === 31) r.shoot(e, -1, Math.PI, 85, 3);
+      if (id === 4 && !r.talent.count) {
+        r.slime.x = 596;
+        r.slime.y = 240;
+        if ([16, 42, 67, 91, 115].includes(n))
+          r.drops.push({ x: 602, y: 238, value: 1 });
+      }
+      const dx = [
+        0,
+        n < 13 ? 1 : 0,
+        n < 25 ? 1 : 0,
+        n < 44 ? -1 : n < 135 ? 1 : 0,
+        n >= 146 && n < 177 ? 1 : 0,
+        n < 29 ? 1 : 0,
+        n < 31 ? 1 : n < 71 ? -1 : 0,
+      ][id];
+      const x = e.x;
+      r.stepGame(1 / 60, dx, 0);
+      e.x = x;
+      e.y = 240;
+      studyStep++;
+      continue;
+    }
+
     if (studyStep % 48 === 3 && [1, 5, 8, 10, 14, 15, 22, 23].includes(demoId))
       r.shoot(r.enemies[3], -1, Math.PI + 0.026, 120, 1.6);
     if (demoId === 22 && studyStep % 60 === 33) r.coins += 10;
@@ -1766,7 +2096,10 @@ function animateCombat(dt: number) {
     studyStep++;
   }
   const c = $("arenaStudy") as HTMLCanvasElement;
-  view.draw(c.getContext("2d")!, studyRun, c.width, c.height, dt);
+  const g = c.getContext("2d")!;
+  view.draw(g, studyRun, c.width, c.height, dt);
+  if (demoId === firstTalent)
+    stamp(g, 0, Math.floor(studyStep / 5) % 12, 132, 36);
 }
 
 let specimen = 1,
@@ -1876,6 +2209,7 @@ function animateGallery() {
 }
 
 function action(a: string, dir = 1) {
+  if (partyAction(a)) return;
   if (guideAction(a)) return;
   if (a === "damage") {
     damagePanel();
@@ -1893,7 +2227,8 @@ function action(a: string, dir = 1) {
         ? "Velocidade ½×"
         : "Velocidade 1×";
     } else {
-      if (a !== "effects") demoId = (demoId + (a === "nextFx" ? 1 : 48)) % 49;
+      if (a !== "effects")
+        demoId = (demoId + (a === "nextFx" ? 1 : studyTotal - 1)) % studyTotal;
       combatPage(a === "prevFx" ? 0 : 2);
     }
     return;
@@ -2117,6 +2452,11 @@ function action(a: string, dir = 1) {
       select(1);
       return;
     }
+    if (swapping && state === "level") {
+      swapping = false;
+      choose();
+      return;
+    }
     if (banning && state === "level") {
       banning = false;
       choose();
@@ -2163,12 +2503,20 @@ function action(a: string, dir = 1) {
     resume();
     return;
   }
+  if (a === "swap") {
+    swapping = !swapping;
+    swapMsg = "";
+    choose();
+    return;
+  }
   if (a === "ban") {
+    swapMsg = "";
     banning = !banning;
     choose();
     return;
   }
   if (a === "roll" || a === "skip") {
+    swapMsg = "";
     run.build.alter(run, a);
     if (run.mode === "play") resume();
     else choose();
@@ -2318,6 +2666,12 @@ async function fullscreen() {
   }
 }
 function navigate(a: string) {
+  if (state === "tryout") {
+    if (a === "back" || a === "pause") action("back");
+    else if (a === "ok") list()[focus]?.click();
+    else select(focus + (a === "left" ? -1 : 1));
+    return;
+  }
   if (state === "field") {
     if (a === "pause") return;
     else if (a === "ok" && (training!.choice || training!.demo))
@@ -2437,6 +2791,40 @@ function navigate(a: string) {
     select(next);
     return;
   }
+  if (state === "party") {
+    if (focus < partySize() && horizontal) {
+      party((focus + dir + partySize()) % partySize());
+      return;
+    }
+    if (focus === 6 && partySize() === 7 && a === "up") {
+      party(4);
+      return;
+    }
+    if (focus >= 3 && focus < 6 && partySize() === 7 && a === "down") {
+      party(6);
+      return;
+    }
+    if (focus < 6 && a === "down" && focus < 3) {
+      party(focus + 3);
+      return;
+    }
+    if (focus >= 3 && focus < 6 && a === "up") {
+      party(focus - 3);
+      return;
+    }
+    if (a === "down" && focus < partySize()) {
+      select(partySize());
+      return;
+    }
+    if (a === "up" && focus === partySize()) {
+      select(browsing);
+      return;
+    }
+  }
+  if (state === "party" && focus >= partySize() && horizontal) {
+    select(focus + dir);
+    return;
+  }
   if (state === "arsenal" && horizontal) {
     selected = (selected + weapons.length + dir) % weapons.length;
     arsenal();
@@ -2455,18 +2843,19 @@ function navigate(a: string) {
     action(list()[focus].dataset.a!, dir);
     return;
   }
-  if (state === "arsenal" && a === "up" && focus === weapons.length) {
-    select(selected);
+  if (state === "arsenal" && a === "up" && focus === weapons.length + 1) {
+    select(0);
     return;
   }
-  if (state === "arsenal" && a === "down" && focus < weapons.length) {
-    select(Math.min(weapons.length, list().length - 1));
+  if (state === "arsenal" && a === "down" && focus <= weapons.length) {
+    select(Math.min(weapons.length + 1, list().length - 1));
     return;
   }
   if (["up", "down", "left", "right"].includes(a)) select(focus + dir);
 }
 ui.addEventListener("focusin", (e) => {
-  if (!["settings", "help", "lesson", "ach"].includes(state)) return;
+  if (!["settings", "help", "lesson", "ach", "party", "tryout"].includes(state))
+    return;
   const i = list().findIndex((el) => el === e.target);
   if (i >= 0) select(i);
 });
@@ -2618,6 +3007,11 @@ let elapsed = 0,
   uiTick = 0;
 function tick(g: CanvasRenderingContext2D, dt: number) {
   elapsed += dt;
+  if (
+    (state === "party" || state === "arsenal") &&
+    Math.floor(elapsed * 5) !== Math.floor((elapsed - dt) * 5)
+  )
+    portraits(ui, elapsed);
   if (state === "bells" || state === "shore")
     chimes(
       ($("chimes") as HTMLCanvasElement).getContext("2d")!,
@@ -2643,6 +3037,10 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
   }
   if (!cover.hidden && state !== "studio") animateCamp(elapsed);
   input.poll(performance.now());
+  if (state === "tryout") {
+    drawTrial(g, dt);
+    return;
+  }
   if (state === "field") {
     drawField(g, dt);
     return;
@@ -2810,8 +3208,8 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
   if (state === "play") coach(dt);
 }
 async function init() {
-  await Promise.all([hero.decode(), mobs.decode()]);
-  app.style.setProperty("--hero", 'url("' + hero.src + '")');
+  await Promise.all([hero.decode(), mobs.decode(), fxSheet.decode()]);
+  prepareSheet();
   view = new View();
   let game: Phaser.Game;
   game = new Phaser.Game({

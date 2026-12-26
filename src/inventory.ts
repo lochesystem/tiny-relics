@@ -1,3 +1,4 @@
+import { heroes } from "./heroes";
 import { bells, clues } from "./ritual";
 import { realms } from "./data";
 import { sovereign, deathArt, bell } from "./bellArt";
@@ -206,6 +207,11 @@ export function bag(r: Run) {
     "</div><h2>Mochila</h2><small>" +
     affinities[r.weapon][1] +
     '</small><div class="bag">' +
+    line(
+      `<canvas data-portrait="${r.talent.id}" data-alt="${+r.save.suits[r.talent.id]}" width="24" height="32"></canvas>`,
+      heroes[r.talent.id][0] + " · " + heroes[r.talent.id][1],
+      heroes[r.talent.id][2] + "<br>Maestria · " + r.talent.progress(r),
+    ) +
     b.slots
       .map((s) => {
         let [kind, id] = equipped(s);

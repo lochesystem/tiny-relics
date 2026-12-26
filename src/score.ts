@@ -7,6 +7,17 @@ export const origin = (w: Pick<Strike, "fusion" | "evo" | "k">) =>
   w.fusion >= 0 ? 200 + w.fusion : w.evo ? 100 + w.k : w.k;
 
 export function labelFor(id: number): [string, number, string] {
+  if (id === 601 || id === 603 || id === 604)
+    return [
+      "weapon",
+      id === 601 ? 13 : id === 603 ? 2 : 11,
+      id === 601
+        ? "Guarda de retorno"
+        : id === 603
+          ? "Passo de vento"
+          : "Vem comigo!",
+    ];
+  if (id === 606) return ["weapon", 20, "Eco da sexta badalada"];
   if (id === 500) return ["passive", 11, "Reflexos"];
   if (id >= 400 && boons[id - 400])
     return ["blessing", id - 400, boons[id - 400][0]];

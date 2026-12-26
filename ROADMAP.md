@@ -1,6 +1,6 @@
 # Tiny Relics • Caminho até a versão 1.0
 
-**Twin Tails · Versão 0.7.0 · Próximo marco 0.8.0 em planejamento**
+**Twin Tails · Versão 0.8.0 · Heróis da Fogueira**
 
 Este é o registro de prioridades do projeto. Consulte o [histórico da 0.7.0](docs/0.7.0-validacao.md). A ordem abaixo vale mais que as estimativas, que são orçamentos iniciais e dependem de revisão visual, testes e escopo acordado.
 
@@ -15,13 +15,15 @@ A campanha já tem cinco biomas, 23 armas, slimes, evoluções, fusões, pactos,
 
 **Validação** testes automatizados, navegador móvel simulado e controle virtual passaram. Antes do lançamento 1.0, conferir em aparelhos físicos e observar alguém sem instruções tentando iniciar uma partida, entender a próxima melhoria, voltar, pular o guia e consultar uma receita. [Escopo original](docs/0.7.0.md) · [Evidências e pendências](docs/0.7.0-validacao.md).
 
-## 0.8.0 • Personagens e maestria — 4 a 6 h iniciais
+## 0.8.0 • Personagens e maestria — 2 h com extensão opcional até 3 h
 
-- [ ] Prototipar Aventureiro (equilíbrio), Cavaleiro (defesa e reflexão), Feiticeira (magia e recarga), Caçadora (projéteis e velocidade), Domador (slimes) e Amaldiçoado (risco e roubo de vida).
-- [ ] Planejar um sétimo personagem secreto pela vitória contra o Ceifador. Especificar desbloqueios, sprites e animações próprios.
-- [ ] Maestrias com desafios, visuais e efeitos cosméticos. Evitar inflação de poder permanente. Conferir compatibilidade com as afinidades das armas iniciais.
+[Prompt da 0.8.0 • Heróis da Fogueira](docs/0.8.0.md) · [Validação e pendências](docs/0.8.0-validacao.md).
 
-**Para fechar** cada personagem muda decisões de jogo e tem silhueta reconhecível. Validar um protótipo antes de produzir os demais.
+- [x] Integrar Aventureiro (equilíbrio), Cavaleiro (defesa e reflexão), Feiticeira (magia e recarga), Caçadora (projéteis e velocidade), Domador (slimes) e Amaldiçoado (risco e roubo de vida).
+- [x] Integrar um sétimo personagem secreto pela vitória contra o Ceifador. Especificar desbloqueios, sprites e animações próprios.
+- [x] Maestrias com desafios, visuais e efeitos cosméticos. Evitar inflação de poder permanente. Conferir compatibilidade com as afinidades das armas iniciais.
+
+**Para fechar** avaliar o equilíbrio em partidas humanas, validar em aparelho físico.
 
 ## 0.9.0 • Arte, som e Acampamento Vivo — 4 a 6 h iniciais
 

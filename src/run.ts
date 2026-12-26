@@ -1,3 +1,4 @@
+import { Talent } from "./heroes.ts";
 import { origin } from "./score.ts";
 import { Midnight } from "./midnight.ts";
 import { highUnits, highElites, summitStep } from "./summit.ts";
@@ -123,6 +124,7 @@ const move = (p: Point, a: number, d: number) => {
   p.y += Math.sin(a) * d;
 };
 export class Run {
+  talent: Talent;
   private readonly random: () => number;
   p = { x: 540, y: 240, r: 6 };
   time = 0;
@@ -307,7 +309,7 @@ export class Run {
   private get muted() {
     return this.pacts.silent(this);
   }
-  private heal(value: number) {
+  heal(value: number) {
     if (this.pacts.id !== 0) this.hp = Math.min(this.max, this.hp + value);
   }
 
@@ -339,6 +341,11 @@ export class Run {
     this.resetCycle();
   }
   resetCycle() {
+    this.talent.bossHits = 0;
+    this.talent.seal = undefined;
+    this.talent.volleys = [];
+    this.talent.impacts = [];
+    this.talent.jump = undefined;
     this.mode = "play";
     this.cleared = false;
     this.phase = 0;
@@ -437,6 +444,12 @@ export class Run {
     }
   }
   clearArena() {
+    this.talent.echo = undefined;
+    this.talent.bossHits = 0;
+    this.talent.volleys = [];
+    this.talent.impacts = [];
+    this.talent.jump = undefined;
+    this.talent.seal = undefined;
     this.boss =
       this.encounter =
       this.reaper =
@@ -535,9 +548,12 @@ export class Run {
     this.weapon = weapon;
     this.build = new Build(weapon);
     this.save = save;
+    this.talent = new Talent(save);
     this.obstacles = obstacles;
     this.sound = sound;
-    this.max = this.hp = 100 + save.perks[0] * 5;
+    this.max = this.hp = Math.round(
+      (100 + save.perks[0] * 5) * (this.talent.id === 5 ? 0.85 : 1),
+    );
     this.stats[0] = save.perks[1] * 4;
     this.stats[3] = save.perks[2] * 6;
     for (let i = 0; i < 6; i++) this.spawn(i % 3, false, 88 + i * 10);
@@ -790,6 +806,7 @@ export class Run {
     const raw =
       w.power *
       factor *
+      (this.talent.id === 5 && this.hp < this.max / 2 ? 1.18 : 1) *
       (fuse ? 3.5 : crit ? 2 : 1) *
       (proc && !w.secondary && this.pacts.id === 1
         ? 3
@@ -861,6 +878,10 @@ export class Run {
     this.sea.damage(this, e, w, Math.min(e.hp, damage), proc);
     const dealt = Math.min(e.hp, damage),
       source = w.sourceId ?? origin(w);
+    if ((source === 603 || source === 606) && e === this.boss)
+      this.talent.bossHits++;
+    if (proc && !w.secondary && source < 300 && ![5, 6, 7, 21].includes(w.k))
+      this.talent.drain(this, dealt, e);
     this.damage += dealt;
     this.dealt.set(source, (this.dealt.get(source) ?? 0) + dealt);
     e.hp -= damage;
@@ -979,6 +1000,7 @@ export class Run {
     if (e.k === 8) {
       // The defeat sequence owns its timing even on a critical final hit.
       this.hitStop = 0;
+      this.talent.win(this);
       this.encounter?.die(this);
       this.wonAt = this.time;
       this.coins += this.dunes ? 400 : this.forest ? 300 : 200;
@@ -1348,6 +1370,7 @@ export class Run {
         continue;
       const a = target ? angle(p, target) : this.time;
       slot.cooldown = k === 3 ? w.delay * 3 : w.delay;
+      if (slot === this.build.slots[0]) this.talent.trigger(this, a);
       this.pacts.pay(this);
       if (k !== 3) this.cast(p, w, a);
       if (this.pacts.id === 3 && slot === this.build.slots[0])
@@ -1575,6 +1598,7 @@ export class Run {
     move(b, b.a, b.v * dt);
     if (k < 0) {
       if (this.sea.reflect(this, b, before)) return false;
+      if (dist(p, b) < 13 && this.talent.block(this, before, b)) return false;
       if (dist(p, b) < 9) {
         this.hurt(this.boss || this.time > 360 ? 11 : 7, "bullet");
         return false;
@@ -1663,6 +1687,7 @@ export class Run {
     this.shots.length = write;
   }
   choose(idx: number) {
+    this.talent.choice(this, idx);
     this.build.choose(this, idx);
   }
   offer(chest = false) {
@@ -1824,6 +1849,7 @@ export class Run {
     this.bossPhase();
   }
   summon() {
+    this.talent.bossHits = 0;
     this.boss = this.spawn(8, false, 123);
     this.boss.hp = this.boss.max = this.realm.hp;
     // Clear the entry area without awarding free kills or drops.
@@ -1984,7 +2010,13 @@ export class Run {
       if (!grid.has(cell)) grid.set(cell, this.pool.pop() || []);
       grid.get(cell)!.push(e);
       this.solid(e);
-      if (dist(p, e) < e.r + 5) this.hurt(e.power);
+      if (dist(p, e) < e.r + 5)
+        this.hurt(
+          e.power *
+            (this.inv <= 0 && e.k !== 8 && this.talent.block(this, e)
+              ? 0.7
+              : 1),
+        );
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0);
   }
@@ -1996,6 +2028,10 @@ export class Run {
     if (this.walking) {
       this.dir = Math.abs(x) > Math.abs(y) ? 2 : y < 0 ? 1 : 0;
       this.face = this.dir === 2 && x < 0 ? -1 : 1;
+      const ox = p.x,
+        oy = p.y;
+      this.talent.dx = x / len;
+      this.talent.dy = y / len;
       this.frame += dt * 11;
       this.step -= dt;
       if (this.step <= 0) {
@@ -2007,11 +2043,18 @@ export class Run {
         Math.atan2(y, x),
         dt *
           84 *
+          (this.time < this.talent.speedUntil ? 1.12 : 1) *
           (this.time < this.sea.slowUntil ? 0.65 : 1) *
           Math.min(1, len) *
           (1 + s[4] / 100),
       );
       this.solid(p);
+      if (this.talent.id === 3)
+        this.talent.charge = Math.min(
+          120,
+          this.talent.charge +
+            Math.min(dt * 150, Math.hypot(p.x - ox, p.y - oy)),
+        );
     }
   }
   stepGame(dt: number, x = 0, y = 0) {
@@ -2085,6 +2128,8 @@ export class Run {
     this.motion = clamp(this.motion + dt * (this.walking ? 0.42 : -0.62), 0, 1);
     this.build.morph(this);
     this.sidekick(dt);
+    this.talent.step(this, dt);
+    if (this.mode !== "play") return;
     if (!this.reaper) {
       if (this.infinite) this.endlessStep(dt);
       else this.waves(dt);
@@ -2132,6 +2177,8 @@ export class Run {
       let d = dist(p, g);
       const toSlime = dist(g, this.slime);
       if (d < 10 || toSlime < 9) {
+        if (toSlime < 9 && this.talent.id === 4)
+          this.talent.charge = Math.min(5, this.talent.charge + 1);
         if (toSlime < 9) this.pleasedUntil = this.time + 0.31;
         if (this.blessed(5) && this.random() < 0.32) {
           const target = this.nearest(g, 105);
@@ -2146,7 +2193,10 @@ export class Run {
         this.sound("collect");
         return false;
       }
-      if (d < 52 + s[3]) move(g, angle(g, p), dt * 184);
+      // Give the companion first pick when it is closer. The same gem still grants XP once.
+      if (this.talent.id === 4 && toSlime < d && toSlime < 56 + s[3])
+        move(g, angle(g, this.slime), dt * 192);
+      else if (d < 52 + s[3]) move(g, angle(g, p), dt * 184);
       else if (toSlime < 46) move(g, angle(g, this.slime), dt * 164);
       return true;
     });

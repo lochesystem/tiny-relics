@@ -278,6 +278,9 @@ export const labels = [
 export const units = [22, 15, 18, 20, 8, 7, 2, 1, 12, 12, 15, 18, 25, 1];
 export function fresh() {
   return {
+    hero: 0,
+    seals: Array<number>(7).fill(0),
+    suits: Array<number>(7).fill(0),
     v: 3,
     sinos: 0,
     iceWins: 0,

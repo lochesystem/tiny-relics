@@ -18,3 +18,10 @@ Ao planejar uma arma, perk, evolução, fusão ou maldição, inclua no escopo a
 - Inclua o efeito em **Ver ataques** na edição de treino. Compare com uma arma clássica e uma das Dunas em velocidade normal e a ½×. Revise os quadros para detectar cortes, saltos de posição e resíduos.
 - Confira no tamanho de tela do celular, em fundos claros e escuros e em horda com outras armas. Preserve a leitura do herói, dos projéteis hostis e dos avisos dos chefes. Reduza partículas secundárias primeiro se houver sobrecarga.
 - Estenda os testes do atlas e das mecânicas afetadas. Rode `npm test` e `npm run build`. Mostre uma prévia do combate real para avaliação visual e informe o que foi testado.
+
+## Heróis e talentos
+
+- Use o Aventureiro como referência de anatomia e o Cavaleiro como referência de acabamento. Antes de avançar pelo elenco, compare frente, perfil em corrida, costas e traje em tamanho nativo e ampliado. Mostre a prancha durante a produção.
+- No perfil, redesenhe a linha da testa, franja, olho visível, nariz, queixo e orelha. Confira ombro, cotovelo, punho, contato da mão com a arma e alinhamento das botas com o quadril. Faça a passada e o balanço das mangas funcionarem mesmo sem arma equipada.
+- Todo talento precisa de sprites próprios. Em src/talentFx.png, use sequências de 12 células com preparação, execução, contato e dissipação. Atualize tools/talent-atlas.mjs, regenere com Node e confira os limites em tests/talent-art.test.mjs. Relacione o contato ao acerto real e a gota à cura efetiva.
+- Apresente o efeito como no vídeo de referência de 36 s. Mostre a ação em jogo, os quadros separados e a leitura em horda. Valide Ver ataques em 1× e ½×, inclusive quando a arma cobre o corpo. Confira a pausa e os modos com menos efeitos.

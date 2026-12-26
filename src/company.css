@@ -1,0 +1,345 @@
+#ui .heroBar,
+.hall :is(.goals, .recruit) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #301c40;
+  color: #ffeeca;
+  border: 1px solid #925d75;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 0;
+  gap: 0.35em;
+  font: 700 1em var(--reading);
+}
+#ui .heroBar {
+  width: 100%;
+  grid-column: 1;
+  grid-row: 2;
+  line-height: 1;
+  cursor: pointer;
+  font-size: clamp(13px, 2.2cqw, 18px);
+  background: #523057;
+}
+.heroBar small {
+  display: block;
+  color: #ffd47e;
+  font: 600 0.9em var(--reading);
+  margin-top: 3px;
+}
+[data-portrait] {
+  image-rendering: pixelated;
+  display: block;
+  width: 36px;
+  height: auto;
+  aspect-ratio: 3/4;
+  filter: drop-shadow(0 3px #16092373);
+}
+#ui .heroBar.focus,
+.hall .focus {
+  outline: 2px solid #ffdb91;
+}
+.folio.hall {
+  width: min(94%, 28em);
+  max-height: 95%;
+  gap: 0.78em;
+}
+.hall .company {
+  grid-template-rows: auto auto;
+  gap: 0.85em;
+}
+.recruits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.48em;
+  align-content: center;
+}
+.hall .recruit {
+  position: relative;
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 0.4em 0 0.62em;
+  border: 2px solid #684266;
+  background: linear-gradient(#2c193c, #452749);
+  font: 700 clamp(11px, 3.17cqw, 16px) var(--reading);
+}
+.hall .recruit.viewing {
+  border-color: #ffd080;
+  background: radial-gradient(#965555, #50263e);
+  color: #ffdf9c;
+}
+.recruit b,
+.recruit i {
+  position: absolute;
+  right: 6%;
+  top: 7%;
+  color: #76fcd7;
+}
+.recruit i {
+  width: 10px;
+  height: 8px;
+  background: #bda4c2;
+  border-radius: 1px;
+  top: 12%;
+}
+.recruit i:before {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  top: -5px;
+  left: 1px;
+  border: 2px solid #bda4c2;
+  border-radius: 4px 4px 0 0;
+}
+.closed [data-portrait] {
+  filter: grayscale(0.7) brightness(0.6);
+}
+.recruit [data-portrait] {
+  width: clamp(36px, min(14cqw, 7.5cqh), 72px);
+}
+.heroCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.58em;
+  background: #211431;
+  border-radius: 10px;
+  border: 1px solid #613951;
+  padding: 0.86em;
+  justify-content: center;
+}
+.heroTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.86em;
+}
+.heroTitle [data-portrait] {
+  width: clamp(48px, 9cqh, 72px);
+  background: radial-gradient(#85407380, transparent 70%);
+}
+.heroTitle h2 {
+  margin: 0;
+  color: #ffe79f;
+}
+.heroTitle b,
+.goals b,
+.requirement strong {
+  color: #70ecd8;
+}
+.hall p,
+.hall .goals,
+.hall li {
+  font: 600 0.98em/1.25 var(--reading);
+  text-align: left;
+  margin: 0;
+  color: #f9e9ef;
+}
+.hall .goals {
+  flex-direction: column;
+  background: #40254a;
+  align-items: flex-start;
+  padding: 0.52em 0.66em;
+  gap: 0.18em;
+}
+.partyFoot {
+  display: flex;
+  gap: 0.55em;
+}
+.hall .partyFoot button {
+  margin: 0;
+  font: 700 0.94em var(--reading);
+  flex: 1;
+  padding: 0.22em;
+  border-radius: 6px;
+}
+.hall .partyFoot button:nth-child(2) {
+  flex: 1.4;
+}
+.hall .partyFoot .gold {
+  color: #371b2f;
+  text-shadow: none;
+}
+.hall ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.hall li {
+  display: flex;
+  gap: 0.6em;
+  padding: 0.32em 0;
+  font-size: 0.91em;
+}
+.hall li b {
+  min-width: 1.35em;
+  color: #ffcd77;
+}
+.hall li.done b {
+  color: #7cf7bf;
+}
+.hall li small {
+  display: block;
+  font: inherit;
+  color: #dab0cb;
+  font-size: 0.91em;
+}
+@media (orientation: landscape) {
+  .folio.hall {
+    width: min(95%, 56em);
+    gap: 0.62em;
+  }
+  .hall .company {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+    align-items: center;
+  }
+  .hall .recruit {
+    font-size: clamp(11px, 1.58cqw, 16px);
+  }
+  .recruit [data-portrait] {
+    width: min(8cqw, 14cqh);
+  }
+  .hall .heroTitle [data-portrait] {
+    width: 14cqh;
+  }
+  .hall .heroCard {
+    padding: 0.62em;
+    gap: 0.48em;
+  }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .hall header {
+    display: none;
+  }
+  .hall .heroTitle h2 {
+    font-size: 1.34em;
+  }
+}
+#ui .chance {
+  flex-wrap: wrap;
+}
+#ui .chance .btn {
+  min-width: 4em;
+}
+#ui[data-state="arsenal"] .panel > .heroBar {
+  grid-column: 1;
+  grid-row: 2;
+}
+#ui[data-state="arsenal"] .heroBar small {
+  font: 600 13px var(--reading);
+}
+#app:has([data-state="tryout"]) #stick {
+  z-index: 3;
+}
+.trialCards {
+  display: flex;
+  gap: 10px;
+}
+.trialCards .btn {
+  padding: 8px;
+}
+.trialCards .icon {
+  width: 2.5em;
+  height: 2.5em;
+}
+#ui[data-state="tryout"] .fieldFoot {
+  justify-content: center;
+  gap: 1em;
+}
+#ui[data-state="tryout"] .fieldText {
+  text-align: center;
+}
+#ui[data-state="tryout"] .fieldGuide .gold:after {
+  display: none;
+}
+.newSeal {
+  color: #76fdd1;
+}
+.hall .hiddenHero,
+.whisper {
+  grid-column: 1/-1;
+  flex-direction: row;
+  padding: 0;
+  gap: 0.6em;
+}
+.hall .hiddenHero canvas {
+  width: 30px;
+}
+.hall .hiddenHero b {
+  top: 25%;
+}
+.whisper {
+  font: 600 0.92em var(--reading);
+  color: #f1cb95;
+  text-align: center;
+}
+.heroBadge {
+  display: inline-block;
+  width: 0.69em;
+  height: 0.8em;
+  background: linear-gradient(
+    90deg,
+    #e2904d 26%,
+    #fff9a7 26% 50%,
+    #febf5c 50% 80%,
+    #bc5340 80%
+  );
+  clip-path: polygon(
+    0 10%,
+    35% 15%,
+    50% 0,
+    65% 15%,
+    100% 10%,
+    91% 55%,
+    73% 66%,
+    83% 100%,
+    50% 83%,
+    17% 100%,
+    27% 66%,
+    9% 55%
+  );
+  margin-left: 0.35em;
+  vertical-align: middle;
+}
+@media (orientation: landscape) {
+  .hall .company {
+    align-items: start;
+  }
+  .hall .recruits:has(.hiddenHero) canvas {
+    width: min(6.1cqw, 11cqh);
+  }
+  .hall .recruits:has(.hiddenHero) .hiddenHero canvas {
+    width: 30px;
+  }
+  .hall .recruits:has(.hiddenHero) {
+    gap: 0.35em;
+  }
+  .hall .heroCard:has(ol) {
+    font-size: 0.93em;
+  }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  .folio.hall {
+    padding: 0.75em;
+    gap: 0.55em;
+  }
+  .hall:has(.hiddenHero) header,
+  .hall:has(ol) header {
+    display: none;
+  }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .hall .heroCard {
+    font-size: 0.89em;
+  }
+  .hall .company {
+    gap: 0.42em;
+  }
+  .folio.hall {
+    padding: 0.8em;
+    gap: 0.6em;
+  }
+  .hall .recruits {
+    gap: 0.35em;
+  }
+}
