@@ -9,6 +9,42 @@ export function camp(canvas: HTMLCanvasElement) {
   raster.width = 235;
   raster.height = 134;
   const c = raster.getContext("2d")!;
+  // Continue the distant ridge and the masonry through the baked-in flame.
+  // Feather only the outer pixels. Keep the original coals and stone rim.
+  const hearth = document.createElement("canvas");
+  hearth.width = 42;
+  hearth.height = 54;
+  const h = hearth.getContext("2d")!;
+  for (let row = 0; row < 54; row++) {
+    const y = 1004 + row * 4;
+    for (let col = 0; col < 42; col++) {
+      const x = 392 + col * 4;
+      const left =
+        y < 1044 ? 475 : y < 1080 ? 424 : y < 1120 ? 416 : y < 1160 ? 402 : 396;
+      const right = y < 1044 ? 532 : y < 1080 ? 504 : y < 1120 ? 548 : 560;
+      const rim = y >= 1212 && (x < 432 || x >= 516);
+      if (rim) continue;
+      h.globalAlpha = Math.max(
+        0,
+        Math.min(1, (x - left) / 16, (right - x) / 16, (y - 1004) / 12),
+      );
+      const stone = y >= 1092 - Math.floor((x - 480) / 38) * 14;
+      const ridge = y > 1040 + Math.floor((x - 506) / 15) * 7 || x < 508;
+      const tone = stone
+        ? (row + 2) % 8 === 0
+          ? -9
+          : ((col + row * 3) % 5) - 2
+        : 0;
+      const heat = Math.max(0, (y - 1080) / 140);
+      const [r, g, b] = stone
+        ? [65, 39, 79]
+        : ridge
+          ? [53, 40, 106]
+          : [77, 61, 147];
+      h.fillStyle = `rgb(${r + tone + heat * 85},${g + tone + heat * 23},${b + tone - heat * 14})`;
+      h.fillRect(col, row, 1, 1);
+    }
+  }
   function glow(x: number, y: number, r: number, alpha: number, color: string) {
     const grad = g.createRadialGradient(x, y, 0, x, y, r);
     grad.addColorStop(0, color);
@@ -232,6 +268,7 @@ export function camp(canvas: HTMLCanvasElement) {
     fire(t);
     g.clearRect(0, 0, 940, 536);
     g.imageSmoothingEnabled = false;
+    g.drawImage(hearth, 392, 164, 168, 216);
     g.drawImage(raster, 0, 0, 940, 536);
     const flicker = 0.74 + 0.16 * sin(6 * t) + 0.09 * sin(13 * t);
     glow(475, 354, 151, 0.42 * flicker, "#ff6f20");

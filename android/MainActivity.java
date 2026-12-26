@@ -16,6 +16,12 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         game = new WebView(this);
+        // WebView otherwise paints its play badge while decoding the first frame.
+        game.setWebChromeClient(new WebChromeClient() {
+            @Override public android.graphics.Bitmap getDefaultVideoPoster() {
+                return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+            }
+        });
         game.setBackgroundColor(0xff21132c);
         WebSettings settings = game.getSettings();
         settings.setJavaScriptEnabled(true);

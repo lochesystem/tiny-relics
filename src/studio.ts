@@ -16,6 +16,12 @@ export function studio(onFinish: () => void, volume: number) {
     onFinish();
   }
   movie.volume = volume;
+  const reveal = () => {
+    if (!done) movie.style.visibility = "visible";
+  };
+  if (typeof movie.requestVideoFrameCallback === "function")
+    movie.requestVideoFrameCallback(reveal);
+  else movie.addEventListener("playing", reveal, { once: true });
   movie.onended = finish;
   movie.onerror = finish;
   skip.onclick = finish;
