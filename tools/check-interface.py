@@ -174,6 +174,36 @@ def check(browser):
     before = saved()
     print('Treino de campo completo e campanha isolada OK')
     start('?teste=mapas')
+    # Opening the biome grid must never allocate a full terrain canvas.
+    tab.evaluate("""()=>{
+      window.levelCanvases=0
+      const get=HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext=function(...args){
+        if(this.width===1080 && this.height===1440) window.levelCanvases++
+        return get.apply(this,args)
+      }
+    }""")
+    tap('realms')
+    state('realms')
+    tab.wait_for_function("""()=>{
+      const cards=[...document.querySelectorAll('.landscape canvas')]
+      return cards.length===5 && cards.every(c=>c.getContext('2d').getImageData(100,32,1,1).data[3]===255)
+    }""")
+    assert tab.evaluate('levelCanvases')==0
+    # Submit and cancel in one task, before background preparation can finish.
+    tab.evaluate("""()=>{
+      document.querySelector('[data-a=land2]').click()
+      document.querySelector('[data-a=begin]').click()
+      document.querySelector('[data-a=back]').click()
+    }""")
+    state('realms')
+    tab.wait_for_timeout(500)
+    state('realms')
+    tap('land2')
+    tap('begin')
+    state('play')
+    print('Miniaturas, cancelamento e retomada das Dunas OK')
+    start('?teste=mapas')
     tap('bossSelect')
     tap('land4')
     state('play')

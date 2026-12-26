@@ -1,7 +1,7 @@
 // Moonlit woodland. Static terrain and prop stamps are built once per visit.
 import type { Body } from "./run";
 const { sin, cos, round, abs, sqrt } = Math;
-export function forest() {
+export function* forest() {
   let seed = 38593;
   const rnd = (n: number) =>
     Math.floor(
@@ -127,6 +127,7 @@ export function forest() {
     grass = ["#1c4649", "#20504b", "#23554e", "#295e50", "#2b6555"];
   for (let y = 0; y < H; y += 4)
     for (let x = 0; x < W; x += 4) {
+      if (x === 0 && y % 32 === 0) yield;
       const d = path(x, y) + rnd(12) + 3 * sin(x / 7 + y / 8);
       const n =
         sin(x * 0.04 + y * 0.03) +
@@ -147,6 +148,7 @@ export function forest() {
       );
     }
   for (let i = 0; i < 33500; i++) {
+    if (i % 1000 === 0) yield;
     const x = rnd(W),
       y = rnd(H);
     if (path(x, y) < 28) {
@@ -223,10 +225,14 @@ export function forest() {
     ctx = g;
     stamps.set(x + y * W, stamp);
   }
-  for (let x = 0; x < W + 20; x += 32)
+  for (let x = 0; x < W + 20; x += 32) {
+    yield;
     for (const y of [42, 64, H + 20]) tree(x, y + rnd(8));
-  for (let y = 90; y < H; y += 39)
+  }
+  for (let y = 90; y < H; y += 39) {
+    yield;
     for (const x of [7, W - 7]) tree(x, y + rnd(9));
+  }
   for (const d of [-1, 1]) {
     prop(540 + d * 65, 166, 2);
     prop(540 + d * 104, 213, 0);
@@ -236,12 +242,14 @@ export function forest() {
     prop(540 + d * 47, 108, 1);
   }
   for (let i = 0; i < 180; i++) {
+    if (i % 4 === 0) yield;
     const x = 50 + rnd(980),
       y = 97 + rnd(1280);
     if ((abs(x - 540) < 146 && y < 441) || path(x, y) < 43) continue;
     prop(x, y, [0, 0, 0, 1, 2, 3][rnd(6)]);
   }
   for (let i = 0; i < 620; i++) {
+    if (i % 20 === 0) yield;
     const x = rnd(W),
       y = rnd(H);
     if (path(x, y) > 42) {

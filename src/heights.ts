@@ -17,7 +17,7 @@ const ice = ramp(
 const tile = ramp(
   "26182f 382442 492d4b 5d3750 724456 874e56 a86351 d38755 f6af68 ffe5a2",
 );
-export function heights(blue: boolean) {
+export function* heights(blue: boolean) {
   let g = surface(1080, 1440),
     floor = g.canvas,
     { box, line, poly, path, oval, dot, star, gem } = pixels(g);
@@ -34,13 +34,23 @@ export function heights(blue: boolean) {
   box(0, 0, 1080, 1440, P[2]);
   if (blue) {
     for (let y = 0; y < 1440; y += 2) {
+      if (y % 16 === 0) yield;
+      // Batch adjacent ice pixels of the same colour into one draw call.
+      let start = 0,
+        color = 2;
       for (let x = 0; x < 1080; x += 3) {
         let k =
           sin(y * 0.025 + sin(x * 0.024)) +
           cos(x * 0.016 - y * 0.03) +
           sin(x * 0.004 + y * 0.038);
-        box(x, y, 3, 2, P[k > 1.6 ? 5 : k > 0 ? 4 : k > -2 ? 3 : 2]);
+        const next = k > 1.6 ? 5 : k > 0 ? 4 : k > -2 ? 3 : 2;
+        if (next !== color) {
+          if (x > start) box(start, y, x - start, 2, P[color]);
+          start = x;
+          color = next;
+        }
       }
+      box(start, y, 1080 - start, 2, P[color]);
     }
     // Shadows of whales embedded below the plates.
     for (let [x, y] of [
@@ -93,6 +103,7 @@ export function heights(blue: boolean) {
       g.restore();
     }
     for (let i = 0; i < 400; i++) {
+      if (i % 20 === 0) yield;
       let x = n(1080),
         y = n(1440),
         a = n(6);
@@ -108,6 +119,7 @@ export function heights(blue: boolean) {
       }
     }
     for (let i = 0; i < 175; i++) {
+      if (i % 10 === 0) yield;
       let x = n(1080),
         y = n(1440);
       for (let k = 0; k < 8; k++) {
@@ -127,6 +139,7 @@ export function heights(blue: boolean) {
   } else {
     for (let y = 0; y < 1440; y += 15)
       for (let x = -40 + (y % 2) * 19; x < 1080; x += 38) {
+        if (x < 0 && y % 90 === 0) yield;
         let u = x + 1,
           l = y + 1;
         box(u, l, 37, 14, P[n(2) + 3]);
@@ -569,6 +582,7 @@ export function heights(blue: boolean) {
   }
   for (let x of [99, 239, 396, 675, 844, 972])
     for (let y = 174; y < 1430; y += 170) {
+      yield;
       let u = x + n(30) - 15,
         k = y + n(34) - 17;
       if (y === 174 || n(5))

@@ -14,7 +14,7 @@ const wood = ramp("47233c 693248 8f4143 b76243 d8874c f8b961 fde291");
 const sand = ramp(
   "8f5163 b26468 c97966 db8968 e5996d efac78 f7be83 fdd48e ffe3a4",
 );
-export function dunes() {
+export function* dunes() {
   const g = surface(1080, 1440),
     floor = g.canvas,
     { box, dot, line, path, oval, poly, star } = pixels(g);
@@ -26,6 +26,7 @@ export function dunes() {
     things = new Map<number, HTMLCanvasElement>();
   // Long wind-carved ridges. Their colour breaks gently where the three shores join.
   for (let y = 0; y < 1440; y++) {
+    if (y % 12 === 0) yield;
     let last = -1,
       start = 0;
     for (let x = 0; x <= 1080; x++) {
@@ -58,6 +59,7 @@ export function dunes() {
     }
   }
   for (let i = 0; i < 5700; i++) {
+    if (i % 300 === 0) yield;
     const x = n(1080),
       y = n(1440),
       w = n(13) + 2;
@@ -97,6 +99,7 @@ export function dunes() {
     box(x, top + 1, 1, 4, sand[2]);
   }
   for (let y = 0; y < 1440; y++) {
+    if (y % 12 === 0) yield;
     for (const d of [-1, 1]) {
       const w = R(15 + 5 * cos(y * 0.07) + 6 * sin(y * 0.037)),
         x = d < 0 ? 0 : 1080 - w;
@@ -106,6 +109,7 @@ export function dunes() {
     }
   }
   for (let i = 0; i < 92; i++) {
+    if (i % 10 === 0) yield;
     const x = n(1080),
       y = n(1440);
     oval(x, y, 16 + n(24), 6 + n(8), "#b7564655");
@@ -119,6 +123,7 @@ export function dunes() {
     }
   }
   for (let i = 0; i < 160; i++) {
+    if (i % 10 === 0) yield;
     const x = n(1080),
       y = n(1440);
     if (i % 3 === 0) {
@@ -437,6 +442,7 @@ export function dunes() {
   prop(393, 260, 3);
   for (let j = 0; j < 8; j++) prop(118 + j * 124, 1420, n(5));
   for (let i = 0; i < 750; i++) {
+    if (i % 4 === 0) yield;
     const x = 60 + n(960),
       y = 106 + n(1250),
       k =

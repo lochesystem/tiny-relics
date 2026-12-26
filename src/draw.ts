@@ -133,19 +133,80 @@ export function player(
   g.drawImage(image, -3, -12, 16, 16);
   g.restore();
 }
+type Terrain = ReturnType<typeof dungeon>;
+// Yield to input and painting without accumulating timer delays on Chromium.
+const scheduler = (
+  globalThis as typeof globalThis & {
+    scheduler?: { yield?: () => Promise<void> };
+  }
+).scheduler;
+function nextSlice(work: () => void) {
+  if (scheduler?.yield) void scheduler.yield().then(work);
+  else setTimeout(work, 0);
+}
 export class View {
-  ruins = dungeon();
-  woods?: ReturnType<typeof forest>;
-  map: ReturnType<typeof dungeon> = this.ruins;
-  sprites = creatures();
-  sand?: ReturnType<typeof dunes>;
-  ice?: ReturnType<typeof heights>;
-  dusk?: ReturnType<typeof heights>;
+  readonly ruins: Terrain;
+  readonly sprites: ReturnType<typeof creatures>;
+  map: Terrain;
+  private ready = new Map<number, Terrain>();
+  private building = new Map<number, Generator<void, Terrain>>();
+  private warming?: { id: number; done?: () => void };
+
+  constructor(source?: View) {
+    // Rehearsals share immutable art, but have their own camera and effects.
+    this.ruins = source?.ruins ?? dungeon();
+    this.sprites = source?.sprites ?? creatures();
+    this.map = this.ruins;
+    this.ready.set(0, this.ruins);
+  }
+  private advance(id: number, deadline: number) {
+    if (this.ready.has(id)) return true;
+    let job = this.building.get(id);
+    if (!job) {
+      job = id === 1 ? forest() : id === 2 ? dunes() : heights(id === 3);
+      this.building.set(id, job);
+    }
+    do {
+      const step = job.next();
+      if (step.done) {
+        this.ready.set(id, step.value);
+        this.building.delete(id);
+        return true;
+      }
+    } while (performance.now() < deadline);
+    return false;
+  }
+  pausePreparation() {
+    this.warming = undefined;
+  }
+  // Prepare only the chosen biome while the player browses equipment.
+  prepare(id: number, done?: () => void) {
+    if (this.ready.has(id)) {
+      this.warming = undefined;
+      done?.();
+      return;
+    }
+    if (this.warming?.id === id) {
+      this.warming.done = done;
+      return;
+    }
+    const task = { id, done };
+    this.warming = task;
+    const work = () => {
+      if (this.warming !== task) return;
+      if (!this.advance(id, performance.now() + 5)) {
+        nextSlice(work);
+        return;
+      }
+      this.warming = undefined;
+      task.done?.();
+    };
+    setTimeout(work, 0);
+  }
   terrain(wood: boolean | number) {
-    if (wood === 3) return (this.ice ??= heights(true));
-    if (wood === 4) return (this.dusk ??= heights(false));
-    if (wood === 2) return (this.sand ??= dunes());
-    return wood ? (this.woods ??= forest()) : this.ruins;
+    const id = Number(wood);
+    this.advance(id, Infinity);
+    return this.ready.get(id)!;
   }
   preview(wood: boolean | number, lit = false) {
     const el = document.createElement("canvas");

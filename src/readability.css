@@ -594,6 +594,10 @@
   padding: 0 0 4px;
   min-width: 0;
 }
+/* Show all five choices on the first painted frame. */
+#ui[data-state="realms"] .panel {
+  animation: none;
+}
 #ui[data-state="realms"] .landscape canvas {
   margin: 0 0 2px;
   object-fit: cover;

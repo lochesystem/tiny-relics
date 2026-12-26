@@ -1,3 +1,4 @@
+import biomeURL from "./biomes.webp?inline";
 import { neighbor, scrollMenu } from "./navigation";
 import { cardFlip, fxSheet, stamp } from "./talentArt";
 import { token } from "./progression";
@@ -390,7 +391,12 @@ function menu() {
     "Arsenal, " + unlocked(save).filter(Boolean).length + " de 23 armas",
   );
 }
+// Decode the six small crops during the intro. Never build levels to show the menu.
+const biomeAtlas = new Image();
+biomeAtlas.src = biomeURL;
+void biomeAtlas.decode().catch(() => {});
 function regions() {
+  view.pausePreparation();
   page(
     "realms",
     tag(
@@ -442,9 +448,25 @@ function regions() {
       back(),
     region,
   );
-  ui.querySelectorAll(".landscape").forEach((el, i) =>
-    el.append(view.preview(i, !!save.duneWins)),
-  );
+  ui.querySelectorAll(".landscape").forEach((el, i) => {
+    const card = document.createElement("canvas");
+    card.width = 250;
+    card.height = 65;
+    el.append(card);
+    const row = i === 2 && save.duneWins ? 5 : i;
+    const paintCard = () => {
+      if (!card.isConnected) return;
+      if (!biomeAtlas.naturalWidth) {
+        card.replaceWith(view.preview(i, !!save.duneWins));
+        return;
+      }
+      card
+        .getContext("2d")!
+        .drawImage(biomeAtlas, 0, row * 65, 250, 65, 0, 0, 250, 65);
+    };
+    if (biomeAtlas.complete) paintCard();
+    else void biomeAtlas.decode().then(paintCard, paintCard);
+  });
 }
 let inspected = 0;
 function collection() {
@@ -569,7 +591,7 @@ let trial: Run | undefined,
   turnBack = false;
 function tryHero() {
   const id = browsing;
-  trainingView ??= new View();
+  trainingView ??= new View(view);
   trainingView.cx = 540;
   trainingView.cy = 240;
   const r = (trial = new Run(
@@ -767,6 +789,7 @@ function partyAction(a: string) {
 }
 
 function arsenal() {
+  view.prepare(region);
   sample(selected);
   const w = weapons[selected],
     flags = unlocked(save);
@@ -1070,7 +1093,7 @@ let sampleRun: Run | undefined,
   practiceFrom = -1;
 function sample(id: number, route?: "fusion" | "evolution" | "base") {
   sampleRoute = route;
-  sampleView ??= new View();
+  sampleView ??= new View(view);
   sampleView.cx = 540;
   sampleView.cy = 240;
   sampleRun = rehearsal(id, route);
@@ -1248,7 +1271,7 @@ let firstLesson = false,
 function enterField(first: boolean) {
   firstLesson = first;
   training = new FieldLesson(sfx);
-  trainingView ??= new View();
+  trainingView ??= new View(view);
   trainingView.cx = 540;
   trainingView.cy = 240;
   fieldTime = 0;
@@ -1477,6 +1500,21 @@ function guideAction(a: string) {
   return false;
 }
 
+// Fast confirmations may arrive before the last terrain slice. Keep Back active.
+function enterBiome(id: number, launch: () => void) {
+  void fullscreen(true);
+  const panel = ui.querySelector(".panel");
+  const hint = panel?.querySelector<HTMLElement>(
+    '#mapHint,[data-a="begin"],[data-a="travel"]',
+  );
+  view.prepare(id, () => {
+    if (panel && !panel.isConnected) return;
+    region = id;
+    launch();
+  });
+  if (hint?.isConnected)
+    hint.textContent = "Preparando " + realms[id].name + "…";
+}
 function begin() {
   void fullscreen(true);
   topic = cardTip = "";
@@ -2549,19 +2587,18 @@ function action(a: string, dir = 1) {
       $("mapHint").textContent = "Vença " + realms[n - 1].boss;
       return;
     }
-    region = n;
     if (profile && fastBoss) {
-      startChallenge(false);
+      enterBiome(n, () => startChallenge(false));
       return;
     }
+    region = n;
     if (!unlocked(save)[selected]) selected = 0;
     arsenal();
     return;
   }
   if (a === "travel" && run.region < 4 && save.wins && state === "win") {
     shortcut = "";
-    region = run.region + 1;
-    begin();
+    enterBiome(run.region + 1, begin);
     return;
   }
   if (a === "menu") {
@@ -2625,7 +2662,7 @@ function action(a: string, dir = 1) {
     padPage();
   }
   if (a === "full") void fullscreen();
-  if (a === "begin" && unlocked(save)[selected]) begin();
+  if (a === "begin" && unlocked(save)[selected]) enterBiome(region, begin);
   if (a === "resume") resume();
   if (a === "sail") {
     resume();
