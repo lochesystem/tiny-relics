@@ -259,6 +259,84 @@ def check(browser):
     tap('back')
     assert saved()==clean
     print('Heróis, treino e isolamento OK')
+
+    def pad(button=None, axes=(0,0)):
+        tab.evaluate("""async ([button,axes])=>{
+          const buttons=Array.from({length:17},(_,i)=>({pressed:i===button,value:+(i===button)}))
+          const pad={connected:true,buttons,axes}
+          Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]})
+          const frame=()=>new Promise(requestAnimationFrame)
+          await frame();await frame()
+          pad.axes=[0,0]
+          if(button!==null)buttons[button]={pressed:false,value:0}
+          await frame();await frame()
+        }""",[button,axes])
+
+    def focused(expected):
+        actual=tab.locator('#ui .focus').evaluate_all('(els)=>els.map(e=>e.dataset.a)')
+        assert actual==[expected],(actual,expected)
+
+    def columns(selector):
+        return tab.locator(selector).evaluate("""e=>getComputedStyle(e).gridTemplateColumns.split(' ').length""")
+
+    tab.evaluate("localStorage.removeItem('twin.tiny.validacao.mapas')")
+    start('?teste=mapas')
+    tap('book')
+    for w,h in [(853,393),(360,708)]:
+        tab.set_viewport_size(dict(width=w,height=h))
+        tab.wait_for_timeout(160)
+        cols=columns('.shelf')
+        pad(13)
+        focused('entry'+str(cols))
+        pad(15)
+        focused('entry'+str(cols+1))
+        pad(12)
+        focused('entry1')
+        pad(14)
+        focused('entry0')
+        pad(axes=(.62,.78))
+        focused('entry'+str(cols))
+        pad(axes=(0,-1))
+        focused('entry0')
+        assert tab.locator('.shelf .picked').get_attribute('data-a')=='entry0'
+    pad(5)
+    focused('entry0')
+    pad(4)
+    pad(1)
+    state('menu')
+    tab.set_viewport_size(dict(width=853,height=393))
+    tap('collection')
+    pad(13)
+    focused('inspect'+str(columns('.armGrid')))
+    pad(12)
+    focused('inspect0')
+    pad(0)
+    state('connections')
+    tap('back')
+    tap('back')
+    tap('realms')
+    pad(13)
+    focused('land3')
+    pad(12)
+    focused('land0')
+    pad(0)
+    state('arsenal')
+    pad(12)
+    focused('w0')
+    pad(13)
+    focused('w'+str(columns('.weapons')))
+    pad(12)
+    focused('w0')
+    pad(14)
+    focused('party')
+    pad(0)
+    state('party')
+    pad(13)
+    focused('recruit3')
+    pad(12)
+    focused('recruit0')
+    print('Direcional, analógico, páginas e confirmação OK')
+
     assert not errors,errors
     tab.close()
 

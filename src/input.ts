@@ -114,6 +114,7 @@ export class Input {
     if (!pad) {
       if (this.pad && this.last === "pad" && this.play()) this.act("pause");
       this.was = [];
+      this.prevDir = 0;
       this.pad = undefined;
       this.ax = this.ay = 0;
       return;
@@ -145,7 +146,7 @@ export class Input {
       this.act("bound");
     } else {
       const dir =
-        Math.abs(x) > 0.53
+        Math.abs(x) > 0.53 && Math.abs(x) >= Math.abs(y)
           ? x > 0
             ? 1
             : 2

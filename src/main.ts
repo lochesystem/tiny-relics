@@ -1,3 +1,4 @@
+import { neighbor } from "./navigation";
 import { cardFlip, fxSheet, stamp } from "./talentArt";
 import { token } from "./progression";
 import { heroes, available, normalize } from "./heroes";
@@ -193,7 +194,7 @@ function select(i: number) {
     b.classList.toggle("focus", n === focus && input.last !== "touch"),
   );
   if (input.last !== "touch" && all[focus]?.closest(".panel,.folioBody"))
-    all[focus].scrollIntoView({ block: "nearest" });
+    all[focus].scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 function page(id: string, html: string, idx = 0) {
   input.release();
@@ -1042,7 +1043,7 @@ function help() {
     helpCursor,
   );
   if (helpCursor < lessons.length)
-    list()[helpCursor]?.scrollIntoView({ block: "nearest" });
+    list()[helpCursor]?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 function lesson(i: number) {
   helpCursor = i;
@@ -2665,11 +2666,36 @@ async function fullscreen() {
         "Indisponível neste navegador";
   }
 }
+function moveFocus(direction: string) {
+  const buttons = list();
+  const next = neighbor(
+    buttons.map((button) => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const group = button.closest(".shelf,.armGrid,.weapons,.recruits");
+      return { left, top, width: button.disabled ? 0 : width, height, group };
+    }),
+    focus,
+    direction,
+  );
+  if (next < 0) return;
+  const key = buttons[next].dataset.a || "";
+  // Preview only. Purchases, rewards and starting a run always require OK.
+  if (next !== focus) {
+    if (state === "book" && /^entry\d+$/.test(key)) return action(key);
+    if (state === "collection" && /^inspect\d+$/.test(key)) return action(key);
+    if (state === "party" && /^recruit\d+$/.test(key)) return party(next);
+    if (state === "arsenal" && /^w\d+$/.test(key)) {
+      selected = Number(key.slice(1));
+      arsenal();
+    }
+  }
+  select(next);
+}
 function navigate(a: string) {
   if (state === "tryout") {
     if (a === "back" || a === "pause") action("back");
     else if (a === "ok") list()[focus]?.click();
-    else select(focus + (a === "left" ? -1 : 1));
+    else if (["left", "right", "up", "down"].includes(a)) moveFocus(a);
     return;
   }
   if (state === "field") {
@@ -2725,31 +2751,6 @@ function navigate(a: string) {
   }
   const horizontal = ["left", "right", "prev", "next"].includes(a),
     dir = ["left", "prev", "up"].includes(a) ? -1 : 1;
-  if (
-    state === "menu" &&
-    !demo &&
-    ["up", "down", "left", "right"].includes(a)
-  ) {
-    const buttons = list(),
-      current = buttons[focus];
-    const rows = [
-      ".campTools",
-      ".campActions > .gold",
-      ".campModes",
-      ".campDock",
-    ]
-      .map((selector) => buttons.filter((b) => b.closest(selector)))
-      .filter((group) => group.length);
-    const row = rows.findIndex((group) => group.includes(current));
-    const line = rows[row];
-    const adjacent = rows[(row + dir + rows.length) % rows.length];
-    const target =
-      horizontal && line.length > 1
-        ? line[(line.indexOf(current) + dir + line.length) % line.length]
-        : adjacent[Math.min(line.indexOf(current), adjacent.length - 1)];
-    select(buttons.indexOf(target));
-    return;
-  }
   if (state === "book" && (a === "prev" || a === "next")) {
     action(a === "prev" ? "prevPage" : "nextPage");
     return;
@@ -2776,66 +2777,6 @@ function navigate(a: string) {
     return;
   }
   if (
-    state === "collection" &&
-    ["up", "down", "left", "right", "prev", "next"].includes(a)
-  ) {
-    const cols = getComputedStyle(
-      ui.querySelector(".armGrid")!,
-    ).gridTemplateColumns.split(" ").length;
-    const max = weapons.length;
-    let next = focus + (horizontal ? 1 : cols) * dir;
-    if (focus === 0) next = dir > 0 ? 1 : max + 1;
-    else if (focus === max + 1) next = dir < 0 ? inspected + 1 : 0;
-    else next = Math.max(0, Math.min(max + 1, next));
-    if (next > 0 && next <= max) inspectWeapon(next - 1);
-    select(next);
-    return;
-  }
-  if (state === "party") {
-    if (focus < partySize() && horizontal) {
-      party((focus + dir + partySize()) % partySize());
-      return;
-    }
-    if (focus === 6 && partySize() === 7 && a === "up") {
-      party(4);
-      return;
-    }
-    if (focus >= 3 && focus < 6 && partySize() === 7 && a === "down") {
-      party(6);
-      return;
-    }
-    if (focus < 6 && a === "down" && focus < 3) {
-      party(focus + 3);
-      return;
-    }
-    if (focus >= 3 && focus < 6 && a === "up") {
-      party(focus - 3);
-      return;
-    }
-    if (a === "down" && focus < partySize()) {
-      select(partySize());
-      return;
-    }
-    if (a === "up" && focus === partySize()) {
-      select(browsing);
-      return;
-    }
-  }
-  if (state === "party" && focus >= partySize() && horizontal) {
-    select(focus + dir);
-    return;
-  }
-  if (state === "arsenal" && horizontal) {
-    selected = (selected + weapons.length + dir) % weapons.length;
-    arsenal();
-    return;
-  }
-  if (state === "help" && horizontal && focus < lessons.length) {
-    const across = window.matchMedia("(orientation:landscape)").matches;
-    select((focus + (across ? 3 : 1) * dir + lessons.length) % lessons.length);
-    return;
-  }
-  if (
     state === "settings" &&
     horizontal &&
     list()[focus]?.dataset.a?.startsWith("set")
@@ -2843,15 +2784,26 @@ function navigate(a: string) {
     action(list()[focus].dataset.a!, dir);
     return;
   }
-  if (state === "arsenal" && a === "up" && focus === weapons.length + 1) {
-    select(0);
+  if (a === "prev" || a === "next") {
+    if (state === "party" && focus < partySize())
+      party((focus + dir + partySize()) % partySize());
+    if (state === "collection")
+      action("inspect" + ((inspected + dir + weapons.length) % weapons.length));
+    if (state === "arsenal") {
+      selected = (selected + weapons.length + dir) % weapons.length;
+      arsenal();
+    }
     return;
   }
-  if (state === "arsenal" && a === "down" && focus <= weapons.length) {
-    select(Math.min(weapons.length + 1, list().length - 1));
+  if (
+    state === "arsenal" &&
+    a === "up" &&
+    list()[focus]?.dataset.a === "begin"
+  ) {
+    select(selected + 1);
     return;
   }
-  if (["up", "down", "left", "right"].includes(a)) select(focus + dir);
+  if (["up", "down", "left", "right"].includes(a)) moveFocus(a);
 }
 ui.addEventListener("focusin", (e) => {
   if (!["settings", "help", "lesson", "ach", "party", "tryout"].includes(state))
