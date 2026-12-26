@@ -116,6 +116,32 @@ def check(browser):
     tap('resume')
     state('play')
     print('Recusa, recarga, treino isolado e retomada OK')
+    original_size = tab.viewport_size
+    for w,h in [(320,568),(360,708),(390,844),(430,932),(768,1024),(853,393)]:
+        tab.set_viewport_size(dict(width=w,height=h))
+        tab.wait_for_timeout(120)
+        issues=tab.evaluate("""()=>{
+          const head=document.querySelector('#hud header')
+          const els=['health','level','time','kills'].map(k=>document.getElementById(k))
+          const orig=els.map(e=>e.textContent), bad=[]
+          try {
+            for(const sample of [['♥ 122/122','Nv. 3','00:43','⚔ 42'],['♥ 999/999','Nv. 100','120:59','⚔ 123456']]){
+              els.forEach((e,i)=>e.textContent=sample[i])
+              const rects=[...els,head.querySelector('button'),document.getElementById('mainWeapon')].map(e=>e.getBoundingClientRect())
+              if(innerWidth<innerHeight&&(head.offsetHeight>48||rects[4].width<44||rects[4].height<44))bad.push('header')
+              els.forEach((e,i)=>{
+                if(!rects[i].width||rects[i].height>parseFloat(getComputedStyle(e).lineHeight)+1||e.scrollWidth>e.clientWidth+1)bad.push(e.id)
+              })
+              rects.forEach((r,i)=>{
+                if(r.left<0||r.right>innerWidth+1||rects.slice(0,i).some(a=>a.left<r.right&&a.right>r.left&&a.top<r.bottom&&a.bottom>r.top))bad.push(i)
+              })
+            }
+          } finally {els.forEach((e,i)=>e.textContent=orig[i])}
+          return bad
+        }""")
+        assert not issues,(w,h,issues)
+    tab.set_viewport_size(original_size)
+    print('HUD em retrato e paisagem OK')
     tap('pause')
     tab.evaluate('localStorage.clear()')
     start()
