@@ -29,15 +29,21 @@ A campanha já tem cinco biomas, 23 armas, slimes, evoluções, fusões, pactos,
 
 **Para fechar** avaliar o equilíbrio em partidas humanas, validar em aparelho físico.
 
-## 0.9.0 • Arte, som e Acampamento Vivo — 4 a 6 h iniciais
+## 0.9.0 • Parte 1 — Revisão artística e efeitos de combate · 60 minutos
 
-- [ ] Auditar inimigos e elites de cada bioma com o Campanário 0.6.1 como referência mínima. Refinar mortes, entradas de chefes e animações ambientais.
-- [ ] Conferir gestos de armas, evoluções e fusões com [AGENTS.md](AGENTS.md). Revisar iluminação, contornos, paletas, efeitos e leitura em horda.
-- [ ] Revisar trilhas de biomas e chefes, transições, sinais de itens raros, evolução e fusão, limite de sons simultâneos.
-- [ ] Polir ícones, transições, conquistas, celebrações e interface móvel.
-- [ ] Acampamento Vivo com slimes descobertos, armas em suportes, recrutas, sinos, troféus e a foice após a vitória. Pequenas ações espontâneas junto à fogueira.
+[Prompt completo da primeira parte](docs/0.9.0.md) · Planejada. O orçamento cobre a auditoria, as correções prioritárias e a validação. Registrar a cobertura real e as pendências.
 
-**Para fechar** comparar acampamento novo e completo, combate calmo e lotado, som ligado e desligado. Preservar a leitura da ação e dos menus.
+- [ ] Auditar os cinco biomas, criaturas comuns, elites, heróis, slimes, chefes, entradas, mortes e ambiente. Usar o Ceifador, Iria e Vésper revisados como referência.
+- [ ] Revisar as 23 armas, evoluções, fusões, talentos, passivas com efeitos visíveis e pactos. Conferir cada gesto em escala de jogo e em horda.
+- [ ] Corrigir primeiro arte quebrada e sinais enganosos. Apresentar imagens durante a produção, validar em movimento e documentar o antes e depois.
+- [ ] Conferir a leitura de ícones e da HUD durante o combate. Manter o polimento geral de menus, transições, conquistas e celebrações no backlog de acabamento.
+
+## 0.9.0 • Parte 2 — Acampamento Vivo · opcional, por último
+
+- [ ] Reavaliar depois da parte artística. Sem orçamento reservado nesta hora e sem bloquear a 0.9.5.
+- [ ] Se aprovado, mostrar slimes descobertos, armas em suportes, recrutas, sinos, troféus e a foice após a vitória. Comparar o acampamento inicial e o completo, incluindo as pequenas ações junto à fogueira.
+
+**Adiado, sem versão definida** — identidade sonora, trilhas de biomas e chefes, transições musicais, sinais de raridade, evolução e fusão, limite de sons simultâneos. Preservar o áudio atual.
 
 ## 0.9.5 • Confiabilidade e balanceamento — 3 a 5 h iniciais
 
