@@ -367,11 +367,11 @@ export const realms = [
   { name: "Ruínas da Brasa", boss: "Guardião da Brasa", hp: 2150 },
   { name: "Floresta da Lua", boss: "Cervo do Eclipse", hp: 2450 },
   { name: "Dunas de Vidro", boss: "Nauro, o Último Faroleiro", hp: 2850 },
-  { name: "Geleira dos Ecos", boss: "Iria, a Coruja de Marfim", hp: 3150 },
+  { name: "Geleira dos Ecos", boss: "Iria, a Coruja de Marfim", hp: 4800 },
   {
     name: "Campanário do Ocaso",
     boss: "Vésper, o Sineiro sem Rosto",
-    hp: 3500,
+    hp: 5600,
   },
 ];
 export const duneMobs = [

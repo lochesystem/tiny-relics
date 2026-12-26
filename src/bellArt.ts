@@ -26,6 +26,8 @@ export function sovereign(
   hit: number,
   open = false,
   face = 1,
+  stride = 0,
+  chain = false,
 ) {
   g.save();
   g.translate(R(x), R(y));
@@ -42,25 +44,39 @@ export function sovereign(
   };
   oval(0, 19, 27, 6, "#1c103e66");
   if (kind === 1) {
-    iria(g, t, phase, wind, hit, open);
+    iria(g, t, phase, wind, hit, open, stride);
   } else {
-    g.translate(0, R(2 * sin(t * 3) + hit * 3 + Number(open) * 4));
+    g.translate(
+      R(5 * hit - 4 * wind + stride * 2),
+      R(2 * sin(t * 3) + hit * 3 + Number(open) * 4),
+    );
+    // Twin torn pennants and articulated greaves.
+    mirror((k) => {
+      const tail = R(6 * sin(t * 7 + k) + stride * k * 6);
+      poly(ink, 6, -13, 21, -16, 28 + tail, 1, 32 + tail, 16, 20, 10, 14, 17);
+      poly(h[2], 7, -12, 20, -14, 25 + tail, 1, 29 + tail, 13, 21, 7, 15, 15);
+      path(h[4], 2, 18, -12, 21 + tail, 3, 27 + tail, 10);
+    });
     mirror((k) => {
       poly(ink, 0, -12, 18, -21, 24, 13, 15, 9, 17, 16, 5, 10, 0, 15);
       poly(h[2], 0, -11, 16, -17, 22, 10, 12, 5, 16, 14, 6, 8, 0, 12);
       path(h[4], 2, 13, -10, 18, 7, 10, 3, 14, 10);
+      g.translate(R(-3 * stride * k), -R(max(0, k * stride) * 4));
       orb(10, 10, 7, 7, s);
       box(5, 13, 14, 6, ink);
       box(6, 14, 12, 3, s[3]);
       box(7, 14, 10, 1, b[4]);
+      path(s[5], 1, 6, 9, 9, 6, 13, 7);
+      path(b[3], 2, 7, 9, 11, 12, 16, 9);
+      line(8, 16, 11, 16, s[4]);
     });
     orb(0, -5, 14, 15, s);
     gem(0, 1, 6, 8, open ? b : h);
-    const u = 29 + 7 * hit + 6 * wind,
+    const u = 29 + 8 * hit + 6 * wind,
       z = R(-8 - 24 * wind + 18 * hit + 2 * sin(t * 5));
     mirror((k) => {
-      let q = k === 1 ? u : 21,
-        w = k === 1 ? z : 3;
+      let q = k === 1 ? u : 21 + 8 * wind,
+        w = k === 1 ? z : 3 - 11 * wind - 4 * hit;
       path(ink, 10, 13, -10, 21, -6, q, w);
       path(s[3], 8, 13, -10, 21, -6, q, w);
       orb(17, -13, 10, 8, b);
@@ -70,37 +86,47 @@ export function sovereign(
       for (let i = 0; i < 3; i++)
         line(q - 3 + i * 3, w - 2, q - 3 + i * 3, w + 2, ink);
     });
-    for (let i = 0; i <= 10; i++) {
-      let m = i / 10;
-      oval(
-        -20 + (u + 20) * m,
-        3 + (z - 3) * m + sin(m * PI) * (13 - 10 * wind),
-        2,
-        2,
-        ink,
-      );
-      dot(
-        -21 + (u + 20) * m,
-        2 + (z - 3) * m + sin(m * PI) * (13 - 10 * wind),
-        b[4],
-        2,
-      );
-    }
+    if (!chain)
+      for (let i = 0; i <= 10; i++) {
+        let m = i / 10;
+        oval(
+          -20 + (u + 20) * m,
+          3 + (z - 3) * m + sin(m * PI) * (13 - 10 * wind),
+          2,
+          2,
+          ink,
+        );
+        dot(
+          -21 + (u + 20) * m,
+          2 + (z - 3) * m + sin(m * PI) * (13 - 10 * wind),
+          b[4],
+          2,
+        );
+      }
     g.save();
-    g.translate(u, z);
-    g.rotate(0.15 - 0.23 * wind + 1.22 * hit);
-    line(0, 9, 0, -19, ink, 6);
-    line(0, 8, 0, -18, b[3], 3);
-    box(-13, -24, 27, 15, ink);
-    box(-12, -23, 25, 12, s[2]);
-    box(-11, -22, 23, 4, s[4]);
-    for (let k of [-10, 7]) {
-      box(k, -25, 4, 16, b[3]);
-      box(k, -24, 2, 14, b[5]);
+    if (!chain) {
+      g.translate(u, z);
+      g.rotate(0.15 - 0.81 * wind + 1.38 * hit);
+      line(0, 9, 0, -19, ink, 6);
+      line(0, 8, 0, -18, b[3], 3);
+      box(-13, -24, 27, 15, ink);
+      box(-12, -23, 25, 12, s[2]);
+      box(-11, -22, 23, 4, s[4]);
+      for (let k of [-10, 7]) {
+        box(k, -25, 4, 16, b[3]);
+        box(k, -24, 2, 14, b[5]);
+      }
+      for (let k of [-1, 1]) {
+        path(ink, 4, k * 12, -24, k * 15, -21, k * 15, -13, k * 12, -10);
+        path(b[4], 2, k * 12, -24, k * 15, -21, k * 15, -13, k * 12, -10);
+        line(k * 6, -20, k * 6, -14, b[4]);
+        dot(k * 10, -23, salt, 2);
+      }
+      gem(0, -17, 4, 5, h);
+      star(-1, -19, salt, 1 + R(wind * 3));
     }
-    gem(0, -17, 4, 5, h);
     g.restore();
-    g.translate(0, open ? 4 : 0);
+    g.translate(R(hit * 3 - wind * 2), open ? 4 : R(hit * 3));
     poly(
       ink,
       -21,
@@ -151,6 +177,17 @@ export function sovereign(
     box(-11, -25, 23, 2, h[4]);
     box(1, -27, 3, 10, b[4]);
     for (let k of [-9, -6, 6, 9]) box(k, -21, 1, 4, b[4]);
+    mirror(() => {
+      path(ink, 3, 4, -36, 10, -35, 15, -39, 14, -31, 10, -27);
+      path(b[4], 2, 4, -36, 10, -35, 15, -39, 14, -31, 10, -27);
+      path(b[5], 1, 5, -37, 10, -36, 14, -39);
+      path(b[1], 2, 3, -33, 9, -30, 11, -27);
+      path(b[5], 1, 3, -32, 9, -29, 10, -27);
+      path(b[4], 2, 4, -23, 10, -25, 12, -24);
+      path(ink, 2, 4, -22, 10, -24, 11, -21, 5, -20);
+      if (!open) line(5, -21, 9, -22, wind > 0.48 ? salt : h[5], 2);
+      dot(12, -16, b[5], 2);
+    });
     gem(0, -35, 4, 5, h);
     orb(0, -8, 4, 4, b);
     if (phase > 1) {

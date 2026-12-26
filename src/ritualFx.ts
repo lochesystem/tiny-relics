@@ -1,3 +1,4 @@
+import { insignia, tether } from "./sovereignArt.ts";
 import { phantomBlade, veil, reapArc } from "./reaperArt.ts";
 import { surface } from "./pixels.ts";
 let shade: Ctx | undefined;
@@ -125,7 +126,11 @@ export function ritualFX(g: Ctx, r: Run) {
       } else dot(u.x, u.y - 8, b[5], 2);
     }
   if (z.pose === "wind") {
-    if ([0, 2, 4, 5].includes(z.move) && !(z.kind === 1 && z.move === 4))
+    if (
+      [0, 2, 4, 5].includes(z.move) &&
+      !(z.kind === 1 && z.move === 4) &&
+      !(z.kind === 2 && z.move === 2)
+    )
       if (z.hunt && z.move === 2)
         lane(e, at(e, z.angle, 144), 9, false, z.timer <= 0.5);
       else lane(e, z.goal, 12, false, z.timer <= 0.5);
@@ -146,15 +151,13 @@ export function ritualFX(g: Ctx, r: Run) {
         star(h.x, h.y, b[5], 2);
       }
     }
-    if (z.move === 1 && z.kind === 1) {
-      for (let i = -5; i <= 5; i++)
-        if (i) {
-          const h = at(e, z.angle + i * 0.235, 55);
-          line(x, y, h.x, h.y, s[4]);
-          star(h.x, h.y, s[5], 2);
-        }
+    if (z.kind === 1 && z.move === 2) {
+      for (let i = 0; i < 5; i++) {
+        const m = at(e, z.angle, 28 + 26 * i);
+        star(m.x, m.y, s[5], 2 + R(2 * q));
+      }
     }
-    if (z.move === 1 && z.kind !== 1 && !z.hunt)
+    if (z.move === 1 && !z.kind && !z.hunt)
       for (let k = 0; k < (z.phase > 1 ? 16 : 12); k++) {
         let m = at(e, z.angle + (k * 2 * PI) / (z.phase > 1 ? 16 : 12), 49);
         oval(m.x, m.y, 4, 6, ink);
@@ -162,6 +165,21 @@ export function ritualFX(g: Ctx, r: Run) {
         box(m.x - 2, m.y - 3, 4, 6, k ? a[5] : s[2]);
         if (k) star(m.x, m.y, salt, 2);
       }
+  }
+  for (const m of z.debris) {
+    const f = m.age / 0.34;
+    g.globalAlpha = 1 - f;
+    for (let k of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        const x = m.x + k * (4 + f * (i + 2) * 5),
+          y = m.y - (8 + i * 4) * sin(f * PI) + i - 2;
+        if (z.kind === 1) gem(x, y, 1, 2, s);
+        else {
+          line(x, y, x + k * 3, y + 2, b[3], 2);
+          dot(x, y, b[5], 2);
+        }
+      }
+    g.globalAlpha = 1;
   }
   for (let h of z.dangers) {
     const u = (h.age - h.wait) / h.life;
@@ -175,23 +193,51 @@ export function ritualFX(g: Ctx, r: Run) {
       sovereign(g, 1, 0, 0, t, 2, u < 0 ? 0.9 : 0, u < 0 ? 0 : sin(u * PI));
       g.restore();
     } else if (h.kind === "pendulum" || h.kind === "pull") {
-      lane(h.a, h.b, h.r, u >= 0);
-      for (let i = 0; i < 1; i += 0.06)
-        oval(
-          h.a.x + (h.b.x - h.a.x) * i,
-          h.a.y + (h.b.y - h.a.y) * i,
-          3,
-          2,
-          b[4],
-        );
-      const m = h.kind === "pendulum" ? h.b : h.a;
-      oval(m.x, m.y, 11, 11, ink);
-      oval(m.x, m.y, 9, 9, b[3]);
-      star(m.x, m.y, b[5], 6);
+      const hook = h.kind === "pull";
+      const point = hook ? h.a : h.b;
+      const k = hook && u < 0 ? max(0, 1 + u * 4) : 1;
+      const tip = at(e, dir(e, point), gap(e, point) * k);
+      if (hook || u < 0) lane(h.a, h.b, h.r, false);
+      tether(g, e, tip, max(0, u), hook);
+      if (u >= 0) star(tip.x - 6, tip.y - 4, b[5], 2 + R(2 * sin(u * PI)));
     } else if (h.kind === "seam") {
       ring(h.a, h.r, a[5]);
       ring(h.a, h.r * min(1, h.age / h.wait), a[3]);
-      if (z.hunt && u >= 0) {
+      if (z.kind) {
+        const id = (z.kind - 1) * 6 + (h.r === 21 ? 5 : h.r === 14 ? 2 : 3);
+        const lift = min(1, max(0, -u));
+        if (z.kind === 2) {
+          const drop = R(62 * lift * lift);
+          if (u < 0) {
+            g.save();
+            g.globalAlpha = min(1, h.age * 6);
+            for (let i = 0; i < 6; i++)
+              oval(h.a.x, h.a.y - drop - 24 - i * 6, 2, 3, b[i % 2 ? 2 : 4]);
+            insignia(g, id, h.a.x, h.a.y - drop, 0);
+            g.restore();
+          } else {
+            insignia(g, id, h.a.x, h.a.y - 3 * sin(u * PI), u);
+            for (let k of [-1, 1])
+              for (let j = 0; j < 4; j++) {
+                const off = R((15 + j * 3) * u);
+                line(
+                  h.a.x + k * off,
+                  h.a.y - j * sin(u * PI) * 4,
+                  h.a.x + k * (off + 3),
+                  h.a.y - (j + 1) * sin(u * PI) * 4,
+                  b[5],
+                  2,
+                );
+              }
+          }
+        } else if (u >= 0) insignia(g, id, h.a.x, h.a.y, u);
+        else
+          for (let k = 0; k < 6; k++) {
+            const m = at(h.a, (k * PI) / 3, h.r * lift);
+            line(h.a.x, h.a.y, m.x, m.y, s[4]);
+            dot(m.x, m.y, salt, 2);
+          }
+      } else if (z.hunt && u >= 0) {
         for (let k = -1; k <= 1; k++) {
           const height = sin(PI * u) * (k ? 20 : 31);
           path(
@@ -239,6 +285,8 @@ export function ritualFX(g: Ctx, r: Run) {
         blade(g, 0, -12, 0.35, a);
         g.restore();
       }
+    } else if (z.kind && h.kind === "cut") {
+      lane(h.a, h.b, h.r, false);
     } else lane(h.a, h.b, h.r, u >= 0);
   }
   if (z.fake) {
@@ -269,6 +317,43 @@ export function ritualFX(g: Ctx, r: Run) {
   let wind = z.pose === "wind" ? min(1, q * 1.6) : 0,
     swing = z.pose === "attack" ? sin(q * PI) : 0;
   if (z.kind) {
+    const owl = z.kind === 1,
+      active = z.pose === "attack",
+      flight = owl && active && [1, 4].includes(z.move);
+    const chain = !owl && active && [2, 4].includes(z.move);
+    if (active) {
+      wind = max(0, 1 - 5 * q);
+      if (!owl)
+        swing = chain
+          ? 0.5 + 0.28 * sin(q * PI * 2)
+          : sin(PI * min(1, q * 1.5)) ** 2;
+      if (flight) swing = sin(q * PI * 2) * 0.35;
+    }
+    const face = cos(z.angle) < 0 ? -1 : 1;
+    const stride = owl
+      ? flight
+        ? sin(q * PI) * z.flank
+        : z.pose === "walk"
+          ? 0.5 * z.flank
+          : 0
+      : z.pose === "walk"
+        ? sin(t * 14)
+        : 0;
+    if (flight) {
+      for (let k of [-1, 1])
+        for (let i = 1; i < 5; i++) {
+          const yy = y - 8 + i * 5 + sin(t * 9 + i) * 5;
+          star(x + k * (47 - i * 3), yy, s[5], (i % 2) + 1);
+        }
+    }
+    if (z.pose === "transform") {
+      for (let i = 0; i < 8; i++) {
+        const m = at(e, (i * PI) / 4 + q * 1.8, 34 + 20 * sin(PI * q));
+        g.globalAlpha = sin(q * PI);
+        insignia(g, owl ? 4 : 7, m.x, m.y - 12, q, (i * PI) / 4 + q * 1.8);
+      }
+      g.globalAlpha = 1;
+    }
     sovereign(
       g,
       z.kind,
@@ -279,8 +364,41 @@ export function ritualFX(g: Ctx, r: Run) {
       wind,
       swing,
       z.exposed,
-      cos(z.angle) < 0 ? -1 : 1,
+      face,
+      stride,
+      chain,
     );
+    // Keep the active edge visible above wings and armor.
+    for (const h of z.dangers) {
+      if (h.kind === "pendulum")
+        insignia(
+          g,
+          8,
+          h.b.x,
+          h.b.y,
+          max(0, (h.age - h.wait) / h.life),
+          dir(h.a, h.b) - PI / 2,
+        );
+      if (h.kind === "cut" && h.age >= h.wait)
+        insignia(
+          g,
+          owl ? 0 : 6,
+          x + face * (owl ? 11 : 29 + R(22 * swing)),
+          y + (owl ? 9 : 15),
+          h.age / h.life,
+          owl ? z.angle : 0,
+        );
+    }
+    if (z.impact && z.exposed && q < 0.24)
+      insignia(g, owl ? 2 : 6, z.impact.x, z.impact.y, q / 0.24);
+    for (const k of z.knives) {
+      if (k.delay > 0.42) continue;
+      const f = min(1, k.delay / 0.42);
+      g.globalAlpha = 1 - 0.85 * f * f;
+      const m = at(k, k.angle + PI / 2, 10 * f * f);
+      insignia(g, z.emblem, m.x, m.y - 7, (t * 1.55) % 1, k.angle + f * f);
+    }
+    g.globalAlpha = 1;
   }
   if (!z.kind) {
     for (let m of z.images) {

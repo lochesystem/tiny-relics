@@ -79,12 +79,45 @@ export class Ritual {
   angle = 0;
   opened = false;
   rescue = false;
+  debris: (Point & { age: number })[] = [];
   dangers: Danger[] = [];
   // Preview and release use the same world-space launch points.
   knives: (Point & { angle: number; delay: number; speed: number })[] = [];
   flank = 1;
   get hunt() {
     return this.kind === 0 && this.duel;
+  }
+  get emblem() {
+    return this.kind === 2 ? 7 : this.move === 4 ? 4 : 1;
+  }
+  private regalia() {
+    const owl = this.kind === 1,
+      blizzard = owl && this.move === 4;
+    const rows = blizzard ? 3 : this.phase;
+    const n = blizzard ? 7 : owl ? 11 : 12 + this.phase * 2;
+    for (let wave = 0; wave < rows; wave++) {
+      const tilt = this.flank * (wave % 2 ? 1 : -1);
+      for (let i = 0; i < n; i++) {
+        const middle = (n - 1) / 2;
+        if (owl ? i === middle + (blizzard ? tilt : wave) : i % (n / 2) === 0)
+          continue;
+        const a =
+          this.angle +
+          (owl
+            ? (i - middle) * (blizzard ? 0.31 : 0.235) +
+              tilt * (blizzard ? 0.16 : 0.07)
+            : (i * 2 * PI) / n + wave * 0.25 * this.flank);
+        this.knives.push({
+          ...at(this.body, a, owl ? 45 : 39),
+          angle: a,
+          speed: (blizzard ? 142 : owl ? 122 : 103) + this.phase * 9,
+          delay:
+            this.span +
+            wave * (blizzard ? 0.34 : 0.46) +
+            (owl ? 0.024 * Math.abs(i - middle) : 0),
+        });
+      }
+    }
   }
   private volley() {
     const fan = this.move === 6;
@@ -187,6 +220,7 @@ export class Ritual {
     return best;
   }
   clear(r: Run) {
+    this.debris = [];
     this.dangers = [];
     this.knives = [];
     this.images = [];
@@ -229,7 +263,14 @@ export class Ritual {
     this.impact = undefined;
     const p = r.p;
     this.aim(r);
-    const cast = id === 0 ? 1.1 : id === 5 ? 1.25 : 0.85;
+    const cast =
+      id === 0
+        ? 1.1
+        : id === 5
+          ? 1.25
+          : this.kind
+            ? (this.kind === 1 ? 0.79 : 0.91) - 0.07 * this.phase
+            : 0.85;
     this.set(
       "wind",
       this.hunt && id !== 0 && id !== 5
@@ -238,6 +279,8 @@ export class Ritual {
           : 0.79 - 0.055 * this.phase
         : cast,
     );
+    if (this.kind && (id === 1 || (id === 4 && this.kind === 1)))
+      this.regalia();
     if (this.hunt && (id === 1 || id === 6)) this.volley();
     if (id === 0 || id === 5) {
       if (!this.kind && this.lastBell < 0)
@@ -274,7 +317,15 @@ export class Ritual {
             : (before ?? copy(p));
         if (i && gap(m, p) < 12)
           m = at(p, this.angle + PI / 2, i === 1 ? -34 : 34);
-        this.danger(m, m, 16, this.span + i * 0.18, 30, "seam");
+        this.danger(
+          m,
+          m,
+          16,
+          this.span + i * (this.kind === 2 ? 0.24 : 0.18),
+          30,
+          "seam",
+          this.kind ? 0.32 : 0.17,
+        );
       }
     if (id === 5) {
       this.special = true;
@@ -294,7 +345,7 @@ export class Ritual {
       else
         for (let k of [-1, 1]) {
           let m = at(p, this.angle + PI / 2, k * 48);
-          this.danger(m, m, 21, 1, 35, "seam");
+          this.danger(m, m, 21, 1, 35, "seam", 0.38);
         }
     }
   }
@@ -309,6 +360,18 @@ export class Ritual {
       a = this.angle,
       m = this.move;
     r.sound(this.kind === 1 ? "glass" : "shot");
+    if (this.kind && (m === 1 || (this.kind === 1 && m === 4))) {
+      if (this.kind === 1)
+        this.goal = this.place(
+          r,
+          dir(r.p, e) + this.flank * (m === 4 ? 1.75 : 1.1),
+          99,
+          e.r,
+          e,
+        );
+      this.set("attack", m === 4 ? 1.02 : this.phase === 2 ? 0.78 : 0.48);
+      return;
+    }
     if (this.hunt && (m === 1 || m === 6)) {
       this.set("attack", m === 6 ? 0.29 * (this.phase - 1) + 0.24 : 0.25);
       return;
@@ -319,21 +382,23 @@ export class Ritual {
         this.danger(u, u, 14, 0.12 + i * 0.115, 32, "seam", 0.31);
       }
     } else if (m === 2 && this.kind === 2) {
-      this.danger(e, at(e, a - 0.95, 102), 11, 0.19, 34, "pendulum", 0.88);
+      this.danger(
+        e,
+        at(e, a - 0.95, 102),
+        11,
+        0.19,
+        34,
+        "pendulum",
+        this.phase === 2 ? 1.48 : 0.86,
+      );
     } else if (m === 4 && this.kind === 2) {
       this.danger(this.goal, e, 9, 0.13, 32, "pull", 0.52);
     } else if (m === 1) {
       let n = this.phase > 1 ? 16 : 12;
-      if (this.kind === 1) {
-        for (let i = -5; i <= 5; i++)
-          if (i) r.shoot(e, -2, a + i * 0.235, 104, 2.4);
-      } else {
-        for (let i = 1; i < n; i++)
-          r.shoot(e, -1, a + (2 * PI * i) / n, 92, 2.3);
-        if (this.phase > 1)
-          for (let i = 1; i < 10; i++)
-            r.shoot(e, -1, a + (2 * PI * i) / 10, 61, 2.7);
-      }
+      for (let i = 1; i < n; i++) r.shoot(e, -1, a + (2 * PI * i) / n, 92, 2.3);
+      if (this.phase > 1)
+        for (let i = 1; i < 10; i++)
+          r.shoot(e, -1, a + (2 * PI * i) / 10, 61, 2.7);
     } else if (m === 2) {
       const far = at(e, a, 144);
       const landing = { ...at(e, a + (this.flank * PI) / 2, 62), r: e.r };
@@ -351,9 +416,6 @@ export class Ritual {
         "return",
         this.hunt ? 0.4 : 0.5,
       );
-    } else if (m === 4 && this.kind === 1) {
-      for (let k = -3; k <= 3; k++)
-        if (k !== 1) r.shoot(e, -2, a + k * 0.28, 116, 2.1);
     } else if (m !== 3) {
       this.danger(
         e,
@@ -372,7 +434,11 @@ export class Ritual {
       m === 2
         ? this.hunt
           ? 1.06
-          : 1.48
+          : this.kind === 1
+            ? 0.96
+            : this.phase === 2
+              ? 1.73
+              : 1.13
         : m === 3 || (this.kind === 2 && m === 4)
           ? 0.68
           : 0.34,
@@ -383,7 +449,7 @@ export class Ritual {
     this.clear(r);
     this.opened = true;
     this.lastBell = this.age;
-    this.set("open", this.kind ? 2.75 : this.duel ? 2.55 : 1.5);
+    this.set("open", this.kind ? 2.05 : this.duel ? 2.55 : 1.5);
     r.sound("evolve");
     r.effect(this.impact, "revive", "#fff195", 0.87, 74);
     r.say(
@@ -399,6 +465,8 @@ export class Ritual {
   step(r: Run, dt: number) {
     if (this.outro) return;
     this.age += dt;
+    if (this.debris.length)
+      this.debris = this.debris.filter((m) => (m.age += dt) < 0.34);
     this.timer -= dt;
     if (this.age >= this.track) {
       this.track = this.age + 0.14;
@@ -457,6 +525,7 @@ export class Ritual {
             : 1;
       if (phase > this.phase && (!this.target || this.pose === "walk")) {
         this.phase = r.phase = phase;
+        if (this.kind) this.turn = 0;
         this.clear(r);
         this.set("transform", 1.1);
         r.inv = max(r.inv, 1.1);
@@ -468,7 +537,16 @@ export class Ritual {
     if (this.knives.length) {
       for (const k of this.knives) {
         k.delay -= dt;
-        if (k.delay <= 0) r.shoot(k, -1, k.angle, k.speed, 1.85);
+        if (k.delay <= 0) {
+          const shot = r.shoot(
+            k,
+            this.kind === 1 ? -2 : -1,
+            k.angle,
+            k.speed,
+            1.85,
+          );
+          if (shot && this.kind) shot.insignia = this.emblem;
+        }
       }
       this.knives = this.knives.filter((k) => k.delay > 0);
     }
@@ -480,21 +558,24 @@ export class Ritual {
         v =
           dt *
           (this.kind
-            ? 63
+            ? (this.kind === 1 ? 108 : 69) + this.phase * 17
             : this.hunt
               ? 114 + this.phase * 22
               : 73 + this.phase * 9);
-      if (this.hunt) this.angle = a;
+      if (this.hunt || this.kind) this.angle = a;
       const delta = at(
         e,
         a +
-          (this.hunt
-            ? this.flank * (d > 116 ? 0.28 : d < 64 ? 2.48 : 1.47)
-            : d > 102
-              ? 0
-              : d < 52
-                ? PI
-                : 1.22 * sin(this.age * 1.7)),
+          (this.kind
+            ? this.flank *
+              (d > 126 ? 0.26 : d < 62 ? 2.39 : this.kind === 1 ? 1.54 : 1.03)
+            : this.hunt
+              ? this.flank * (d > 116 ? 0.28 : d < 64 ? 2.48 : 1.47)
+              : d > 102
+                ? 0
+                : d < 52
+                  ? PI
+                  : 1.22 * sin(this.age * 1.7)),
         v,
       );
       Object.assign(e, delta);
@@ -512,6 +593,28 @@ export class Ritual {
         r.effect(this.fake, "burst", "#b984e2", 0.33, 18);
         this.fake = undefined;
       }
+    } else if (
+      this.kind === 1 &&
+      this.pose === "attack" &&
+      [1, 4].includes(this.move)
+    ) {
+      const u = (1 - cos(this.q * PI)) * 0.5;
+      Object.assign(
+        e,
+        at(
+          {
+            x: this.from.x + (this.goal.x - this.from.x) * u,
+            y: this.from.y + (this.goal.y - this.from.y) * u,
+          },
+          dir(this.from, this.goal) + (this.flank * PI) / 2,
+          38 * sin(PI * u),
+        ),
+      );
+      this.angle = dir(e, p);
+      r.solid(e);
+    } else if (this.kind === 2 && this.pose === "attack" && this.move === 4) {
+      Object.assign(e, at(this.from, this.angle, 34 * this.q * this.q));
+      r.solid(e);
     } else if (
       this.pose === "attack" &&
       this.hunt &&
@@ -538,7 +641,7 @@ export class Ritual {
       this.pose === "attack" &&
       ([0, 5].includes(this.move) || (this.hunt && this.move === 4))
     ) {
-      const q = min(1, this.q * 1.35);
+      const q = min(1, this.q * (this.kind ? this.span / 0.24 : 1.35));
       Object.assign(
         e,
         at(this.from, this.angle, gap(this.from, this.goal) * q),
@@ -557,12 +660,57 @@ export class Ritual {
           h.a,
           this.angle +
             (h.kind === "pendulum"
-              ? (q * 2 - 1) * 0.95
+              ? (this.phase === 2 ? -cos(q * PI * 2) : q * 2 - 1) * 0.95
               : (h.kind === "left" ? -1 : 1) * (1.55 - q * 0.9)),
           h.kind === "pendulum" ? 102 : 167,
         );
       }
-      if (h.age < h.wait || h.hit) continue;
+      if (
+        h.kind === "pendulum" &&
+        this.phase === 2 &&
+        h.age >= h.wait + h.life / 2 &&
+        h.age - dt < h.wait + h.life / 2
+      ) {
+        h.hit = false;
+        r.sound("bell");
+      }
+      if (h.kind === "pull") {
+        const u = min(1, max(0, (h.age - h.wait) / h.life));
+        h.a = at(
+          this.goal,
+          dir(this.goal, this.from),
+          gap(this.goal, this.from) * u * 0.65,
+        );
+        h.b = copy(e);
+      }
+      if (this.kind && h.kind === "seam" && h.age >= h.wait + h.life)
+        this.debris.push({ ...h.a, age: 0 });
+      if (h.age < h.wait) continue;
+      if (this.kind && (h.kind === "cut" || h.kind === "echo")) {
+        // Sweep only the distance covered this tick, including a marker behind the player.
+        const distance = gap(h.a, h.b),
+          heading = dir(h.a, h.b);
+        const sample = (time: number) =>
+          at(h.a, heading, distance * min(1, max(0, (time - h.wait) / h.life)));
+        const prev = sample(h.age - dt),
+          tip = sample(h.age);
+        if (!h.hit && segment(p, prev, tip) < h.r + 5) {
+          this.strike(r, h.dmg);
+          h.hit = true;
+        }
+        if (
+          h.kind === "cut" &&
+          this.target &&
+          segment(this.target, prev, tip) <= h.r + 8
+        ) {
+          this.chime(r);
+          break;
+        }
+        continue;
+      }
+      if (h.hit) continue;
+      if (this.kind && h.kind === "seam" && h.age - dt < h.wait)
+        r.sound(this.kind === 1 ? "glass" : "bell");
       if (
         h.kind === "cut" &&
         this.target &&
@@ -600,6 +748,7 @@ export class Ritual {
     if (this.pose === "open" || this.pose === "attack") {
       this.images = [];
       this.target = this.fake = undefined;
+      if (this.kind) this.flank *= -1;
       if (this.hunt) {
         this.flank *= -1;
         if (
@@ -618,7 +767,7 @@ export class Ritual {
       this.set(
         "walk",
         (this.kind
-          ? 1.06
+          ? (this.kind === 1 ? 0.69 : 0.81) - this.phase * 0.1
           : this.hunt
             ? 0.62 - this.phase * 0.09
             : 1.02 - this.phase * 0.14) + (this.slowed ? 0.34 : 0),
@@ -627,8 +776,15 @@ export class Ritual {
       return;
     }
     let special = !this.special && this.phase === (this.kind ? 2 : 3);
-    const pattern =
-      this.hunt && this.phase > 1
+    const pattern = this.kind
+      ? this.kind === 1
+        ? this.phase === 1
+          ? [1, 2, 3]
+          : [4, 2, 1, 3]
+        : this.phase === 1
+          ? [2, 1, 3]
+          : [2, 4, 3, 1]
+      : this.hunt && this.phase > 1
         ? this.phase === 2
           ? [6, 4, 1, 2, 3]
           : [4, 6, 2, 1, 3, 6]

@@ -89,6 +89,7 @@ export type Enemy = Body & {
   immune: number;
 };
 export type Shot = Point & {
+  insignia?: number;
   source?: Enemy;
   bank?: number;
   a: number;
@@ -1077,6 +1078,7 @@ export class Run {
   ) {
     if (k >= 0 && this.shots.length >= 148) return;
     const b = this.spareShots.pop() || ({ hits: new Set<number>() } as Shot);
+    b.insignia = undefined;
     b.bank = 0;
     b.source = k < 0 ? ("id" in p ? (p as Enemy) : this.boss) : undefined;
     b.x = p.x;
@@ -1095,6 +1097,7 @@ export class Run {
     b.rebounds =
       this.blessed(8) && [0, 1, 2, 4, 5, 9, 10, 11, 12].includes(k) ? 2 : 0;
     this.shots.push(b);
+    return b;
   }
   private field(
     p: Point,

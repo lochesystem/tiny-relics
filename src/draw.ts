@@ -1,3 +1,4 @@
+import { insignia } from "./sovereignArt.ts";
 import { phantomBlade } from "./reaperArt.ts";
 import { ground } from "./talentArt";
 import { mist } from "./mist";
@@ -650,6 +651,10 @@ export class View {
         evil = id < 0,
         x = round(b.x),
         y = round(b.y) - 7;
+      if (evil && b.insignia !== undefined) {
+        insignia(g, b.insignia, x, y, (t * 1.55) % 1, a);
+        continue;
+      }
       if (id === -1 && r.ritual?.hunt) {
         phantomBlade(g, x, y, a, t, r.ritual.phase);
         continue;

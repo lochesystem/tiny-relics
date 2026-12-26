@@ -1940,8 +1940,34 @@ let demoId = 26,
   studyStep = 0,
   studyAcc = 0;
 const firstTalent = 49,
-  studyTotal = firstTalent + heroes.length;
+  firstSovereign = firstTalent + heroes.length,
+  studyTotal = firstSovereign + 12;
 function resetCombat() {
+  if (demoId >= firstSovereign) {
+    const index = demoId - firstSovereign,
+      map = index < 6 ? 3 : 4;
+    view.map = view.terrain(map);
+    view.cx = 540;
+    view.cy = 232;
+    const r = (studyRun = new Run(
+      0,
+      { ...fresh(), shake: false },
+      [],
+      sfx,
+      map,
+    ));
+    r.spawnIn = r.need = r.nextElite = r.nextWave = r.nextChest = 1e6;
+    r.inv = 10;
+    r.summon();
+    const z = r.ritual!;
+    z.phase = r.phase = 2;
+    z.body.hp = z.body.max * 0.48;
+    z.special = true;
+    z.lastBell = 0;
+    z.prepare(r, index % 6);
+    studyStep = 0;
+    return;
+  }
   if (demoId >= firstTalent) {
     const hero = demoId - firstTalent;
     view.map = view.terrain(0);
@@ -2041,40 +2067,46 @@ function combatPage(idx = 2) {
   resetCombat();
   const i = demoId;
   const titleText =
-    i >= firstTalent
-      ? heroes[i - firstTalent][1]
-      : i >= 40
-        ? fusions[i - 25][0]
-        : i >= 33
-          ? evolutions[i - 17][0]
-          : i >= 26
-            ? weapons[i - 10].name
-            : i < 4
-              ? weapons[12 + i].name
-              : i < 8
-                ? evolutions[i + 8][0]
-                : i < 18
-                  ? fusions[i - 3][0]
-                  : curses[i - 18][0];
+    i >= firstSovereign
+      ? studyRun.ritual!.name
+      : i >= firstTalent
+        ? heroes[i - firstTalent][1]
+        : i >= 40
+          ? fusions[i - 25][0]
+          : i >= 33
+            ? evolutions[i - 17][0]
+            : i >= 26
+              ? weapons[i - 10].name
+              : i < 4
+                ? weapons[12 + i].name
+                : i < 8
+                  ? evolutions[i + 8][0]
+                  : i < 18
+                    ? fusions[i - 3][0]
+                    : curses[i - 18][0];
   page(
     "effects",
     tag(
-      ["Arma", "Evolução", "Fusão", "Maldição", "Talento"][
-        i >= firstTalent
-          ? 4
-          : i >= 40
-            ? 2
-            : i >= 33
-              ? 1
-              : i >= 26
-                ? 0
-                : i < 4
+      ["Arma", "Evolução", "Fusão", "Maldição", "Talento", "Iria", "Vésper"][
+        i >= firstSovereign
+          ? i < firstSovereign + 6
+            ? 5
+            : 6
+          : i >= firstTalent
+            ? 4
+            : i >= 40
+              ? 2
+              : i >= 33
+                ? 1
+                : i >= 26
                   ? 0
-                  : i < 8
-                    ? 1
-                    : i < 18
-                      ? 2
-                      : 3
+                  : i < 4
+                    ? 0
+                    : i < 8
+                      ? 1
+                      : i < 18
+                        ? 2
+                        : 3
       ] +
         " • " +
         (i + 1) +
@@ -2095,8 +2127,20 @@ function animateCombat(dt: number) {
   studyAcc += Math.min(0.07, dt) * (slowMo ? 0.5 : 1);
   while (studyAcc >= 1 / 60) {
     studyAcc -= 1 / 60;
-    if (studyStep >= 240) resetCombat();
+    if (
+      studyStep >= 240 ||
+      (demoId >= firstSovereign &&
+        studyStep > 60 &&
+        studyRun.ritual?.pose === "walk" &&
+        studyRun.ritual.timer < 0.08)
+    )
+      resetCombat();
     const r = studyRun;
+    if (demoId >= firstSovereign) {
+      r.stepGame(1 / 60, 0, 0.34 * Math.sin(studyStep / 14));
+      studyStep++;
+      continue;
+    }
     if (demoId >= firstTalent) {
       const id = r.talent.id,
         e = r.enemies[0],

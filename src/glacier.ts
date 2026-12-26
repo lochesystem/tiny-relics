@@ -126,6 +126,7 @@ export function iria(
   wind: number,
   hit: number,
   open: boolean,
+  bank = 0,
 ) {
   const magic = phase > 1,
     beat = R(sin(t * 5) * 5),
@@ -134,7 +135,7 @@ export function iria(
   const arc = open ? 22 : beat * 3 - raise * 2 + strike * 3 - (magic ? 6 : 0);
   const bob = (open ? 8 : 0) + R(beat * 0.65 - raise * 0.7 + strike * 0.6);
   const dive = R(strike * 0.8),
-    key = [magic, arc, dive, open, raise > 2].join();
+    key = [magic, R(bank * 2), arc, dive, open, raise > 2].join();
   let frame = atlas.get(key);
   if (!frame) {
     const p = surface(150, 160);
@@ -158,7 +159,10 @@ export function iria(
           const a = i / (tip - root),
             x = root + i;
           const top = R(
-            y + (end - y) * a - 3 * sin(Math.PI * a) + arc * (x / 66) ** 1.55,
+            y +
+              (end - y) * a -
+              3 * sin(Math.PI * a) +
+              (arc + side * R(bank * 2) * 6) * (x / 66) ** 1.55,
           );
           const width = Math.max(1, R(thick * (1 - a ** 3)));
           let col =
@@ -188,7 +192,7 @@ export function iria(
         plume(8, -4 - i * 3, 24 + i * 5, 7 - i * 6, 10, 1);
       for (let i = 0; i < 4; i++)
         plume(8, -9 - i * 3, 21 + i * 5, -2 - i * 6, 9, 2);
-      const shoulder = R(arc * 0.16);
+      const shoulder = R((arc + side * R(bank * 2) * 6) * 0.16);
       put(
         11,
         -19 + shoulder,
