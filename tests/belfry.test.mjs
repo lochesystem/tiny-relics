@@ -1,14 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { belfryMob } from "../src/belfryMobs.ts";
+import { belfryElite } from "../src/belfryElites.ts";
 test("Campanário • sprites conectados e animados dentro do atlas", () => {
-  for (let k = 0; k < 8; k++) {
+  for (let i = 0; i < 11; i++) {
+    const k = i < 8 ? i : [1, 6, 5][i - 8];
     const poses = new Set();
     for (const act of [0, 1, 2]) {
       const frames = new Set();
       for (let f = 0; f < 8; f++) {
         const grid = new Map();
-        belfryMob(
+        (i < 8 ? belfryMob : belfryElite)(
           {
             fillRect(x, y, w, h) {
               assert(
@@ -38,6 +40,6 @@ test("Campanário • sprites conectados e animados dentro do atlas", () => {
       assert(frames.size >= 3, `movimento ${k}/${act}`);
       poses.add([...frames][0]);
     }
-    if (k === 3 || k === 7) assert.equal(poses.size, 3);
+    if (i >= 8 || k === 3 || k === 7) assert.equal(poses.size, 3);
   }
 });

@@ -545,6 +545,7 @@ export class View {
             ] ?? "Elite";
           if (e.homeRegion === 3)
             g.translate(0, e.k === 5 ? -16 : e.k === 1 ? -7 : 0);
+          if (e.homeRegion === 4) g.translate(0, e.k === 6 ? -4 : -12);
           g.strokeText(label, 0, -46);
           g.fillText(label, 0, -46);
           box(-18, -43, 36, 4, "#271530");
@@ -614,7 +615,20 @@ export class View {
                 -43,
               )
             : (e.homeRegion ?? 0) >= 3
-              ? mist(g, e.homeRegion!, e.k, e.elite, t + e.id, e.charge)
+              ? mist(
+                  g,
+                  e.homeRegion!,
+                  e.k,
+                  e.elite,
+                  t + e.id,
+                  e.homeRegion === 4 && e.elite && e.k !== 5
+                    ? e.cd > 3.61 && e.cd <= 3.9
+                      ? 0.2
+                      : e.cd < 0.32 && dist(e, p) < 154
+                        ? 0.9
+                        : 0
+                    : e.charge,
+                )
               : e.homeRegion === 2
                 ? reefMob(g, e.k, e.elite, t + e.id, e.charge)
                 : g.drawImage(

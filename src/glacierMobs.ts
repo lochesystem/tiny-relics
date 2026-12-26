@@ -36,7 +36,7 @@ export function glacierMob(
         put(x + stride - 1, bottom - 2, j === 1 ? hoof : "abbb/kaack");
       }
   };
-  if (elite) giant(s, k, y, step, flap, eye, legs);
+  if (elite) giant(s, k, y, step, flap, eye, f, act);
   else
     switch (k) {
       case 0: {
@@ -236,17 +236,12 @@ function giant(
   step: number,
   flap: number,
   eye: string,
-  legs: (
-    rear: number,
-    front: number,
-    h: number,
-    fur: string,
-    hoof: string,
-  ) => void,
+  frame: number,
+  act: number,
 ) {
+  winterStride(s, k, frame, act, y);
   const put = s.stamp.bind(s);
   if (k === 1) {
-    legs(-14, 7, 12, "hgyBBy", "hyBBBgy/hgWWByg/hghhhgh");
     // Back ridge and snow gathered on the guard hairs.
     put(
       -19,
@@ -280,10 +275,10 @@ function giant(
       -16 + y,
       "hgyByg/hgyygh/hgggyg/hgyByg/hyyggh.......hy/hgggyg......gyBg/hgyByg.....gyyyg/hgyyyg.....ggghg/hhgggyg...gyyygg/.hgyByyyggyByygh/.hhgyygggyyyggh/..ahggggggghhh/...aahhhhhha/.....aaaa",
     );
-    const shift = Math.round(flap / 2);
+    const shift = Math.round(flap / 3);
     put(
       6,
-      -17 + y + shift,
+      -19 + y + shift,
       "..................w/.................wf/................wwf/.hh.............wfe/hWWWh..........wwfe/hWwwwW........wwfed/.WwwwwwW....Wwwffed/.hWwwwwwwwwwwwffed/..heffwwwwwwfffed/...adeffffffffed/....abdeeeeeddb/......abcccbba/........aaa",
     );
   } else if (k === 6) {
@@ -302,7 +297,6 @@ function giant(
       "....nomma/...nooonma/..nnooonma/..ooonnmma/.ooonmmma/nonnmmmaa/nnnmmma/mmmaa",
     );
     put(-16, -17, "oomma/ooooma/nnonomma/mnnnoonnma/mnnnnonnoom/.mmmnnnnmm");
-    legs(-8, 9, 8, "mno", "moBB/amma");
     put(
       -12,
       -17 + y,
@@ -318,7 +312,6 @@ function giant(
         "rkoff/.efWWBmkkkffwffkkmWfe/..efwwWWffffwwwWWwfee/.fffeewwwwwwkkkwwef/..deefffwwwfakkffed/...cdefeeeeeffeedc/..efdeefffffeddba/...cddeeeeedcba/....bcdeffeda/....amopqom/.....pujup/.....ujwju/......uju/.......u",
     );
   } else {
-    legs(-12, 6, 15, "bcd", "abed/abbba/kaaaa");
     put(
       -20,
       -24 + y,
@@ -357,4 +350,101 @@ function giant(
       "o/oop/oppqpo/.moopqqpom/..mmooppqqpo/.....mmopom/......mjuim/.....ujllju/.....ujwjiu/......ujiu/.......u",
     );
   }
+}
+
+// Each leg has a planted heel, a swing phase and a separate upper joint.
+// Paint the shadow side first. Near and far feet never trade lanes.
+function winterStride(
+  s: Frost,
+  k: number,
+  f: number,
+  act: number,
+  bob: number,
+) {
+  const mammoth = k === 1,
+    fox = k === 6;
+  const stride = [0, -1, -2, -1, 0, 1, 2, 1];
+  const hop = [0, 0, 0, 0, 0, 1, 2, 1];
+  for (const near of [false, true])
+    for (const fore of [false, true]) {
+      const phase = (f + (fore ? 0 : 4) + (near ? 0 : 2)) % 8;
+      const hip = mammoth
+        ? fore
+          ? near
+            ? 0
+            : 8
+          : near
+            ? -18
+            : -9
+        : fox
+          ? fore
+            ? near
+              ? 3
+              : 10
+            : near
+              ? -11
+              : -4
+          : fore
+            ? near
+              ? 2
+              : 10
+            : near
+              ? -14
+              : -7;
+      const reach =
+        act === 1 ? (fore ? 1 : -1) : act === 2 ? (fore ? 2 : -2) : 0;
+      const dx =
+        (act === 1
+          ? 0
+          : Math.sign(stride[phase]) *
+            Math.min(Math.abs(stride[phase]), act === 2 ? 2 : 1)) + reach;
+      const base = near ? 0 : -1;
+      const foot = base - (act === 1 ? 0 : hop[phase]);
+      const ankle = hip + dx;
+      const stamp = (x: number, y: number, rows: string) =>
+        s.stamp(
+          x,
+          y,
+          near
+            ? rows
+            : rows.replace(/[^.\/]/g, (c) =>
+                "wfW".includes(c)
+                  ? "d"
+                  : "eBpy".includes(c)
+                    ? "c"
+                    : "dgoh".includes(c)
+                      ? "b"
+                      : "a",
+              ),
+        );
+      if (mammoth) {
+        for (let y = -16 + bob; y < foot - 2; y++) {
+          const x = hip + Math.round(dx * Math.min(1, (y + 17 - bob) / 10));
+          stamp(x - 3, y, y < foot - 6 ? "hhgyByg" : "hgyByyg");
+        }
+        stamp(ankle - 3, foot - 4, "hhgyByg/hggyygg/hmBBBBg/amWyyBg/.ahhhha");
+      } else {
+        const h = fox ? -11 : -17;
+        const joint = hip + (fore ? 0 : -1) + Math.round(dx / 2);
+        const bend = foot - (fox ? 4 : 6);
+        for (let y = h + bob; y < foot - 1; y++) {
+          const t = (y - h - bob) / (bend - h - bob);
+          const x = Math.round(
+            y < bend
+              ? hip + (joint - hip) * t
+              : joint + ((ankle - joint) * (y - bend)) / (foot - 1 - bend),
+          );
+          stamp(
+            x - 1,
+            y,
+            fox ? (y < bend ? "mnBon" : "mno") : y < bend ? "abcdc" : "abc",
+          );
+        }
+        stamp(
+          ankle - 1,
+          foot - 3,
+          fox ? "mno/mWBB/aWeef/.aaa" : "abc/abea/abcca/.aaak",
+        );
+      }
+    }
 }
