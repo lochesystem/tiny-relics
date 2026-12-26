@@ -1,3 +1,4 @@
+import { SandTrail } from "./sandTrail.ts";
 import { Talent } from "./heroes.ts";
 import { origin } from "./score.ts";
 import { Midnight } from "./midnight.ts";
@@ -144,6 +145,7 @@ export class Run {
   dir = 0;
   face = 1;
   walking = false;
+  tracks?: SandTrail;
   mode:
     | "play"
     | "level"
@@ -373,6 +375,7 @@ export class Run {
       this.stats[4] = Math.min(75, this.stats[4] + 4);
     }
     this.region = (this.region + 1) % 5;
+    this.tracks = undefined;
     this.forest = this.region === 1;
     this.dunes = this.region === 2;
     f.cycle = this.time;
@@ -2090,6 +2093,8 @@ export class Run {
           (1 + s[4] / 100),
       );
       this.solid(p);
+      if (this.dunes)
+        (this.tracks ??= new SandTrail()).walk(ox, oy, p.x, p.y, this.time);
       if (this.talent.id === 3)
         this.talent.charge = Math.min(
           120,

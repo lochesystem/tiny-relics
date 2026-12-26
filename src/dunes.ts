@@ -8,7 +8,9 @@ import {
   iris as I,
   copper as C,
   type Ctx,
-} from "./pixels";
+} from "./pixels.ts";
+import { imprints, duneDecor, lagoon, breeze } from "./sandArt.ts";
+import { bearings, pools, water, type SandTrail } from "./sandTrail.ts";
 const { cos, sin, round: R, floor: F } = Math;
 const wood = ramp("47233c 693248 8f4143 b76243 d8874c f8b961 fde291");
 const sand = ramp(
@@ -190,12 +192,9 @@ export function* dunes() {
     oval(x, y - 1, 9, 7, sand[4]);
     star(x, y - 2, sand[8], 5);
   }
-  compass(547, 247);
-  compass(284, 779);
-  compass(834, 1174);
+  for (const [u, v] of bearings) compass(u, v);
   for (let i = 0; i < 6; i++) {
-    const x = [163, 861, 579, 182, 490, 921][i],
-      y = [392, 324, 651, 955, 1180, 1335][i];
+    const [x, y] = [[163, 392], [861, 324], [579, 651], ...pools][i];
     if (i < 3) {
       // Fossil spines with paired ribs, the sand filling the lowest vertebrae.
       for (let j = 0; j < 11; j++) {
@@ -268,6 +267,8 @@ export function* dunes() {
         box(x + n(56) - 28, y + n(34) - 17, n(9) + 1, 1, J[5]);
     }
   }
+  for (const [x, y] of pools) lagoon(g, x, y);
+  const decor = duneDecor();
   const flags: { x: number; y: number }[] = [];
   function prop(x: number, y: number, k: number) {
     const a = surface(112, 96);
@@ -285,6 +286,7 @@ export function* dunes() {
         ["#8e425028", "#75324c44", "#57274866"][i],
       );
     if (k === 0) {
+      const sail = x === 444 ? wood : x % 2 ? J : I;
       // Broken hull, raised stern, slack rigging and patched lateen sail.
       path(ink, 4, -28, -20, -38, -47);
       path(wood[4], 2, -28, -20, -38, -47);
@@ -304,11 +306,15 @@ export function* dunes() {
           -36 + j * 4,
         );
       poly(ink, 8, -66, 10, -57, 31, -36, 35, -32, 6, -26, 1, -26);
-      poly("#bf6a53", 9, -62, 30, -34, 3, -28);
+      poly(sail[3], 9, -62, 30, -34, 3, -28);
       poly("#fff1b9", 10, -60, 16, -46, 29, -35, 17, -36, 16, -32, 6, -30);
-      poly("#e89565", 8, -45, 18, -44, 22, -40, 7, -41);
+      poly(sail[4], 8, -45, 18, -44, 22, -40, 7, -41);
       box(13, -39, 4, 5, "#bd6756");
       box(14, -39, 2, 4, "#ffcf88");
+      if (x !== 444) {
+        line(12, -52, 10, -35, sail[2], 2);
+        gem(14, -41, 4, 5, sail);
+      }
       path(wood[0], 4, -19, -57, 18, -67);
       path(wood[4], 2, -19, -58, 18, -68);
       for (let j = 0; j < 6; j++) {
@@ -434,6 +440,21 @@ export function* dunes() {
       box(u, h, n(9) + 3, 2, sand[4]);
       dot(u, h, sand[7]);
     }
+    const reach = decor.detail(a, x, y, k);
+    const w = v + 3;
+    poly(
+      "#80354938",
+      x - w,
+      y - 1,
+      x + w,
+      y - 1,
+      x + w + reach,
+      y + reach * 0.51,
+      x + reach - w * 0.66,
+      y + reach * 0.62,
+    );
+    if (reach >= 28)
+      line(x + 4, y, x + reach + 8, y + reach * 0.58, "#8d405031", 3);
   }
   prop(444, 194, 0);
   prop(626, 171, 1);
@@ -462,9 +483,10 @@ export function* dunes() {
       continue;
     prop(x, y, k);
   }
-  function drawFront(ctx: Ctx, x: number, y: number) {
+  function drawFront(ctx: Ctx, x: number, y: number, t = 0) {
     const b = things.get(x + 1080 * y);
     if (b) ctx.drawImage(b, x - 56, y - 85);
+    decor.overlay(ctx, x, y, t);
   }
   function draw(
     ctx: Ctx,
@@ -473,6 +495,7 @@ export function* dunes() {
     w: number,
     h: number,
     t: number,
+    detailed = true,
   ) {
     const { box, star } = pixels(ctx);
     for (const f of flags)
@@ -484,12 +507,27 @@ export function* dunes() {
           box(u, v + 1, 1, 7 - F(i * 0.38), C[3]);
           if (i < 10) box(u, v + 4, 1, 1, B[5]);
         }
-    for (let i = 0; i < 54; i++) {
-      const u = x + ((((i * 193 + t * (12 + (i % 10)) - x) % w) + w) % w),
-        v = y + ((((i * 571 + 5 * sin(t + i * 4) - y) % h) + h) % h);
-      if (i % 5 === 0 && cos(i + t * 2) > 0.6) star(u, v, "#fffad8", 1);
-      else box(u, v, 1 + (i % 7), 1, "#fff3bc72");
-    }
+    if (detailed)
+      for (let i = 0; i < 54; i++) {
+        const u = x + ((((i * 193 + t * (12 + (i % 10)) - x) % w) + w) % w),
+          v = y + ((((i * 571 + 5 * sin(t + i * 4) - y) % h) + h) % h);
+        if (i % 5 === 0 && cos(i + t * 2) > 0.6) star(u, v, "#fffad8", 1);
+        else box(u, v, 1 + (i % 7), 1, "#fff3bc72");
+      }
   }
-  return { floor, obstacles, drawFront, draw };
+  function drawGround(
+    c: Ctx,
+    l: number,
+    top: number,
+    w: number,
+    h: number,
+    t: number,
+    feet?: { x: number; y: number },
+    tracks?: SandTrail,
+    detailed = true,
+  ) {
+    imprints(c, t, tracks, detailed);
+    breeze(c, l, top, w, h, t, feet, detailed);
+  }
+  return { floor, obstacles, drawFront, draw, drawGround };
 }

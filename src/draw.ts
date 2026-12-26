@@ -174,6 +174,8 @@ type Terrain = Omit<ReturnType<typeof dungeon>, "drawFront" | "draw"> & {
     h: number,
     t: number,
     feet?: { x: number; y: number },
+    tracks?: Run["tracks"],
+    detailed?: boolean,
   ): void;
 };
 // Yield to input and painting without accumulating timer delays on Chromium.
@@ -306,7 +308,7 @@ export class View {
     g.imageSmoothingEnabled = false;
     g.translate(-l, -top);
     g.drawImage(this.map.floor, l, top, w, h, l, top, w, h);
-    this.map.drawGround?.(g, l, top, w, h, t, p);
+    this.map.drawGround?.(g, l, top, w, h, t, p, r.tracks, detailed);
     if (r.region >= 3 && top < 69) skyline(g, r.region === 3, l, w, t);
     if (r.reaper) {
       g.fillStyle = "#160b2d5e";
@@ -320,7 +322,10 @@ export class View {
       q.x > l - 45 &&
       q.x < l + w + 45 &&
       q.y > top - 20 &&
-      q.y < top + h + (r.region === 4 || r.region === 1 ? 86 : 56);
+      q.y <
+        top +
+          h +
+          (r.region === 4 || r.region === 1 || r.region === 2 ? 86 : 56);
     function ring(
       x: number,
       y: number,
@@ -494,7 +499,11 @@ export class View {
           (r.region > 0 &&
             Math.abs(p.x - e.x) < 32 &&
             p.y < e.y &&
-            p.y > e.y - (r.region === 4 || r.region === 1 ? 84 : 70)) ||
+            p.y >
+              e.y -
+                (r.region === 4 || r.region === 1 || r.region === 2
+                  ? 84
+                  : 70)) ||
           (b && Math.abs(b.x - e.x) < 55 && Math.abs(b.y - e.y) < 85)
         )
           g.globalAlpha = 0.4;

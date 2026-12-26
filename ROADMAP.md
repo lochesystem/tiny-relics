@@ -1,6 +1,6 @@
 # Tiny Relics • Caminho até a versão 1.0
 
-**Twin Tails · Versão 0.9.3 · A arte do combate**
+**Twin Tails · Versão 0.9.4 · A arte do combate**
 
 **Publicação**
 
@@ -41,6 +41,7 @@ A campanha já tem cinco biomas, 23 armas, slimes, evoluções, fusões, pactos,
 - [x] 0.9.1 • Corrigir os apoios das três elites da Geleira e redesenhar as três do Campanário. Conferir 144 quadros e as barras de vida na arena.
 - [x] 0.9.2 • Renovar o Campanário com mecanismos em movimento, passadeiras, rosáceas e cinco peças animadas, preservando as colisões.
 - [x] 0.9.3 • Floresta da Lua com santuários, quatro mosaicos lunares, riachos, copas e margens animadas, preservando 81 colisões.
+- [x] 0.9.4 • Dunas de Vidro com pegadas na areia, oásis, palmeiras, faróis e bancas, preservando 68 colisões.
 
 ## 0.9.0 • Parte 2 — Acampamento Vivo · opcional, por último
 
