@@ -1,6 +1,6 @@
 # Tiny Relics • Caminho até a versão 1.0
 
-**Twin Tails · Versão 0.9.6 · A arte do combate**
+**Twin Tails · Versão 0.9.7 · Movimento por toque**
 
 **Publicação**
 
@@ -44,6 +44,7 @@ A campanha já tem cinco biomas, 23 armas, slimes, evoluções, fusões, pactos,
 - [x] 0.9.4 • Dunas de Vidro com pegadas na areia, oásis, palmeiras, faróis e bancas, preservando 68 colisões.
 - [x] 0.9.5 • Fogueira em camada única e abertura sem pôster de reprodução no Android.
 - [x] 0.9.6 • Flecha de brasa em três etapas e herói estável na prévia das armas.
+- [x] 0.9.7 • No toque sem controle conectado, velocidade máxima 7% maior a partir de 95% do raio do analógico virtual, em retrato e paisagem. Teclado, mouse e controles mantêm a resposta anterior.
 
 ## 0.9.0 • Parte 2 — Acampamento Vivo · opcional, por último
 

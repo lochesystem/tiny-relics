@@ -2081,7 +2081,7 @@ export class Run {
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0);
   }
-  walk(dt: number, x: number, y: number) {
+  walk(dt: number, x: number, y: number, touchAssist = false) {
     const p = this.p,
       s = this.stats,
       len = Math.hypot(x, y);
@@ -2106,7 +2106,7 @@ export class Run {
           84 *
           (this.time < this.talent.speedUntil ? 1.12 : 1) *
           (this.time < this.sea.slowUntil ? 0.65 : 1) *
-          Math.min(1, len) *
+          (touchAssist ? 1.07 * Math.min(1, len / 0.95) : Math.min(1, len)) *
           (1 + s[4] / 100),
       );
       this.solid(p);
@@ -2120,7 +2120,7 @@ export class Run {
         );
     }
   }
-  stepGame(dt: number, x = 0, y = 0) {
+  stepGame(dt: number, x = 0, y = 0, touchAssist = false) {
     if (this.mode !== "play") return;
     if (this.hitStop > 0) {
       this.hitStop -= dt;
@@ -2148,7 +2148,7 @@ export class Run {
       s.cooldown -= dt * (this.pacts.id === 2 ? (this.muted ? 0 : 4) : 1);
 
     this.toastTime -= dt;
-    this.walk(dt, x, y);
+    this.walk(dt, x, y, touchAssist);
     const p = this.p,
       s = this.stats;
     this.heal((dt * s[7]) / 5);

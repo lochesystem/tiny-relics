@@ -6,25 +6,38 @@ export class Input {
   bind = -1;
   prevDir = 0;
   next = 0;
-  touch?: { x: number; y: number; id: number };
+  touch?: { x: number; y: number; id: number; finger: boolean };
   tx = 0;
   ty = 0;
   ax = 0;
   ay = 0;
   last = "touch";
+  save: Save;
+  app: HTMLElement;
+  play: () => boolean;
+  act: (action: string) => void;
   constructor(
-    public save: Save,
-    public app: HTMLElement,
-    public play: () => boolean,
-    public act: (action: string) => void,
+    save: Save,
+    app: HTMLElement,
+    play: () => boolean,
+    act: (action: string) => void,
   ) {
+    this.save = save;
+    this.app = app;
+    this.play = play;
+    this.act = act;
     const stick = document.getElementById("stick")!,
       nub = stick.firstElementChild as HTMLElement;
     app.onpointerdown = (e) => {
       if (!this.play() || this.touch || (e.target as Element).closest("button"))
         return;
       this.last = "touch";
-      this.touch = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      this.touch = {
+        x: e.clientX,
+        y: e.clientY,
+        id: e.pointerId,
+        finger: e.pointerType === "touch",
+      };
       app.setPointerCapture(e.pointerId);
       const b = app.getBoundingClientRect();
       stick.style.display = "block";
@@ -174,6 +187,12 @@ export class Input {
       Number(this.keys.has(a) || this.keys.has(b));
     const x = key("d", "arrowright") - key("a", "arrowleft"),
       y = key("s", "arrowdown") - key("w", "arrowup");
-    return [x || this.tx || this.ax, y || this.ty || this.ay] as const;
+    // Check the current pad on every poll, even if its stick is resting.
+    const touchAssist = !!this.touch?.finger && !this.pad && !x && !y;
+    return [
+      x || this.tx || this.ax,
+      y || this.ty || this.ay,
+      touchAssist,
+    ] as const;
   }
 }

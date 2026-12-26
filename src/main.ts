@@ -669,7 +669,7 @@ function drawTrial(g: CanvasRenderingContext2D, dt: number) {
     h = r.talent,
     id = h.id,
     v = trainingView!,
-    [x, y] = input.vector(),
+    movement = input.vector(),
     e = r.enemies[0];
   trialTimer += dt;
   while (trialTimer >= 1 / 60) {
@@ -679,7 +679,7 @@ function drawTrial(g: CanvasRenderingContext2D, dt: number) {
       r.shoot(e, -1, Math.atan2(r.p.y - e.y, r.p.x - e.x), 75, 3);
       trialNext = r.time + 2;
     }
-    r.stepGame(1 / 60, x, y);
+    r.stepGame(1 / 60, ...movement);
     if (id === 3 && r.p.x >= 599) turnBack = true;
     r.p.x = Math.max(470, Math.min(624, r.p.x));
     r.p.y = Math.max(196, Math.min(284, r.p.y));
@@ -969,7 +969,7 @@ function settings(target = "set0") {
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.9.6</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot"><small>v0.9.7</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -1377,11 +1377,11 @@ function fieldAction(a: string) {
 function drawField(g: CanvasRenderingContext2D, dt: number) {
   const f = training!,
     v = trainingView!;
-  const [x, y] = input.vector();
+  const movement = input.vector();
   fieldTime += dt;
   while (fieldTime >= 1 / 60) {
     const before = f.step;
-    f.tick(1 / 60, x, y);
+    f.tick(1 / 60, ...movement);
     fieldTime -= 1 / 60;
     if (before !== f.step) {
       if (f.choice) input.release();
@@ -3218,7 +3218,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
   if (state === "arsenal" || state === "practice") showSample(dt);
   if (state === "play") {
     acc += dt;
-    const [x, y] = input.vector();
+    const movement = input.vector();
     if (
       !run.camera ||
       run.camera.width !== g.canvas.width ||
@@ -3229,9 +3229,9 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       if (guiding && run.time === 0 && !guide.done.includes("move")) {
         const startX = run.p.x,
           startY = run.p.y;
-        run.walk(1 / 60, x, y);
+        run.walk(1 / 60, ...movement);
         if (Math.hypot(run.p.x - startX, run.p.y - startY) > 0.01) done("move");
-      } else run.stepGame(1 / 60, x, y);
+      } else run.stepGame(1 / 60, ...movement);
       if (run.dirty) sync();
       acc -= 1 / 60;
     }

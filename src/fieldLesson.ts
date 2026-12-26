@@ -104,7 +104,7 @@ export class FieldLesson {
     }
     if (this.step < 11) this.enter(this.step + 1);
   }
-  tick(dt: number, x: number, y: number) {
+  tick(dt: number, x: number, y: number, touchAssist = false) {
     this.age += dt;
     if (this.choice) return;
     const r = this.r,
@@ -119,7 +119,7 @@ export class FieldLesson {
           y: p.y + Math.sin(i * 1.26) * 40,
         });
     }
-    r.stepGame(dt, x, y);
+    r.stepGame(dt, x, y, touchAssist);
     const point = this.target;
     if (point) {
       // Keep the marker on screen even when the player walks in the wrong direction.
