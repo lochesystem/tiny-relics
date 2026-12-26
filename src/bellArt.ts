@@ -431,6 +431,8 @@ export function deathArt(
   face = 1,
   thrown = false,
   phantom = false,
+  cast = 0,
+  drift = 0,
 ) {
   const { poly, path, line, gem, oval, box, dot, star } = pixels(g),
     w = robe,
@@ -439,8 +441,8 @@ export function deathArt(
   g.translate(R(x), R(y));
   g.scale(face, 1);
   if (!phantom) oval(0, 21, 19, 4, "#110c258f");
-  const lean = R(8 * swing - 4 * wind),
-    bob = R(2 * sin(t * 3) + 4 * swing + 4 * +open);
+  const lean = R(11 * swing - 4 * wind + drift * 3),
+    bob = R(2 * sin(t * 3) + 4 * swing + 4 * +open - cast * 7);
   g.translate(lean, bob);
   if (phase >= 2)
     for (let k = 0; k < 48; k++) {
@@ -459,7 +461,7 @@ export function deathArt(
   for (let k = 0; k < 9; k++) {
     let d = k * 4 - 17,
       p = sin(t * 3 + k * 1.8),
-      end = d * 1.2 - 6 + 5 * p - lean,
+      end = d * 1.2 - 6 + 5 * p - lean - drift * (7 + 3 * p),
       h = R(18 + 4 * cos(k * 2 + t * 2) - bob);
     poly(
       w[0],
@@ -515,7 +517,7 @@ export function deathArt(
     path(b[4], 1, -13, -9, -5, -4, 3, -2, 11, -8);
     gem(0, -3, 3, 5, j);
   }
-  const f = R(4 * sin(t * 4));
+  const f = R(4 * sin(t * 4) - drift * 6 - cast * 4);
   poly(
     black,
     -4,
@@ -640,6 +642,11 @@ export function deathArt(
       let u = k < 0 ? -1 : 9;
       line(u - k * 2, -17, u + k * 2, -19, a[3], 3);
       line(u - k, -17, u + k, -18, a[5], 1);
+      if (cast || drift || swing) {
+        const d = cast * 6 + drift * 4 + swing * 5;
+        path(a[4], 2, u, -18, u - 3, -20, u - 4 - d, -20 + 2 * sin(t * 20 + k));
+        dot(u - 7 - d, -22 + 2 * cos(t * 15 + k), a[5]);
+      }
       dot(u, -18, salt);
     }
   }
@@ -647,15 +654,21 @@ export function deathArt(
   path(r[4], 2, -11, -12, -3, -9, 5, -8, 11, -11);
   gem(-10, -11, 3, 3, b);
   g.restore();
-  let ang = 0.12 - 1.44 * wind + 1.11 * swing + 0.17 * +open,
+  let ang = 0.12 - 1.44 * wind + 1.52 * swing + cast * 0.35 + 0.17 * +open,
     dx = sin(ang),
     dy = -cos(ang),
-    hx = 16 + swing - 9 * wind,
-    hy = 5 - 7 * wind;
+    hx = 16 + swing * 6 - 9 * wind + 6 * cast,
+    hy = 5 - 7 * wind - 8 * cast;
   const grip = (l: number) => [hx + dx * l, hy + dy * l];
+  const hand = (k: number) => {
+    let [u, z] = grip(k * 10);
+    return k === 1
+      ? [u, z]
+      : [u - (u + 27) * cast, z - (z + 12 + 3 * sin(t * 10)) * cast];
+  };
   for (let k of [-1, 1]) {
-    let [u, z] = grip(k * 10),
-      el = k < 0 ? -8 : 20;
+    let [u, z] = hand(k),
+      el = k < 0 ? -8 - 13 * cast : 20 + 4 * cast;
     path(w[0], 7, 13 * k, -5, el, 3, u, z);
     path(w[3], 5, 13 * k, -5, el, 3, u, z);
     path(w[5], 1, 13 * k, -6, el, 2, u, z - 2);
@@ -677,7 +690,13 @@ export function deathArt(
     blade(g, u, z, ang);
   }
   for (let k of [-1, 1]) {
-    let [u, z] = grip(k * 10);
+    let [u, z] = hand(k);
+    if (k < 0 && cast > 0.3) {
+      gem(u, z - 9, 4, 6, a);
+      star(u - 1, z - 11, salt, 2);
+      for (let i = 0; i < 7; i++)
+        dot(u + sin(t * 9 + i) * 8, z - 9 + cos(t * 9 + i) * 8, b[5], 2);
+    }
     oval(u, z, 4, 4, black);
     for (let m = -2; m <= 2; m += 2)
       line(

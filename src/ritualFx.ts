@@ -1,3 +1,6 @@
+import { phantomBlade, veil, reapArc } from "./reaperArt.ts";
+import { surface } from "./pixels.ts";
+let shade: Ctx | undefined;
 import {
   type Ctx,
   pixels,
@@ -123,7 +126,9 @@ export function ritualFX(g: Ctx, r: Run) {
     }
   if (z.pose === "wind") {
     if ([0, 2, 4, 5].includes(z.move) && !(z.kind === 1 && z.move === 4))
-      lane(e, z.goal, 12, false, z.timer <= 0.5);
+      if (z.hunt && z.move === 2)
+        lane(e, at(e, z.angle, 144), 9, false, z.timer <= 0.5);
+      else lane(e, z.goal, 12, false, z.timer <= 0.5);
     if (z.move === 5 && !z.kind)
       for (let k of [-1, 1])
         line(
@@ -149,7 +154,7 @@ export function ritualFX(g: Ctx, r: Run) {
           star(h.x, h.y, s[5], 2);
         }
     }
-    if (z.move === 1 && z.kind !== 1)
+    if (z.move === 1 && z.kind !== 1 && !z.hunt)
       for (let k = 0; k < (z.phase > 1 ? 16 : 12); k++) {
         let m = at(e, z.angle + (k * 2 * PI) / (z.phase > 1 ? 16 : 12), 49);
         oval(m.x, m.y, 4, 6, ink);
@@ -186,7 +191,27 @@ export function ritualFX(g: Ctx, r: Run) {
     } else if (h.kind === "seam") {
       ring(h.a, h.r, a[5]);
       ring(h.a, h.r * min(1, h.age / h.wait), a[3]);
-      if (u >= 0)
+      if (z.hunt && u >= 0) {
+        for (let k = -1; k <= 1; k++) {
+          const height = sin(PI * u) * (k ? 20 : 31);
+          path(
+            red[3],
+            3,
+            h.a.x + k * 7,
+            h.a.y,
+            h.a.x + k * 7 + k * 6,
+            h.a.y - height,
+          );
+          phantomBlade(
+            g,
+            h.a.x + k * 7 + k * 6,
+            h.a.y - height,
+            -PI / 2 + k * 0.35,
+            t,
+            3,
+          );
+        }
+      } else if (u >= 0)
         for (let k = -2; k <= 2; k++)
           poly(
             a[5],
@@ -199,8 +224,13 @@ export function ritualFX(g: Ctx, r: Run) {
           );
     } else if (h.kind === "throw" || h.kind === "return") {
       lane(h.a, h.b, h.r, false);
-      if (u >= 0) {
-        let m = at(h.a, dir(h.a, h.b), gap(h.a, h.b) * u);
+      // Keep the scythe spinning at the apex until the return becomes active.
+      const waiting =
+        z.hunt &&
+        h.kind === "return" &&
+        !z.dangers.some((d) => d.kind === "throw");
+      if (u >= 0 || waiting) {
+        let m = at(h.a, dir(h.a, h.b), gap(h.a, h.b) * max(0, u));
         g.save();
         g.translate(R(m.x), R(m.y));
         g.scale(0.54, 0.54);
@@ -269,19 +299,106 @@ export function ritualFX(g: Ctx, r: Run) {
         true,
       );
     }
-    g.globalAlpha = z.portal ? 0.32 : gap(p, e) < 32 ? 0.72 : 1;
-    deathArt(
-      g,
-      x,
-      y,
-      t,
-      z.phase,
-      wind,
-      swing,
-      z.exposed,
-      cos(z.angle) < 0 ? -1 : 1,
-      z.pose === "attack" && z.move === 2,
-    );
+    const attacking = z.pose === "attack";
+    const face = cos(z.angle) < 0 ? -1 : 1;
+    const rush = z.hunt && attacking && [0, 4, 5].includes(z.move);
+    const casting = z.hunt && [1, 3, 6].includes(z.move);
+    const cast = casting
+      ? z.pose === "wind"
+        ? wind
+        : attacking
+          ? min(1, (1 - q) * 3)
+          : 0
+      : 0;
+    if (z.hunt && attacking) {
+      wind = max(0, 1 - q * 4);
+      if (casting) swing = 0;
+    }
+    if (casting) wind *= 0.24;
+    if (rush) {
+      for (let i = 3; i > 0; i--) {
+        const m = at(e, z.angle + PI, min(gap(e, z.from), i * 11));
+        g.globalAlpha = 0.1 * (4 - i) * sin(q * PI);
+        deathArt(
+          g,
+          m.x,
+          m.y,
+          t - i * 0.04,
+          z.phase,
+          wind,
+          swing,
+          false,
+          face,
+          false,
+          true,
+          0,
+          1,
+        );
+      }
+    }
+    if (z.hunt && z.pose === "veil") {
+      for (let exit of [false, true]) {
+        const m = exit ? z.goal : z.from,
+          amount = exit ? 1 - q : q;
+        veil(g, m.x, m.y, amount, z.phase);
+        const c = (shade ??= surface(144));
+        c.clearRect(0, 0, 144, 144);
+        deathArt(c, 72, 72, t, z.phase, amount, 0, false, face, false, true);
+        for (let i = 0; i < 144; i += 2) {
+          const f = min(1, max(0, amount * 2 - i / 144 - 0.15 * sin(i * 11)));
+          g.globalAlpha = 1 - f;
+          g.drawImage(
+            c.canvas,
+            0,
+            i,
+            144,
+            2,
+            R(m.x - 72 + f * 32 * sin(i * 17)),
+            R(m.y - 72 + i - 19 * f),
+            144,
+            2,
+          );
+        }
+        g.globalAlpha = 1;
+      }
+    } else {
+      g.globalAlpha = z.portal ? 0.32 : gap(p, e) < 32 ? 0.72 : 1;
+      deathArt(
+        g,
+        x,
+        y,
+        t,
+        z.phase,
+        wind,
+        swing,
+        z.exposed,
+        cos(z.angle) < 0 ? -1 : 1,
+        z.pose === "attack" &&
+          z.move === 2 &&
+          (!z.hunt || (z.span - z.timer >= 0.06 && z.timer > 0.05)),
+        false,
+        cast,
+        rush ? 1 : z.hunt && z.pose === "walk" ? 0.5 : 0,
+      );
+      if (rush) reapArc(g, x, y - 5, z.angle, q, z.phase);
+    }
+    for (const k of z.knives) {
+      if (k.delay > 0.4) continue;
+      const f = max(0, (k.delay - 0.09) / 0.31),
+        d = f * f;
+      const m = at(k, k.angle + PI / 2, d * 16);
+      g.globalAlpha = 1 - f * 0.92;
+      phantomBlade(
+        g,
+        m.x,
+        m.y - 7,
+        k.angle - d * 1.7,
+        t + k.angle + 7,
+        z.phase,
+        true,
+      );
+      if (k.delay < 0.15) star(k.x, k.y - 7, salt, 2);
+    }
   }
   g.restore();
 }

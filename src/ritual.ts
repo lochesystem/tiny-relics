@@ -30,11 +30,12 @@ export function migrate(s: Save) {
 export const names = [
   [
     "Colheita",
-    "Procissão",
+    "Coroa das Horas",
     "Foice Errante",
     "Costura do Véu",
     "Corte dos Ausentes",
     "Último Minuto",
+    "Leque do Além",
   ],
   [
     "Voo rasante",
@@ -79,6 +80,35 @@ export class Ritual {
   opened = false;
   rescue = false;
   dangers: Danger[] = [];
+  // Preview and release use the same world-space launch points.
+  knives: (Point & { angle: number; delay: number; speed: number })[] = [];
+  flank = 1;
+  get hunt() {
+    return this.kind === 0 && this.duel;
+  }
+  private volley() {
+    const fan = this.move === 6;
+    const rows = fan ? this.phase : this.phase === 1 ? 1 : 2;
+    for (let wave = 0; wave < rows; wave++) {
+      const n = fan ? 9 : 10 + this.phase * 2;
+      const heading =
+        this.angle + (wave % 2 ? this.flank * (fan ? 0.24 : 0.38) : 0);
+      for (let i = 0; i < n; i++) {
+        // The two conspicuous breaks in the ring are actual escape routes.
+        if (fan ? i === (wave % 2 ? 5 : 3) : i % (n / 2) === 0) continue;
+        const a = heading + (fan ? (i - 4) * 0.235 : (i * 2 * PI) / n);
+        this.knives.push({
+          ...at(this.body, a, fan ? 40 : 42),
+          angle: a,
+          speed: 112 + this.phase * 15 + (fan ? 12 : 0),
+          delay:
+            this.span +
+            wave * (fan ? 0.29 : 0.4) +
+            (fan ? Math.abs(i - 4) * 0.022 : 0),
+        });
+      }
+    }
+  }
   target?: Point;
   fake?: Point;
   portal?: Point;
@@ -137,7 +167,7 @@ export class Ritual {
     this.pose = p;
     this.timer = this.span = d;
   }
-  place(r: Run, a: number, d: number, rad = 14) {
+  place(r: Run, a: number, d: number, rad = 14, away?: Point) {
     let best = copy(r.p),
       score = -Infinity;
     for (let i = 0; i < 18; i++) {
@@ -146,6 +176,7 @@ export class Ritual {
       const n =
         -Math.abs(gap(p, r.p) - d) -
         i * 1.1 -
+        (away ? Math.max(0, 110 - gap(p, away)) * 2 : 0) -
         (p.y < r.p.y - 36 ? 24 : 0) -
         r.obstacles.filter((o) => segment(o, p, r.p) < o.r + 7).length * 50;
       if (n > score) {
@@ -157,6 +188,7 @@ export class Ritual {
   }
   clear(r: Run) {
     this.dangers = [];
+    this.knives = [];
     this.images = [];
     this.fake = this.target = undefined;
     for (const s of r.shots) if (s.k < 0) s.life = 0;
@@ -197,7 +229,16 @@ export class Ritual {
     this.impact = undefined;
     const p = r.p;
     this.aim(r);
-    this.set("wind", id === 0 ? 1.1 : id === 5 ? 1.25 : 0.85);
+    const cast = id === 0 ? 1.1 : id === 5 ? 1.25 : 0.85;
+    this.set(
+      "wind",
+      this.hunt && id !== 0 && id !== 5
+        ? id === 6
+          ? 0.78
+          : 0.79 - 0.055 * this.phase
+        : cast,
+    );
+    if (this.hunt && (id === 1 || id === 6)) this.volley();
     if (id === 0 || id === 5) {
       if (!this.kind && this.lastBell < 0)
         r.say(
@@ -233,7 +274,7 @@ export class Ritual {
             : (before ?? copy(p));
         if (i && gap(m, p) < 12)
           m = at(p, this.angle + PI / 2, i === 1 ? -34 : 34);
-        this.danger(m, m, 16, 0.85 + i * 0.18, 30, "seam");
+        this.danger(m, m, 16, this.span + i * 0.18, 30, "seam");
       }
     if (id === 5) {
       this.special = true;
@@ -268,6 +309,10 @@ export class Ritual {
       a = this.angle,
       m = this.move;
     r.sound(this.kind === 1 ? "glass" : "shot");
+    if (this.hunt && (m === 1 || m === 6)) {
+      this.set("attack", m === 6 ? 0.29 * (this.phase - 1) + 0.24 : 0.25);
+      return;
+    }
     if (m === 2 && this.kind === 1) {
       for (let i = 0; i < 5; i++) {
         const u = at(e, a, 28 + i * 26);
@@ -291,8 +336,21 @@ export class Ritual {
       }
     } else if (m === 2) {
       const far = at(e, a, 144);
-      this.danger(e, far, 9, 0.06, 30, "throw", 0.44);
-      this.danger(far, at(e, a + PI / 2, 52), 10, 0.92, 30, "return", 0.5);
+      const landing = { ...at(e, a + (this.flank * PI) / 2, 62), r: e.r };
+      if (this.hunt) {
+        r.solid(landing);
+        this.goal = landing;
+      }
+      this.danger(e, far, 9, 0.06, 30, "throw", this.hunt ? 0.36 : 0.44);
+      this.danger(
+        far,
+        this.hunt ? this.goal : at(e, a + PI / 2, 52),
+        10,
+        this.hunt ? 0.61 : 0.92,
+        30,
+        "return",
+        this.hunt ? 0.4 : 0.5,
+      );
     } else if (m === 4 && this.kind === 1) {
       for (let k = -3; k <= 3; k++)
         if (k !== 1) r.shoot(e, -2, a + k * 0.28, 116, 2.1);
@@ -311,7 +369,13 @@ export class Ritual {
     }
     this.set(
       "attack",
-      m === 2 ? 1.48 : m === 3 || (this.kind === 2 && m === 4) ? 0.68 : 0.34,
+      m === 2
+        ? this.hunt
+          ? 1.06
+          : 1.48
+        : m === 3 || (this.kind === 2 && m === 4)
+          ? 0.68
+          : 0.34,
     );
   }
   chime(r: Run) {
@@ -319,7 +383,7 @@ export class Ritual {
     this.clear(r);
     this.opened = true;
     this.lastBell = this.age;
-    this.set("open", this.kind ? 2.75 : this.duel ? 4 : 1.5);
+    this.set("open", this.kind ? 2.75 : this.duel ? 2.55 : 1.5);
     r.sound("evolve");
     r.effect(this.impact, "revive", "#fff195", 0.87, 74);
     r.say(
@@ -401,18 +465,43 @@ export class Ritual {
         return;
       }
     }
-    if (this.pose === "walk") {
+    if (this.knives.length) {
+      for (const k of this.knives) {
+        k.delay -= dt;
+        if (k.delay <= 0) r.shoot(k, -1, k.angle, k.speed, 1.85);
+      }
+      this.knives = this.knives.filter((k) => k.delay > 0);
+    }
+    if (this.pose === "veil") {
+      if (this.q >= 0.5) Object.assign(e, this.goal);
+      this.angle = dir(e, p);
+    } else if (this.pose === "walk") {
       const a = dir(e, p),
-        v = dt * (this.kind ? 63 : 73 + this.phase * 9);
+        v =
+          dt *
+          (this.kind
+            ? 63
+            : this.hunt
+              ? 114 + this.phase * 22
+              : 73 + this.phase * 9);
+      if (this.hunt) this.angle = a;
       const delta = at(
         e,
-        a + (d > 102 ? 0 : d < 52 ? PI : 1.22 * sin(this.age * 1.7)),
+        a +
+          (this.hunt
+            ? this.flank * (d > 116 ? 0.28 : d < 64 ? 2.48 : 1.47)
+            : d > 102
+              ? 0
+              : d < 52
+                ? PI
+                : 1.22 * sin(this.age * 1.7)),
         v,
       );
       Object.assign(e, delta);
       r.solid(e);
     } else if (this.pose === "wind") {
-      if (this.timer > 0.5 && this.move !== 3) this.aim(r);
+      if (this.timer > 0.5 && this.move !== 3 && !this.knives.length)
+        this.aim(r);
       if (
         this.timer <= 0.5 &&
         this.timer + dt > 0.5 &&
@@ -423,7 +512,32 @@ export class Ritual {
         r.effect(this.fake, "burst", "#b984e2", 0.33, 18);
         this.fake = undefined;
       }
-    } else if (this.pose === "attack" && [0, 5].includes(this.move)) {
+    } else if (
+      this.pose === "attack" &&
+      this.hunt &&
+      [1, 2, 3, 6].includes(this.move)
+    ) {
+      const side =
+        dir(e, p) + this.flank * (d < 65 ? 2.3 : d > 116 ? 0.6 : 1.52);
+      if (this.move === 2) {
+        const f = Math.sin((this.q * PI) / 2);
+        Object.assign(
+          e,
+          at(
+            {
+              x: this.from.x + (this.goal.x - this.from.x) * f,
+              y: this.from.y + (this.goal.y - this.from.y) * f,
+            },
+            this.angle,
+            -22 * Math.sin(PI * this.q),
+          ),
+        );
+      } else Object.assign(e, at(e, side, dt * 75));
+      r.solid(e);
+    } else if (
+      this.pose === "attack" &&
+      ([0, 5].includes(this.move) || (this.hunt && this.move === 4))
+    ) {
       const q = min(1, this.q * 1.35);
       Object.assign(
         e,
@@ -486,16 +600,41 @@ export class Ritual {
     if (this.pose === "open" || this.pose === "attack") {
       this.images = [];
       this.target = this.fake = undefined;
+      if (this.hunt) {
+        this.flank *= -1;
+        if (
+          !this.slowed &&
+          this.pose === "attack" &&
+          (this.move === 2 ||
+            this.move === 4 ||
+            (this.phase === 3 && this.move === 1))
+        ) {
+          this.from = copy(e);
+          this.goal = this.place(r, dir(p, e) + this.flank * 2.12, 93, e.r, e);
+          this.set("veil", 0.42);
+          return;
+        }
+      }
       this.set(
         "walk",
-        (this.kind ? 1.06 : 1.02 - this.phase * 0.14) +
-          (this.slowed ? 0.34 : 0),
+        (this.kind
+          ? 1.06
+          : this.hunt
+            ? 0.62 - this.phase * 0.09
+            : 1.02 - this.phase * 0.14) + (this.slowed ? 0.34 : 0),
       );
       this.slowed = false;
       return;
     }
     let special = !this.special && this.phase === (this.kind ? 2 : 3);
-    const pattern = this.phase === 1 ? [1, 2] : [4, 3, 1, 2];
+    const pattern =
+      this.hunt && this.phase > 1
+        ? this.phase === 2
+          ? [6, 4, 1, 2, 3]
+          : [4, 6, 2, 1, 3, 6]
+        : this.phase === 1
+          ? [1, 2]
+          : [4, 3, 1, 2];
     const id = special
       ? 5
       : this.age - this.lastBell > 5.6

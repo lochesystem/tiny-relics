@@ -1,3 +1,4 @@
+import { phantomBlade } from "./reaperArt.ts";
 import { ground } from "./talentArt";
 import { mist } from "./mist";
 import { spells } from "./midnightFx";
@@ -649,6 +650,10 @@ export class View {
         evil = id < 0,
         x = round(b.x),
         y = round(b.y) - 7;
+      if (id === -1 && r.ritual?.hunt) {
+        phantomBlade(g, x, y, a, t, r.ritual.phase);
+        continue;
+      }
       const c = id === -2 ? "#ff7aca" : evil ? "#ff6446" : shotColors[id];
       const d =
         id === 11

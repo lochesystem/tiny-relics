@@ -485,7 +485,7 @@ export class Run {
     this.save.seen.length = seen;
     this.phase = 1;
     e.r = 15;
-    e.hp = e.max = this.infinite ? 4550 : 13500;
+    e.hp = e.max = this.infinite ? 7200 : 24000;
     this.reaper = e;
     for (const s of spirits) {
       s.home = duel ? e : undefined;
@@ -2070,8 +2070,8 @@ export class Run {
         (this.ritual
           ? this.reaper
             ? this.ritual.exposed
-              ? 162
-              : 78
+              ? 252
+              : 104
             : 115
           : this.dunes
             ? 62
