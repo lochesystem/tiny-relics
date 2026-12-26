@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**A arte do combate • Twin Tails • 0.9.0**
+
+Arco com empunhadura e mira próprias, três elites redesenhadas e novos impactos das armas clássicas. [Inventário e testes](docs/0.9.0-validacao.md).
+
 **Heróis da Fogueira • Twin Tails • 0.8.0**
 
 Abra Jogar → Biomas → escolha um bioma → Trocar. Confira o talento pelo botão Experimente, inclusive com um herói bloqueado. Escolher confirma o herói e o traje no perfil. Voltar cancela a prévia. A arma inicial mantém sua própria afinidade. Durante a partida, abra a Mochila para ver a meta de maestria.

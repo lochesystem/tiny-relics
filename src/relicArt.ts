@@ -481,14 +481,16 @@ class Mini {
     this.twig(9, 12, -6, -4, a);
     this.twig(12, 9, -4, -6, a);
     this.jewel(10, 10, 3, gold);
-    for (const offset of tier === 1 ? [-5, 0, 5] : [0]) {
-      const x = 11 + offset,
-        y = 11 - offset;
-      this.line(oak[4], x, y, x + 13, y + 13);
-      this.line(oak[1], x, y + 1, x + 13, y + 14);
-      this.poly(a[0], x + 7, y + 13, x + 13, y + 7, x + 14, y + 14);
-      this.poly(a[3], x + 8, y + 12, x + 12, y + 8, x + 13, y + 13);
-      this.line(a[5], x + 10, y + 10, x + 13, y + 13);
+    for (const offset of tier === 1 ? [-3, 0, 3] : [0]) {
+      const x = 18 + offset,
+        y = 18 - offset;
+      this.line(oak[1], x + 3, y + 4, x - 12, y - 11);
+      this.line(oak[5], x + 3, y + 3, x - 12, y - 12);
+      this.poly(a[0], x - 10, y - 15, x - 15, y - 10, x - 15, y - 15);
+      this.poly(a[3], x - 11, y - 14, x - 14, y - 11, x - 14, y - 14);
+      this.line(white, x - 12, y - 13, x - 14, y - 14);
+      this.line(a[3], x, y + 2, x + 2, y + 5);
+      this.line(a[4], x + 2, y, x + 5, y + 2);
     }
     if (tier === 1) {
       this.twig(12, 7, -3, -5, leaf);

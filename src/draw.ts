@@ -1,3 +1,6 @@
+import { contactCel } from "./contactArt.ts";
+import { guardCel } from "./oldGuard.ts";
+import { archery, bowOffset, holdBow } from "./bowArt.ts";
 import { insignia } from "./sovereignArt.ts";
 import { phantomBlade } from "./reaperArt.ts";
 import { ground } from "./talentArt";
@@ -99,8 +102,15 @@ export function player(
   slot?: Slot,
   r?: Run,
 ) {
+  const bow = (slot?.id ?? k) === 2 ? archery(r, slot, dir, flip) : undefined;
+  if (bow) {
+    dir = bow.row;
+    flip = bow.facing;
+  }
   const f =
     frame < 0 ? (dir === 0 ? Math.floor(t * 5) % 8 : 1) : Math.floor(frame) % 8;
+  const bob = frame < 0 ? round(sin(t * 5)) : f % 4 === 1 ? -1 : 0;
+  if (bow && dir === 1) holdBow(g, bow, r?.talent.id ?? 0, bob);
   g.save();
   g.scale(flip, 1);
   g.drawImage(
@@ -120,6 +130,11 @@ export function player(
     24,
     32,
   );
+  if (bow) {
+    g.restore();
+    if (dir !== 1) holdBow(g, bow, r?.talent.id ?? 0, bob);
+    return;
+  }
   const image =
     slot && slot.fusion >= 0
       ? art("fusion", slot.fusion, t * 7)
@@ -459,8 +474,18 @@ export class View {
       }
       const x = Math.round((e || p).x),
         y = Math.round((e || p).y),
+        guard =
+          e?.elite &&
+          (e.homeRegion ?? 0) < 2 &&
+          (e.k === 6 || (!e.homeRegion && e.k === 7)),
         scale =
-          (e?.homeRegion ?? 0) >= 2 ? 1 : e?.k === 8 ? 2 : e?.elite ? 1.4 : 1;
+          guard || (e?.homeRegion ?? 0) >= 2
+            ? 1
+            : e?.k === 8
+              ? 2
+              : e?.elite
+                ? 1.4
+                : 1;
       g.save();
       g.translate(x, y);
       const boar = e?.homeRegion === 1 && e?.k === 7;
@@ -499,7 +524,7 @@ export class View {
             box(side * 11 - (side > 0 ? 3 : 0), -1, 4, 1, "#fff4dc");
           }
         }
-        if (rank) {
+        if (rank && !guard) {
           box(-4, -31, 9, 5, "#21152e");
           box(-3, -30, 7, 3, "#df923e");
           for (const i of [-3, 0, 3]) box(i, -31, 1, 3, "#fff395");
@@ -528,10 +553,16 @@ export class View {
         }
         if (
           !((e.homeRegion ?? 0) >= 2 && e.elite) &&
-          (rank || e.hp < e.max) &&
+          (guard || rank || e.hp < e.max) &&
           e.k !== 8
         ) {
-          const barY = e.homeRegion === 3 ? -34 : r.dunes ? -29 : -26;
+          const barY = guard
+            ? -42
+            : e.homeRegion === 3
+              ? -34
+              : r.dunes
+                ? -29
+                : -26;
           box(-8, barY, 16, 3, "#271530");
           box(
             -7,
@@ -558,7 +589,8 @@ export class View {
           );
         else if (e.slow > 0) sprite(prop("shackle", frame), 0, -2);
         if (e.burn > 0) light(g, 0, -7, 15, "#ff8148");
-        const action = boar && e.charge > 0 ? (e.charge > 0.38 ? 1 : 2) : 0;
+        const action =
+          (guard || boar) && e.charge > 0 ? (e.charge > 0.38 ? 1 : 2) : 0;
         const row = boar ? boarRow(e.elite, action) : e.k;
         g.scale(
           action || ((e.homeRegion ?? 0) >= 3 && e.charge > 0)
@@ -571,25 +603,35 @@ export class View {
         if ((e.guardUntil ?? 0) > t)
           sprite(art("passive", 11, frame), -8, -18, 12);
         const drawMob = () =>
-          (e.homeRegion ?? 0) >= 3
-            ? mist(g, e.homeRegion!, e.k, e.elite, t + e.id, e.charge)
-            : e.homeRegion === 2
-              ? reefMob(g, e.k, e.elite, t + e.id, e.charge)
-              : g.drawImage(
-                  e.homeRegion === 1 ? this.sprites : mobs,
-                  32 *
-                    (Math.floor(
-                      t * (action === 2 ? 16 : action === 1 ? 10 : 7) + e.id,
-                    ) %
-                      4),
-                  row * 32,
-                  32,
-                  32,
-                  -16,
-                  -30,
-                  32,
-                  32,
-                );
+          guard
+            ? g.drawImage(
+                guardCel(
+                  e.k === 7 ? 0 : e.homeRegion === 1 ? 2 : 1,
+                  Math.floor(t * 8 + e.id) % 4,
+                  e.k === 7 ? action : e.cd > 4.45 ? 1 : e.cd > 3.7 ? 2 : 0,
+                ),
+                -35,
+                -43,
+              )
+            : (e.homeRegion ?? 0) >= 3
+              ? mist(g, e.homeRegion!, e.k, e.elite, t + e.id, e.charge)
+              : e.homeRegion === 2
+                ? reefMob(g, e.k, e.elite, t + e.id, e.charge)
+                : g.drawImage(
+                    e.homeRegion === 1 ? this.sprites : mobs,
+                    32 *
+                      (Math.floor(
+                        t * (action === 2 ? 16 : action === 1 ? 10 : 7) + e.id,
+                      ) %
+                        4),
+                    row * 32,
+                    32,
+                    32,
+                    -16,
+                    -30,
+                    32,
+                    32,
+                  );
         drawMob();
         if (e.petals || (e.ruby && e.ruby > t))
           sprite(art("fusion", 9, frame), 0, -25, 13);
@@ -649,8 +691,12 @@ export class View {
       if (!visible(b)) continue;
       const { k: id, a } = b,
         evil = id < 0,
-        x = round(b.x),
-        y = round(b.y) - 7;
+        nudge =
+          b.bowStart === undefined || t - b.bowStart >= 0.13
+            ? undefined
+            : bowOffset(a, r.bowFace, t - b.bowStart),
+        x = round(b.x + (nudge?.x ?? 0)),
+        y = round(b.y + (nudge?.y ?? 0)) - 7;
       if (evil && b.insignia !== undefined) {
         insignia(g, b.insignia, x, y, (t * 1.55) % 1, a);
         continue;
@@ -755,6 +801,15 @@ export class View {
         g.translate(round(x), round(y));
         g.rotate(f.a);
         sprite(slash(f.style, pose, Number(f.label)), 0, 0, (rad * 96) / 41);
+      } else if (f.kind === "burst" && f.style >= 100) {
+        g.translate(round(x), round(y));
+        if (f.style < 200 && (f.style - 100) % 12 === 2) g.rotate(f.a);
+        sprite(
+          contactCel(f.style, pose),
+          0,
+          0,
+          rad === 10 ? 26 : rad === 17 ? 36 : 40,
+        );
       } else if (f.kind === "burst") {
         const n = rad >= 15 ? 8 : 5;
         if (u < 0.32) {

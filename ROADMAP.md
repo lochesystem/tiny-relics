@@ -1,6 +1,6 @@
 # Tiny Relics • Caminho até a versão 1.0
 
-**Twin Tails · Versão 0.8.0 · Heróis da Fogueira**
+**Twin Tails · Versão 0.9.0 · A arte do combate**
 
 **Publicação**
 
@@ -31,11 +31,11 @@ A campanha já tem cinco biomas, 23 armas, slimes, evoluções, fusões, pactos,
 
 ## 0.9.0 • Parte 1 — Revisão artística e efeitos de combate · 60 minutos
 
-[Prompt completo da primeira parte](docs/0.9.0.md) · Planejada. O orçamento cobre a auditoria, as correções prioritárias e a validação. Registrar a cobertura real e as pendências.
+[Prompt completo da primeira parte](docs/0.9.0.md) · [Cobertura, evidências e pendências](docs/0.9.0-validacao.md). Revisão prioritária validada em Chromium. Falta a conferência contínua das variantes indicadas no inventário.
 
 - [ ] Auditar os cinco biomas, criaturas comuns, elites, heróis, slimes, chefes, entradas, mortes e ambiente. Usar o Ceifador, Iria e Vésper revisados como referência.
 - [ ] Revisar as 23 armas, evoluções, fusões, talentos, passivas com efeitos visíveis e pactos. Conferir cada gesto em escala de jogo e em horda.
-- [ ] Corrigir primeiro arte quebrada e sinais enganosos. Apresentar imagens durante a produção, validar em movimento e documentar o antes e depois.
+- [x] Corrigir primeiro arte quebrada e sinais enganosos. Apresentar imagens durante a produção, validar em movimento e documentar o antes e depois.
 - [ ] Conferir a leitura de ícones e da HUD durante o combate. Manter o polimento geral de menus, transições, conquistas e celebrações no backlog de acabamento.
 
 ## 0.9.0 • Parte 2 — Acampamento Vivo · opcional, por último

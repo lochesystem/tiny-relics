@@ -251,17 +251,28 @@ export function projectile(k: number, frame: number, variant = 0) {
       }
     } else if (k === 2) {
       const h = variant === 2 ? ice : variant === 1 ? apricot : jade;
-      p.line(ink, -8, 0, 6, 0, 3);
-      p.line("#efbb68", -8, 0, 6, 0);
+      p.line(ink, -9, 0, 9, 0, 3);
+      p.line("#ffcf7a", -9, 0, 4, 0);
       for (const d of [-1, 1]) {
-        p.line(h[0], -4, d, -8, 3 * d, 2);
-        p.line(h[2], -6, d, -8, 2 * d);
-        p.line(h[1], 3, d * 3, 8, 0, 2);
-        p.line(white, 3, d * 2, 8, 0);
-        if (variant) p.px(h[2], -8 - 5 * u, d * (1 + u * 2));
+        p.line(ink, -5, 0, -9, d * 3, 3);
+        p.line(h[1], -5, 0, -9, d * 3, 2);
+        p.line(h[3], -7, d, -9, d * 2);
+        p.line(ink, 3, d * 3, 9, 0, 3);
+        p.line(h[0], 3, d * 3, 9, 0, 2);
+        p.line(h[2], 3, d * 2, 9, 0);
+        if (variant === 1) {
+          p.line(h[0], -7, d, -13, d * (2 + s), 2);
+          p.px(h[3], -12, d * (2 + s));
+        }
+        if (variant === 2) {
+          p.line(ice[1], 1, d * 4, 5, d, 2);
+          p.px(white, 1, d * 4);
+          p.px(violet[2], -12, d * (2 + s), 2, 2);
+        }
       }
-      p.line(h[2], 1, 0, 8, 0);
-      p.px(white, 8, 0);
+      p.line(h[1], 2, 0, 9, 0, 2);
+      p.line(white, 4, -1, 9, 0);
+      p.px("#ffc95b", 1, -1, 1, 3);
     } else if (k === 3 || k === 5) {
       ghost(p, f, c);
     } else if (k === 4) {

@@ -968,7 +968,7 @@ function settings(target = "set0") {
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.8.0</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot"><small>v0.9.0</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -1941,8 +1941,49 @@ let demoId = 26,
   studyAcc = 0;
 const firstTalent = 49,
   firstSovereign = firstTalent + heroes.length,
-  studyTotal = firstSovereign + 12;
+  firstClassic = firstSovereign + 12,
+  studyTotal = firstClassic + 29;
 function resetCombat() {
+  if (demoId >= firstClassic) {
+    const n = demoId - firstClassic,
+      id = n < 24 ? n % 12 : pairs[n - 24][0];
+    view.map = view.terrain(0);
+    view.cx = 540;
+    view.cy = 240;
+    const r = (studyRun = new Run(
+      id,
+      { ...fresh(), shake: false, text: false },
+      [],
+      sfx,
+      0,
+    ));
+    r.enemies = [];
+    r.need = r.nextElite = r.nextWave = r.nextChest = r.spawnIn = 1e6;
+    Object.assign(r.build.slots[0], {
+      level: n < 12 ? 3 : 8,
+      evolved: n >= 12 && n < 24,
+      fusion: n >= 24 ? n - 24 : -1,
+      cooldown: 0.3,
+    });
+    for (const [dx, dy] of [
+      [30, 0],
+      [60, 4],
+      [87, -22],
+      [-47, -14],
+      [-34, 24],
+      [49, 31],
+    ])
+      Object.assign(r.spawn(2), {
+        x: r.p.x + dx,
+        y: r.p.y + dy,
+        cd: 60,
+        hp: 5000,
+        max: 5000,
+        v: 0,
+      });
+    studyStep = 0;
+    return;
+  }
   if (demoId >= firstSovereign) {
     const index = demoId - firstSovereign,
       map = index < 6 ? 3 : 4;
@@ -2066,47 +2107,56 @@ function resetCombat() {
 function combatPage(idx = 2) {
   resetCombat();
   const i = demoId;
+  const n = i - firstClassic;
   const titleText =
-    i >= firstSovereign
-      ? studyRun.ritual!.name
-      : i >= firstTalent
-        ? heroes[i - firstTalent][1]
-        : i >= 40
-          ? fusions[i - 25][0]
-          : i >= 33
-            ? evolutions[i - 17][0]
-            : i >= 26
-              ? weapons[i - 10].name
-              : i < 4
-                ? weapons[12 + i].name
-                : i < 8
-                  ? evolutions[i + 8][0]
-                  : i < 18
-                    ? fusions[i - 3][0]
-                    : curses[i - 18][0];
+    n >= 24
+      ? fusions[n - 24][0]
+      : n >= 12
+        ? evolutions[n - 12][0]
+        : n >= 0
+          ? weapons[n].name
+          : i >= firstSovereign
+            ? studyRun.ritual!.name
+            : i >= firstTalent
+              ? heroes[i - firstTalent][1]
+              : i >= 40
+                ? fusions[i - 25][0]
+                : i >= 33
+                  ? evolutions[i - 17][0]
+                  : i >= 26
+                    ? weapons[i - 10].name
+                    : i < 4
+                      ? weapons[12 + i].name
+                      : i < 8
+                        ? evolutions[i + 8][0]
+                        : i < 18
+                          ? fusions[i - 3][0]
+                          : curses[i - 18][0];
   page(
     "effects",
     tag(
       ["Arma", "Evolução", "Fusão", "Maldição", "Talento", "Iria", "Vésper"][
-        i >= firstSovereign
-          ? i < firstSovereign + 6
-            ? 5
-            : 6
-          : i >= firstTalent
-            ? 4
-            : i >= 40
-              ? 2
-              : i >= 33
-                ? 1
-                : i >= 26
-                  ? 0
-                  : i < 4
+        n >= 0
+          ? Math.floor(n / 12)
+          : i >= firstSovereign
+            ? i < firstSovereign + 6
+              ? 5
+              : 6
+            : i >= firstTalent
+              ? 4
+              : i >= 40
+                ? 2
+                : i >= 33
+                  ? 1
+                  : i >= 26
                     ? 0
-                    : i < 8
-                      ? 1
-                      : i < 18
-                        ? 2
-                        : 3
+                    : i < 4
+                      ? 0
+                      : i < 8
+                        ? 1
+                        : i < 18
+                          ? 2
+                          : 3
       ] +
         " • " +
         (i + 1) +
@@ -2136,6 +2186,11 @@ function animateCombat(dt: number) {
     )
       resetCombat();
     const r = studyRun;
+    if (demoId >= firstClassic) {
+      r.stepGame(1 / 60, 0, 0);
+      studyStep++;
+      continue;
+    }
     if (demoId >= firstSovereign) {
       r.stepGame(1 / 60, 0, 0.34 * Math.sin(studyStep / 14));
       studyStep++;

@@ -89,6 +89,7 @@ export type Enemy = Body & {
   immune: number;
 };
 export type Shot = Point & {
+  bowStart?: number;
   insignia?: number;
   source?: Enemy;
   bank?: number;
@@ -518,6 +519,9 @@ export class Run {
     this.nextChest = this.time + 45;
     this.say("O Ceifador chega aos 15:00");
   }
+  bowAt = -Infinity;
+  bowHeading = 0;
+  bowFace = 1;
   target?: Enemy;
   phase = 0;
   encounter?: Encounter | Nauro;
@@ -796,7 +800,13 @@ export class Run {
         (e.elite ? 0.5 : 1),
     );
   }
-  hit(e: Enemy, factor = 1, proc = true, w = this.strike()) {
+  hit(
+    e: Enemy,
+    factor = 1,
+    proc = true,
+    w = this.strike(),
+    impactAngle?: number,
+  ) {
     if (e.hp <= 0 || this.mode !== "play" || this.muted || factor <= 0) return;
     const s = this.stats,
       k = w.k;
@@ -919,7 +929,17 @@ export class Run {
         "",
         w.fusion >= 5 ? w.fusion + 3 : k - 12 + (w.evo ? 4 : 0),
       );
-    else this.effect(e, "burst", weapons[k].color, 0.24, crit ? 17 : 10);
+    else
+      this.effect(
+        e,
+        "burst",
+        weapons[k].color,
+        0.24,
+        crit ? 17 : 10,
+        impactAngle ?? angle(this.p, e),
+        "",
+        k < 12 && k >= 0 ? 100 + k + (w.fusion >= 0 ? 24 : w.evo ? 12 : 0) : 0,
+      );
     if (proc) {
       this.sound("hit");
       if (crit && this.time > this.lastPause + 0.38) {
@@ -986,7 +1006,16 @@ export class Run {
     if (this.kills % (this.cleared ? 64 : 24) === 0 && e.k !== 8)
       this.field(e, "fruit", 9, 13, w);
     if (this.activeElement === 4 && this.kills % 4 === 0) this.coins++;
-    this.effect(e, "burst", "#ffbc92", 0.45, 22);
+    this.effect(
+      e,
+      "burst",
+      "#ffbc92",
+      0.45,
+      22,
+      0,
+      "",
+      200 + (e.homeRegion ?? this.region),
+    );
     if (e.elite) {
       this.elites++;
       if (e.homeRegion === 2 && officers.includes(e.k))
@@ -1087,6 +1116,15 @@ export class Run {
     b.k = k;
     b.v = v;
     b.life = life;
+    b.bowStart =
+      k === 2 && p === this.p && this.build.slots[0]?.id === 2
+        ? this.time
+        : undefined;
+    if (b.bowStart !== undefined && this.bowAt !== this.time) {
+      this.bowAt = this.time;
+      this.bowFace = this.face;
+      this.bowHeading = a;
+    }
     b.back = false;
     b.home = home;
     b.evo = w.evo;
@@ -1635,7 +1673,7 @@ export class Run {
                     ? 0.42
                     : 1;
             const prev = e.hp;
-            this.hit(e, factor, k !== 8 && (k !== 13 || !!w.leech), w);
+            this.hit(e, factor, k !== 8 && (k !== 13 || !!w.leech), w, b.a);
             if (w.sticky) e.slow = 1.3;
             if (w.fusion === 10 && !b.back) {
               b.bank = (b.bank || 0) + Math.min(prev, prev - e.hp);
