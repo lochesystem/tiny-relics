@@ -5,7 +5,12 @@ import { fxSheet } from "../src/talentArt.ts";
 import { tralhaReady } from "../src/tralhaArt.ts";
 import { Run } from "../src/run.ts";
 import { fresh } from "../src/data.ts";
-import { poses, duration } from "../src/fera.ts";
+import {
+  riseTimes as poses,
+  riseIndex,
+  stepArt,
+  riseArt,
+} from "../src/feraArt.ts";
 import { howling } from "../src/feraArt.ts";
 import heroURL from "../public/hero-small.png";
 import mobURL from "../public/enemies.png";
@@ -15,57 +20,17 @@ const canvas = document.getElementById("board") as HTMLCanvasElement;
 const g = canvas.getContext("2d")!;
 const names = ["Vida alta", "Vida baixa"];
 let form = 0;
-function studioModel(
-  alt: boolean,
-  dir: number,
-  face: number,
-  color: number,
-  particles: boolean,
-) {
-  const r = new Run(0, { ...fresh(), hero: 5 }, []);
-  r.save.suits[5] = +alt;
-  r.save.particles = particles;
-  r.dir = dir;
-  r.face = face;
-  r.hp = r.max * (color ? 0.4 : 0.9);
-  r.fera.cast = { start: 0, dir, face, cue: 0, saved: false };
-  return r;
-}
-function previewWolf(g: CanvasRenderingContext2D, r: Run) {
-  howling(g, r, () =>
-    player(
-      g,
-      r.time,
-      0,
-      r.dir,
-      r.face,
-      r.walking ? r.frame : -1,
-      r.build.slots[0],
-      r,
-    ),
-  );
-}
-function atlas(
-  alt = false,
-  dir = 0,
-  face = 1,
-  walk = false,
-  particles = true,
-  color = form,
-) {
+function atlas(alt = false, mode = 0) {
   const a = document.createElement("canvas");
   a.width = 768;
-  a.height = 576;
-  const c = a.getContext("2d")!;
-  c.imageSmoothingEnabled = false;
-  const r = studioModel(alt, dir, face, color, particles);
-  for (let i = 0; i < 12; i++) {
-    r.walking = walk;
-    r.time = poses[i] / 1000;
-    c.save();
-    c.translate(96 + 192 * (i % 4), 120 + 192 * Math.floor(i / 4));
-    previewWolf(c, r);
-    c.restore();
+  a.height = 1152;
+  const g = a.getContext("2d")!;
+  for (let i = 0; i < (mode ? 8 : 24); i++) {
+    g.save();
+    g.translate(96 + 192 * (i % 4), 120 + 192 * (i >> 2));
+    if (mode) stepArt(g, +alt, mode - 1, i);
+    else riseArt(g, +alt, i);
+    g.restore();
   }
   return a;
 }
@@ -224,39 +189,50 @@ function select(n: number) {
 }
 const beats = [
   "Selo",
-  "Brasa",
+  "Faíscas",
+  "Brasas",
+  "Ignição",
+  "Véu de fogo",
   "Despertar",
+  "Chifres",
+  "Manto",
   "Ascensão",
+  "Punhos",
   "Fôlego",
   "Tensão",
+  "Ruptura",
+  "Expansão",
   "Grito",
-  "Onda",
+  "Chama",
+  "Pulso",
+  "Impacto",
+  "Recuo",
+  "Rastro",
+  "Cinzas",
+  "Retomada",
+  "Descida",
   "Guarda",
-  "Punhos do Pacto",
-  "Recolhimento",
-  "Retorno",
 ];
+const cycles = ["Transformação", "Baixo", "Costas", "Direita", "Respiração"];
 const stage = {
-  pose: 3,
+  pose: 0,
   direction: 0,
   playing: false,
-  elapsed: 150,
+  elapsed: 0,
   speed: 1,
   bg: 0,
   scale: 1,
   trail: true,
 };
-let proof: HTMLCanvasElement, model: Run;
+let proof: HTMLCanvasElement;
 function refreshProof() {
-  const i = stage.direction;
-  model = studioModel(
-    alt,
-    [0, 2, 1, 2][i],
-    i === 3 ? -1 : 1,
-    form,
-    stage.trail,
-  );
-  proof = atlas(alt, [0, 2, 1, 2][i], i === 3 ? -1 : 1, false, stage.trail);
+  proof = atlas(alt, stage.direction);
+}
+function frameStart(i: number) {
+  return stage.direction ? i * (stage.direction === 4 ? 126 : 90) : poses[i];
+}
+function cells() {
+  return stage.direction ? 8 : 24;
 }
 function inspectArt() {
   mode = "art";
@@ -264,8 +240,9 @@ function inspectArt() {
   hud.hidden = true;
   stage.playing = false;
   stage.trail = !reduced;
-  stage.pose = 6;
-  stage.elapsed = poses[6];
+  stage.direction = 0;
+  stage.pose = 14;
+  stage.elapsed = poses[14];
   refreshProof();
   menu(
     '<div id="paper"><canvas id="study" width="192" height="192"></canvas></div><div id="desk"><small>Ateliê &nbsp; / &nbsp; Amaldiçoado</small><h2 id="poseName"></h2><div id="duration"></div><div id="ticks">' +
@@ -286,7 +263,7 @@ function inspectArt() {
       btn("rate", "1×") +
       btn("zoom", "Ampliar") +
       '</div><div class="pair">' +
-      btn("look", "Frente") +
+      btn("look", "Transformação") +
       btn("tint", "Traje") +
       '</div><div class="pair">' +
       btn("bg", "Fundo") +
@@ -331,7 +308,8 @@ function displayBeat() {
   const i = stage.pose,
     c = $("study") as HTMLCanvasElement,
     ctx = c.getContext("2d")!;
-  const [mx, my] = stage.playing ? [96, 96] : focusCell(proof, i);
+  const [mx, my] =
+    stage.playing || stage.scale === 1 ? [96, 96] : focusCell(proof, i);
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, 192, 192);
   const z = stage.playing
@@ -339,47 +317,48 @@ function displayBeat() {
     : stage.scale === 1
       ? 1
       : Math.min(4, 182 / focusCell(proof, i)[2]);
-  if (stage.playing) {
-    model.time = stage.elapsed / 1000;
-
-    ctx.save();
-    ctx.translate(96, 120);
-    previewWolf(ctx, model);
-    ctx.restore();
-  } else
-    ctx.drawImage(
-      proof,
-      (i % 4) * 192,
-      (i >> 2) * 192,
-      192,
-      192,
-      Math.round(96 - mx * z),
-      Math.round(96 - my * z),
-      192 * z,
-      192 * z,
-    );
+  ctx.drawImage(
+    proof,
+    (i % 4) * 192,
+    (i >> 2) * 192,
+    192,
+    192,
+    Math.round(96 - mx * z),
+    Math.round(96 - my * z),
+    192 * z,
+    192 * z,
+  );
   $("paper").style.background = ["#302341", "#ebcb91", "#535b6e"][stage.bg];
-  $("poseName").textContent = String(i + 1).padStart(2, "0") + " · " + beats[i];
+  $("poseName").textContent =
+    String(i + 1).padStart(2, "0") +
+    " · " +
+    (stage.direction ? cycles[stage.direction] : beats[i]);
   $("duration").textContent =
-    poses[i] + " ms   /   " + (poses[i + 1] - poses[i]) + " ms em tela";
+    frameStart(i) +
+    " ms   /   " +
+    (frameStart(i + 1) - frameStart(i)) +
+    " ms em tela";
   const set = (id: string, text: string) => {
     panel.querySelector('[data-id="' + id + '"]')!.textContent = text;
   };
   set("loop", stage.playing ? "Pausar" : "Animar");
   set("rate", stage.speed === 1 ? "1×" : "½×");
   set("zoom", stage.scale === 1 ? "Ampliar" : "Reduzir");
-  set("look", ["Frente", "Direita", "Costas", "Esquerda"][stage.direction]);
+  set("look", cycles[stage.direction] + " ›");
   set("tint", alt ? "Lua de sangue" : "Amaldiçoado");
   set("bg", ["Escuro", "Claro", "Neutro"][stage.bg]);
-  set("form", names[form] + " ›");
+  set("form", "Reiniciar");
   $("ticks")
     .querySelectorAll("button")
-    .forEach((e, x) => e.setAttribute("aria-pressed", String(x === i)));
+    .forEach((e, x) => {
+      e.hidden = x >= cells();
+      e.setAttribute("aria-pressed", String(x === i));
+    });
 }
 function edit(a: string) {
   if (a === "form") {
-    form = (form + 1) % 2;
-    refreshProof();
+    stage.pose = 0;
+    stage.elapsed = 0;
   }
   if (a === "loop") {
     stage.playing = !stage.playing;
@@ -395,7 +374,9 @@ function edit(a: string) {
     stage.scale = stage.scale === 1 ? 2 : 1;
   }
   if (a === "look") {
-    stage.direction = (stage.direction + 1) % 4;
+    stage.direction = (stage.direction + 1) % 5;
+    stage.pose = 0;
+    stage.elapsed = 0;
     refreshProof();
   }
   if (a === "tint") {
@@ -411,17 +392,20 @@ function edit(a: string) {
     stage.playing = false;
     stage.pose =
       a === "prev"
-        ? (stage.pose + 11) % 12
+        ? (stage.pose + cells() - 1) % cells()
         : a === "next"
-          ? (stage.pose + 1) % 12
+          ? (stage.pose + 1) % cells()
           : +a.slice(5);
-    stage.elapsed = poses[stage.pose];
+    stage.elapsed = frameStart(stage.pose);
   }
   displayBeat();
 }
 function playback(dt: number) {
-  stage.elapsed = (stage.elapsed + dt * stage.speed * 1000) % (duration * 1000);
-  const next = model.fera.frame(stage.elapsed / 1000);
+  stage.elapsed =
+    (stage.elapsed + dt * stage.speed * 1000) % frameStart(cells());
+  const next = stage.direction
+    ? Math.floor(stage.elapsed / frameStart(1))
+    : Math.max(0, riseIndex(stage.elapsed));
   if (stage.playing) {
     stage.pose = next;
     displayBeat();
@@ -466,17 +450,7 @@ function home() {
   art.getContext("2d")!.imageSmoothingEnabled = false;
   art
     .getContext("2d")!
-    .drawImage(
-      atlas(alt, 0, 1, false, !reduced),
-      384 + 35,
-      192 + 29,
-      120,
-      120,
-      0,
-      0,
-      192,
-      192,
-    );
+    .drawImage(atlas(alt), 384 + 35, 576 + 29, 120, 120, 0, 0, 192, 192);
 }
 function start(which: string) {
   unlock();

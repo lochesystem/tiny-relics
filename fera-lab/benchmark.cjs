@@ -11,7 +11,7 @@ const { chromium } = require("playwright"),
     p.on("pageerror", (e) => console.log(e.message.slice(0, 130)));
     await p.goto(
       "file://" +
-        path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
+        path.resolve("../Tiny-Relics-Pacto-24.html") +
         "?capture",
     );
     await p.waitForFunction(() => window.ready, null, { timeout: 15000 });

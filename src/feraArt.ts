@@ -1,92 +1,112 @@
-import fire from "./pacto-fogo.png?inline";
+import marcha from "./marcha0.png?inline";
+import lua from "./marcha1.png?inline";
+import rito from "./rito0.png?inline";
+import ritoLua from "./rito1.png?inline";
+import { cry } from "./fera.ts";
 import flare from "./pacto-impacto.png?inline";
 import type { Run } from "./run.ts";
-import body from "./pacto.png?inline";
+
 import fist from "./punho.png?inline";
 import badge from "./pacto-icon.png?inline";
 export const wolfIcon = badge;
-const images = [body, fist, badge, flare, fire].map((src) => {
+const images = [marcha, fist, badge, flare, lua, rito, ritoLua].map((src) => {
   const i = new Image();
   i.src = src;
   return i;
 });
 export const prepareFera = () => Promise.all(images.map((i) => i.decode()));
 export const dips = [0, 2, 3, 2, 0, 0, 0, 0, 0, 0, 2, 0];
+
+// Twelve preparatory drawings, then twelve for the yell and the settling cloak.
+export const riseTimes = [
+  0,
+  33,
+  66,
+  99,
+  132,
+  165,
+  198,
+  231,
+  264,
+  294,
+  324,
+  352,
+  cry * 1000,
+  417,
+  458,
+  504,
+  550,
+  596,
+  642,
+  688,
+  734,
+  781,
+  828,
+  877,
+  930,
+];
+export function riseIndex(ms: number) {
+  return riseTimes.findIndex((t) => t > ms + 1e-6) - 1;
+}
+export function stepArt(
+  g: CanvasRenderingContext2D,
+  alt: number,
+  row: number,
+  k: number,
+  face = 1,
+) {
+  g.save();
+  if (row === 2 && face < 0) g.scale(-1, 1);
+  g.drawImage(
+    images[alt ? 4 : 0],
+    48 * (k % 8),
+    row * 64,
+    48,
+    64,
+    -24,
+    -60,
+    48,
+    64,
+  );
+  g.restore();
+}
+export function riseArt(g: CanvasRenderingContext2D, alt: number, k: number) {
+  g.drawImage(
+    images[5 + alt],
+    96 * (k % 8),
+    96 * Math.floor(k / 8),
+    96,
+    96,
+    -48,
+    -80,
+    96,
+    96,
+  );
+}
 export function howling(g: CanvasRenderingContext2D, r: Run, draw: () => void) {
-  const c = r.fera.cast,
-    n = r.fera.frame(r.time);
-  if (!c || n < 0) {
+  const c = r.fera.cast;
+  if (!c || r.fera.frame(r.time) < 0) {
     draw();
     return;
   }
   const ms = (r.time - c.start) * 1000 + 1e-6,
     alt = +!!r.save.suits[5],
     b = c.hand;
-  const paint = (id: number, face: number) => {
-    g.save();
-    g.scale(face, 1);
-    g.drawImage(
-      images[0],
-      (id % 10) * 100,
-      (alt * 10 + Math.floor(id / 10)) * 100,
-      100,
-      100,
-      -(id >= 51 && id <= 64 ? 58 : 52),
-      -84,
-      100,
-      100,
-    );
-    g.restore();
-  };
-  if (n < 2 || ms >= 6670) {
-    draw();
-  } else {
-    const age = b ? r.time - b.born : 1;
-    let id =
-      ms < 175
-        ? 55
-        : ms < 240
-          ? 51
-          : ms < 310
-            ? 49
-            : ms < 345
-              ? 23
-              : ms < 380
-                ? 24
-                : ms < 420
-                  ? 25
-                  : ms < 505
-                    ? 26
-                    : ms < 710
-                      ? 27 + Math.floor((ms - 505) / 41)
-                      : ms < 950
-                        ? 32 + Math.floor((ms - 710) / 40)
-                        : ms >= 6380
-                          ? Math.min(60, 49 + Math.floor((ms - 6380) / 27))
-                          : c.aiming
-                            ? 20 +
-                              Math.min(
-                                3,
-                                Math.floor((r.time - c.aiming.start) * 26),
-                              )
-                            : age < 0.23
-                              ? 32 + Math.floor(age * 26)
-                              : r.walking
-                                ? 65 + (Math.floor(ms / 65) % 8)
-                                : Math.floor(ms / 73) % 16;
-    const face =
-      ms < 950
-        ? c.face
-        : (c.aiming?.face ?? (b && age < 0.23 ? (b.dx < 0 ? -1 : 1) : r.face));
-    paint(id, face);
-  }
-  if (ms < 285 || ms > 6420) {
-    const k = Math.max(
-      0,
-      Math.min(7, Math.floor((ms < 285 ? ms : 6740 - ms) / 36)),
-    );
-    if (ms > 30 && ms < 6710)
-      g.drawImage(images[4], k * 64, alt * 64, 64, 64, -32, -54, 64, 64);
+  if (ms < riseTimes[24]) riseArt(g, alt, riseIndex(ms));
+  else if (ms >= 6380)
+    riseArt(g, alt, Math.max(0, 11 - Math.floor((ms - 6380) / 30)));
+  else {
+    const row = r.walking ? r.dir : 3,
+      frame = r.walking ? Math.floor(r.frame) : Math.floor(ms / 126);
+    stepArt(g, alt, row, frame, r.face);
+    // The charge rides on the moving body. The stride never restarts to attack.
+    if (c.aiming) {
+      const phase = Math.min(6, Math.floor((r.time - c.aiming.start) * 42));
+      g.save();
+      g.translate(c.aiming.face * (row === 2 ? 12 : 11), -23);
+      g.drawImage(images[3], phase * 48, alt * 48, 48, 48, -12, -12, 24, 24);
+      g.restore();
+    }
   }
   if (b) {
     const x = Math.round(b.x + b.dx * b.range - r.p.x),

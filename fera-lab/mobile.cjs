@@ -24,7 +24,7 @@ const { chromium } = require("playwright"),
       if (!/^(data:|file:|blob:)/.test(req.url()))
         issues.push(req.url().slice(0, 120));
     });
-    const url = "file://" + path.resolve("../Tiny-Relics-Pacto-Incandescente.html");
+    const url = "file://" + path.resolve("../Tiny-Relics-Pacto-24.html");
     await p.goto(url + "?capture");
     await p.waitForFunction(() => window.ready);
     const client = await p.context().newCDPSession(p);

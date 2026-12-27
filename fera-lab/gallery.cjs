@@ -14,9 +14,7 @@ const { chromium } = require("playwright"),
     p.setDefaultTimeout(4500);
     fs.mkdirSync("../fprovas", { recursive: true });
     await p.goto(
-      "file://" +
-        path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
-        "?capture",
+      "file://" + path.resolve("../Tiny-Relics-Pacto-24.html") + "?capture",
     );
     await p.waitForFunction(() => window.ready);
     const tap = (id) => p.locator('[data-id="' + id + '"]').tap();
@@ -40,11 +38,11 @@ const { chromium } = require("playwright"),
       action("study");
       let cells = 0;
       for (let skin = 0; skin < 2; skin++) {
-        for (let dir = 0; dir < 4; dir++) {
+        for (let dir = 0; dir < 5; dir++) {
           for (let trail = 0; trail < 2; trail++) {
             for (let fx = 0; fx < 2; fx++) {
               for (let z = 0; z < 2; z++) {
-                for (let i = 0; i < 12; i++) {
+                for (let i = 0; i < (dir === 0 ? 24 : 8); i++) {
                   action("frame" + i);
                   const data = document
                     .getElementById("study")
@@ -79,7 +77,7 @@ const { chromium } = require("playwright"),
           playback(1 / 60);
           found.add(document.querySelector("#poseName").textContent);
         }
-        if (found.size !== 12) throw Error("Quadros perdidos");
+        if (found.size !== 24) throw Error("Quadros perdidos");
         action("loop");
         action("rate");
       }

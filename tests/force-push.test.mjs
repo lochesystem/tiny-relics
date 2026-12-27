@@ -874,3 +874,45 @@ test("Pacto • poses das duas roupas e separador entre queda e corrida", () => 
     else assert.ok(count > 100, "pose " + i);
   }
 });
+for (const variant of [0, 1])
+  for (const motion of [true, false]) {
+    test(
+      "Pacto • " +
+        (motion ? "32 poses com os pés fixos" : "24 poses da transformação") +
+        " • traje " +
+        variant,
+      () => {
+        const m = PNG.sync.read(
+          readFileSync(
+            "src/" + (motion ? "marcha" : "rito") + variant + ".png",
+          ),
+        );
+        const w = motion ? 48 : 96,
+          h = motion ? 64 : 96;
+        assert.deepEqual([m.width, m.height], [w * 8, h * (motion ? 4 : 3)]);
+        const count = motion ? 32 : 24,
+          sequences = new Set();
+        for (let i = 0; i < count; i++) {
+          let low = 0,
+            high = h,
+            sequence = [];
+          for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+              const p = m.data.readUInt32BE(
+                4 * ((Math.floor(i / 8) * h + y) * m.width + (i % 8) * w + x),
+              );
+              if (!(p & 255)) continue;
+              assert.equal(p & 255, 255);
+              assert.ok(x > 0 && x < w - 1);
+              low = Math.max(low, y);
+              high = Math.min(high, y);
+              sequence.push(x, y, p);
+            }
+          assert.equal(low, motion ? 59 : 79);
+          if (motion) assert.equal(high, 15);
+          sequences.add(sequence.join(","));
+        }
+        assert.equal(sequences.size, count);
+      },
+    );
+  }

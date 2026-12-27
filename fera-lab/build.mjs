@@ -14,7 +14,7 @@ let js = (await build({ ...flags, entryPoints: ["fera-lab/lab.ts"] }))
 const css = (await build({ ...flags, entryPoints: ["fera-lab/lab.css"] }))
   .outputFiles[0].text;
 fs.writeFileSync(
-  "../Tiny-Relics-Pacto-Incandescente.html",
+  "../Tiny-Relics-Pacto-24.html",
   fs
     .readFileSync("fera-lab/index.html", "utf8")
     .replace("/*CSS*/", () => css)

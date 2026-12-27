@@ -13,7 +13,7 @@ const fs = require("fs"),
     for (const control of [true, false]) {
       await p.goto(
         "file://" +
-          path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
+          path.resolve("../Tiny-Relics-Pacto-24.html") +
           "?capture" +
           (control ? "&control" : ""),
       );

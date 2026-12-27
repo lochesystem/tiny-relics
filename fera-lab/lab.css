@@ -589,3 +589,13 @@ nav button {
 #panel.home h1 {
   color: #fff2b7;
 }
+#ticks {
+  grid-template-columns: repeat(8, 1fr);
+}
+#ticks button[hidden] {
+  display: none;
+}
+#desk [data-id="look"] {
+  font-size: clamp(11px, 2.3vmin, 18px);
+  padding: 3px;
+}

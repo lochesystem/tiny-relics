@@ -23,7 +23,7 @@ const fs = require("fs"),
     p.on("console", (e) => console.log(e.text().slice(0, 100)));
     await p.goto(
       "file://" +
-        path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
+        path.resolve("../Tiny-Relics-Pacto-24.html") +
         "?capture",
     );
     await p.waitForFunction(() => window.ready);
@@ -59,13 +59,13 @@ const fs = require("fs"),
         "bt709",
         "-vf",
         "scale=out_color_matrix=bt709",
-        "../Pacto-Incandescente-" + name + "-silent.mp4",
+        "../Pacto-24-" + name + "-silent.mp4",
       ],
       { stdio: ["pipe", "inherit", "inherit"] },
     );
     let sound = [],
       time = 0;
-    fs.mkdirSync("../frames-pacto", { recursive: true });
+    fs.mkdirSync("../frames-pacto24", { recursive: true });
     for (const k of [0, 1, 2]) {
       const slow = k === 1,
         n = slow ? 138 : 606,
@@ -97,7 +97,7 @@ const fs = require("fs"),
           ].includes(i)
         )
           fs.writeFileSync(
-            "../frames-pacto/" + name + "-" + k + i + ".png",
+            "../frames-pacto24/" + name + "-" + k + i + ".png",
             buf,
           );
         for (let h = 0; h < reps; h++)
@@ -132,7 +132,7 @@ const fs = require("fs"),
     const [code] = await once(enc, "close");
     if (code) throw Error(String(code));
     fs.writeFileSync(
-      "../Pacto-Incandescente-" + name + ".json",
+      "../Pacto-24-" + name + ".json",
       JSON.stringify({ sound, time }),
     );
     await p.close();

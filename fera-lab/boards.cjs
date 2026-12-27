@@ -10,9 +10,7 @@ const { chromium } = require("playwright"),
     const p = await b.newPage({ viewport: { width: 960, height: 540 } });
     p.on("pageerror", (e) => console.log(e.message.slice(0, 130)));
     await p.goto(
-      "file://" +
-        path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
-        "?capture",
+      "file://" + path.resolve("../Tiny-Relics-Pacto-24.html") + "?capture",
     );
     await p.waitForFunction(() => window.ready, null, { timeout: 15000 });
     const old = ["before", "beforealt"].map(
@@ -81,13 +79,13 @@ const { chromium } = require("playwright"),
       const store = (name) => (output[name] = c.toDataURL().split(",")[1]);
       for (let scale of [1, 4]) {
         sheet(
-          3,
+          6,
           "Pacto Incandescente",
-          "6 s de transformação    /    " + scale + "×",
+          "24 poses do grito    /    " + scale + "×",
           scale,
         );
         let m = atlas(false, 0, 1);
-        for (let i = 0; i < 12; i++)
+        for (let i = 0; i < 24; i++)
           cell(
             m,
             i,
@@ -98,7 +96,7 @@ const { chromium } = require("playwright"),
       }
       sheet(2, "Punhos do Pacto", "Amaldiçoado    /    Lua de sangue", 3);
       for (let k = 0; k < 2; k++)
-        [2, 5, 7, 9].forEach((n, i) =>
+        [5, 11, 16, 23].forEach((n, i) =>
           cell(
             atlas(!!k, 0, 1, false, true, k),
             n,
@@ -110,7 +108,10 @@ const { chromium } = require("playwright"),
       return output;
     }, old);
     for (const [name, s] of Object.entries(boards))
-      fs.writeFileSync("../Pacto-" + name + ".png", Buffer.from(s, "base64"));
+      fs.writeFileSync(
+        "../Pacto-24-" + name + ".png",
+        Buffer.from(s, "base64"),
+      );
   } finally {
     await b.close();
   }

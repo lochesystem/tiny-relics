@@ -10,9 +10,7 @@ const { chromium } = require("playwright"),
     const p = await b.newPage({ viewport: { width: 960, height: 540 } });
     p.on("pageerror", (e) => console.log(e.message.slice(0, 130)));
     await p.goto(
-      "file://" +
-        path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
-        "?capture",
+      "file://" + path.resolve("../Tiny-Relics-Pacto-24.html") + "?capture",
     );
     await p.waitForFunction(() => window.ready, null, { timeout: 15000 });
     for (let width of [390, 844])
@@ -30,16 +28,18 @@ const { chromium } = require("playwright"),
           let layers = [],
             counts = Array(12).fill(0),
             paused = false;
+          const poses = new Set();
           ctx.drawImage = function (m, ...args) {
             if (
-              m.width === 1000 &&
-              m.height === 2000 &&
-              args[0] === 400 &&
-              args[1] % 1000 === 600
-            )
-              throw Error("separador vazio");
-            if (m.width === 1000 && m.height === 2000)
-              layers.push([this.getTransform().a, args[0], args[1]]);
+              (m.width === 768 && m.height === 288) ||
+              (m.width === 384 && m.height === 256)
+            ) {
+              layers.push(m.width);
+              if (m.width === 768 && r.time - r.fera.cast.start < 0.93)
+                poses.add(args[0] + ":" + args[1]);
+              if (m.width === 384 && args[1] !== 64 * (r.walking ? r.dir : 3))
+                throw Error("direção");
+            }
             return base.call(this, m, ...args);
           };
           try {
@@ -53,8 +53,7 @@ const { chromium } = require("playwright"),
               }
               counts[n]++;
               let age = r.time - r.fera.cast.start;
-              if (layers.length !== Number(age >= 0.115 && age < 6.67))
-                throw Error("camadas " + age);
+              if (layers.length !== 1) throw Error("camadas " + age);
               if (n === 9 && r.fera.cast.hand && !paused) {
                 const t = r.time,
                   left = r.fera.remaining(t),
@@ -76,7 +75,8 @@ const { chromium } = require("playwright"),
           }
           if (!counts.every(Boolean) || !paused || r.fera.cast)
             throw Error("faltou pose " + counts);
-          return counts.join(",");
+          if (poses.size !== 24) throw Error("poses " + poses.size);
+          return poses.size;
         }, alt);
         console.log(width, alt, report);
       }
