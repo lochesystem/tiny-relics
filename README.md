@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Réquiem da Morte • Twin Tails • 0.9.18**
+
+O Herdeiro invoca o Ceifador com F, X ou o botão do sino. Após o impulso, cada uma das seis badaladas elimina a horda comum e concede o saque normal, sem gerar baús lendários. A imortalidade dura 30 segundos. Depois da sexta, continue se movendo por 5 segundos até recuperar os ataques. Elites resistem e chefes bloqueiam o especial.
+
 **A Fera do Avesso • Twin Tails • 0.9.16**
 
 No nível 5, toque na presa do Amaldiçoado ou use F ou X. O lenço se transforma em uma fera. O rugido elimina comuns próximos sem dar saque ou cura e empurra os demais. Aproveite a brecha para fugir. Elites resistem e o especial fica bloqueado contra chefes. [Ver o vídeo e os quadros](docs/especiais/amaldicoado/).

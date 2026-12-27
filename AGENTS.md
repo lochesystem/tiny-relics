@@ -29,6 +29,6 @@ Ao planejar uma arma, perk, evolução, fusão ou maldição, inclua no escopo a
 
 ## Regra comum a todos os especiais de emergência
 
-- Herde de Rescue e registre o especial em Run.special. Preserve o passo comum de Rescue.step. Em resolve, fixe a origem quando o golpe for confirmado e use clearCommon apenas nos comuns vivos da área própria. Preserve a imunidade de elites e chefes. Não conceda abates, experiência ou saque.
+- Herde de Rescue e registre o especial em Run.special. Preserve o passo comum de Rescue.step. Em resolve, fixe a origem quando o golpe for confirmado e use clearCommon apenas nos comuns vivos da área própria. Preserve a imunidade de elites e chefes. Não conceda abates, experiência ou saque, exceto nas seis badaladas do Herdeiro. Elas contam abates e concedem o saque comum sem gerar baús lendários.
 - Todo especial confirmado lança uma única onda de 360° a partir do centro do jogador no instante de emissão. Use ForcePush e forceArt compartilhados. Mantenha a duração da animação pelo menos igual ao atraso de emissão mais waveDuration e flight. Use reserved para dar prioridade a golpes que percorrem o espaço.
-- A onda complementa os sprites exclusivos do herói. Teste contato, costas, fronteira, paredes, pausa, chefes e ausência de recompensas em tests/force-push.test.mjs. Confira no cerco e na galeria. Veja docs/especiais/force-push/README.md.
+- A onda complementa os sprites exclusivos do herói. Teste contato, costas, fronteira, paredes, pausa, chefes e as regras de recompensa de cada especial em tests/force-push.test.mjs. Confira no cerco e na galeria. Veja docs/especiais/force-push/README.md.
