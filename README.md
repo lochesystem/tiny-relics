@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**A Fera do Avesso • Twin Tails • 0.9.16**
+
+No nível 5, toque na presa do Amaldiçoado ou use F ou X. O lenço se transforma em uma fera. O rugido elimina comuns próximos sem dar saque ou cura e empurra os demais. Aproveite a brecha para fugir. Elites resistem e o especial fica bloqueado contra chefes. [Ver o vídeo e os quadros](docs/especiais/amaldicoado/).
+
 **Colo de Gigante • Twin Tails • 0.9.15**
 
 No nível 5, toque no slime do Domador ou use F ou X. A pancada elimina comuns próximos sem saque e a onda afasta os demais. Depois da transformação, você tem 5 segundos para guiar a dupla para fora do cerco. As mãos baixam nos últimos 0,4 s. Elites resistem e chefes bloqueiam o especial. [Vídeo, quadros e treino](docs/especiais/domador/README.md).
