@@ -1,3 +1,5 @@
+import { prepareEclipse, eyeIcon } from "./eclipseArt.ts";
+import { duration } from "./eclipse.ts";
 import { forceReady } from "./forceArt.ts";
 import { seal, prepareGate } from "./auroraArt.ts";
 import chips from "./tralha-flecks.png?inline";
@@ -19,6 +21,7 @@ export async function tralhaReady() {
   await Promise.all([
     prepareGate(),
     forceReady(),
+    prepareEclipse(),
     sparks.decode(),
     plates.decode(),
     glove.decode(),
@@ -125,9 +128,10 @@ export function mountTralha(hud: HTMLElement, act: () => void) {
 export function updateTralha(r: Run, input: Input) {
   const el = document.getElementById("tralha");
   if (!el) return;
-  const knight = r.talent.id === 1;
+  const mage = r.talent.id === 2,
+    knight = r.talent.id === 1;
   const s = r.special,
-    locked = s.locked(r, knight ? 0.96 : 0.94),
+    locked = s.locked(r, mage ? duration : knight ? 0.96 : 0.94),
     wait = Math.max(0, Math.ceil(s.readyAt - r.time)),
     left = s.charges;
   const side =
@@ -162,12 +166,16 @@ export function updateTralha(r: Run, input: Input) {
             : input.last === "keyboard"
               ? "F"
               : "Toque";
-  const key = [knight, label, left, locked, next, wait].join("|");
+  const key = [r.talent.id, label, left, locked, next, wait].join("|");
   if (el.dataset.state === key) return;
   el.dataset.state = key;
   if (el.dataset.hero !== String(r.talent.id)) {
     el.dataset.hero = String(r.talent.id);
-    el.querySelector("img")!.src = knight ? seal.src : icon;
+    el.querySelector("img")!.src = mage
+      ? eyeIcon.src
+      : knight
+        ? seal.src
+        : icon;
   }
   el.classList.toggle("blocked", locked);
   el.classList.toggle("ready", !locked && left > 0 && !wait);
@@ -179,7 +187,11 @@ export function updateTralha(r: Run, input: Input) {
     !locked && s.granted === 1 ? next : "";
   el.setAttribute(
     "aria-label",
-    (knight ? "Portão da Aurora · " : "A Última Tralha · ") +
+    (mage
+      ? "Eclipse Arcano · "
+      : knight
+        ? "Portão da Aurora · "
+        : "A Última Tralha · ") +
       left +
       " de 2 · " +
       label,

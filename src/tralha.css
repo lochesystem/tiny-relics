@@ -146,3 +146,13 @@
     padding-inline: 3px;
   }
 }
+
+/* Keep wave warnings readable beside the moon in short landscape views. */
+@media (orientation: landscape) {
+  #hud #toast.eclipseNotice {
+    align-self: flex-end;
+    max-width: 30cqw;
+    padding-inline: 1.5cqw;
+    text-wrap: balance;
+  }
+}

@@ -1557,7 +1557,7 @@ function begin() {
     icon(selected) +
     "</span>" +
     '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="belt"></div><button hidden id="visit" data-a="visit">Mercado</button><div id="oath"></div><div id="boss"></div><div id="arrival"></div><div id="toast"></div><div id="coach" hidden></div>';
-  if (run.talent.id <= 1) {
+  if (run.talent.id <= 2) {
     mountTralha(hud, () => navigate("tralha"));
     updateTralha(run, input);
   }
@@ -1964,7 +1964,8 @@ const firstTalent = 49,
   archerStudy = firstClassic + 29,
   lionStudy = archerStudy + 1,
   gateStudy = lionStudy + 1,
-  studyTotal = gateStudy + 1;
+  eclipseStudy = gateStudy + 1,
+  studyTotal = eclipseStudy + 1;
 function resetCombat() {
   if (demoId >= firstClassic) {
     const n = demoId - firstClassic,
@@ -1976,7 +1977,7 @@ function resetCombat() {
       id,
       {
         ...fresh(),
-        hero: demoId === gateStudy ? 1 : 0,
+        hero: demoId === eclipseStudy ? 2 : demoId === gateStudy ? 1 : 0,
         shake: false,
         text: false,
       },
@@ -2012,9 +2013,9 @@ function resetCombat() {
       studyStep = 0;
       return;
     }
-    if (demoId === lionStudy) {
+    if (demoId === lionStudy || demoId === eclipseStudy) {
       r.lv = 5;
-      r.tralha.grant(r);
+      r.special.grant(r);
       for (let i = 0; i < 30; i++) {
         const a = (i * Math.PI) / 15,
           d = i % 3 === 0 ? 143 : i % 2 ? 87 : 106;
@@ -2183,35 +2184,37 @@ function combatPage(idx = 2) {
   const i = demoId;
   const n = i - firstClassic;
   const titleText =
-    i === gateStudy
-      ? "Portão da Aurora"
-      : i === lionStudy
-        ? "A Última Tralha"
-        : i === archerStudy
-          ? "Flecha de brasa"
-          : n >= 24
-            ? fusions[n - 24][0]
-            : n >= 12
-              ? evolutions[n - 12][0]
-              : n >= 0
-                ? weapons[n].name
-                : i >= firstSovereign
-                  ? studyRun.ritual!.name
-                  : i >= firstTalent
-                    ? heroes[i - firstTalent][1]
-                    : i >= 40
-                      ? fusions[i - 25][0]
-                      : i >= 33
-                        ? evolutions[i - 17][0]
-                        : i >= 26
-                          ? weapons[i - 10].name
-                          : i < 4
-                            ? weapons[12 + i].name
-                            : i < 8
-                              ? evolutions[i + 8][0]
-                              : i < 18
-                                ? fusions[i - 3][0]
-                                : curses[i - 18][0];
+    i === eclipseStudy
+      ? "Eclipse Arcano"
+      : i === gateStudy
+        ? "Portão da Aurora"
+        : i === lionStudy
+          ? "A Última Tralha"
+          : i === archerStudy
+            ? "Flecha de brasa"
+            : n >= 24
+              ? fusions[n - 24][0]
+              : n >= 12
+                ? evolutions[n - 12][0]
+                : n >= 0
+                  ? weapons[n].name
+                  : i >= firstSovereign
+                    ? studyRun.ritual!.name
+                    : i >= firstTalent
+                      ? heroes[i - firstTalent][1]
+                      : i >= 40
+                        ? fusions[i - 25][0]
+                        : i >= 33
+                          ? evolutions[i - 17][0]
+                          : i >= 26
+                            ? weapons[i - 10].name
+                            : i < 4
+                              ? weapons[12 + i].name
+                              : i < 8
+                                ? evolutions[i + 8][0]
+                                : i < 18
+                                  ? fusions[i - 3][0]
+                                  : curses[i - 18][0];
   page(
     "effects",
     tag(
@@ -2226,34 +2229,37 @@ function combatPage(idx = 2) {
         "Esqueleto arqueiro",
         "Especial do Aventureiro",
         "Especial do Cavaleiro",
+        "Especial da Feiticeira",
       ][
-        i === gateStudy
-          ? 9
-          : i === lionStudy
-            ? 8
-            : i === archerStudy
-              ? 7
-              : n >= 0
-                ? Math.floor(n / 12)
-                : i >= firstSovereign
-                  ? i < firstSovereign + 6
-                    ? 5
-                    : 6
-                  : i >= firstTalent
-                    ? 4
-                    : i >= 40
-                      ? 2
-                      : i >= 33
-                        ? 1
-                        : i >= 26
-                          ? 0
-                          : i < 4
+        i === eclipseStudy
+          ? 10
+          : i === gateStudy
+            ? 9
+            : i === lionStudy
+              ? 8
+              : i === archerStudy
+                ? 7
+                : n >= 0
+                  ? Math.floor(n / 12)
+                  : i >= firstSovereign
+                    ? i < firstSovereign + 6
+                      ? 5
+                      : 6
+                    : i >= firstTalent
+                      ? 4
+                      : i >= 40
+                        ? 2
+                        : i >= 33
+                          ? 1
+                          : i >= 26
                             ? 0
-                            : i < 8
-                              ? 1
-                              : i < 18
-                                ? 2
-                                : 3
+                            : i < 4
+                              ? 0
+                              : i < 8
+                                ? 1
+                                : i < 18
+                                  ? 2
+                                  : 3
       ] +
         " • " +
         (i + 1) +
@@ -2285,7 +2291,8 @@ function animateCombat(dt: number) {
     const r = studyRun;
     if (demoId >= firstClassic) {
       if (demoId === gateStudy && studyStep === 94) r.aurora.request(r, 1, 0);
-      if (demoId === lionStudy && studyStep === 94) r.tralha.request(r);
+      if ((demoId === lionStudy || demoId === eclipseStudy) && studyStep === 94)
+        r.special.request(r);
       r.stepGame(
         1 / 60,
         demoId >= lionStudy && studyStep > 96 && studyStep < 148 ? 1 : 0,
@@ -2340,7 +2347,9 @@ function animateCombat(dt: number) {
     studyStep++;
   }
   const c = $("arenaStudy") as HTMLCanvasElement;
-  if (demoId >= lionStudy && c.height < 180) c.height = 180;
+  if (demoId === eclipseStudy) {
+    if (c.height !== 212) c.height = 212;
+  } else if (demoId >= lionStudy && c.height < 180) c.height = 180;
   const g = c.getContext("2d")!;
   g.imageSmoothingEnabled = false;
   view.draw(g, studyRun, c.width, c.height, dt);
@@ -3125,7 +3134,7 @@ app.addEventListener("click", (e) => {
   else if (state === "intro") action("menu");
 });
 function updateHud() {
-  if (run.talent.id <= 1) updateTralha(run, input);
+  if (run.talent.id <= 2) updateTralha(run, input);
   const o = run.pacts;
   const skip = !!run.ritual?.outro && run.save.soulWins > 1;
   $("visit").hidden = !skip && !o.nearby(run);
@@ -3214,6 +3223,7 @@ function updateHud() {
     }
   }
   $("kills").textContent = "⚔ " + run.kills;
+  $("toast").classList.toggle("eclipseNotice", run.eclipse.frame(run.time) >= 0);
   $("toast").textContent = run.toastTime > 0 ? run.toast : "";
   const bar = $("boss");
   if (!run.boss) bar.replaceChildren();

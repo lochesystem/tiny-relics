@@ -1,3 +1,4 @@
+import { conjure } from "./eclipseArt.ts";
 import { forceArt } from "./forceArt.ts";
 import { brace, gateLayer, shoeMarks } from "./auroraArt.ts";
 import { layer, recoil } from "./tralhaArt.ts";
@@ -106,13 +107,20 @@ export function player(
   slot?: Slot,
   r?: Run,
 ) {
-  const bow = (slot?.id ?? k) === 2 ? archery(r, slot, dir, flip) : undefined;
+  const casting = (r?.eclipse?.frame(t) ?? -1) >= 0;
+  const bow =
+    !casting && (slot?.id ?? k) === 2 ? archery(r, slot, dir, flip) : undefined;
   if (bow) {
     dir = bow.row;
     flip = bow.facing;
   }
-  const f =
-    frame < 0 ? (dir === 0 ? Math.floor(t * 5) % 8 : 1) : Math.floor(frame) % 8;
+  const f = casting
+    ? 0
+    : frame < 0
+      ? dir === 0
+        ? Math.floor(t * 5) % 8
+        : 1
+      : Math.floor(frame) % 8;
   const bob = frame < 0 ? round(sin(t * 5)) : f % 4 === 1 ? -1 : 0;
   if (bow && dir === 1) holdBow(g, bow, r?.talent.id ?? 0, bob);
   g.save();
@@ -151,6 +159,10 @@ export function player(
       g.fillRect(-3, -15 + dip, 2, 3);
       g.fillRect(3, -15 + dip, 2, 3);
     }
+  }
+  if (casting) {
+    g.restore();
+    return;
   }
   if (bow) {
     g.restore();
@@ -723,7 +735,7 @@ export class View {
           g.globalAlpha = 0.75;
           drawMob();
         }
-      } else if (!r.aurora.cast) {
+      } else if (!r.aurora.cast && r.eclipse.frame(t) < 0) {
         drawHero();
       }
       g.restore();
@@ -776,83 +788,88 @@ export class View {
           y,
         );
       }
-    for (const b of r.shots) {
-      if (!visible(b)) continue;
-      const { k: id, a } = b,
-        evil = id < 0,
-        nudge =
-          b.bowStart === undefined || t - b.bowStart >= 0.13
-            ? undefined
-            : bowOffset(a, r.bowFace, t - b.bowStart),
-        x = round(b.x + (nudge?.x ?? 0)),
-        y = round(b.y + (nudge?.y ?? 0)) - 7;
-      if (evil && b.insignia !== undefined) {
-        insignia(g, b.insignia, x, y, (t * 1.55) % 1, a);
-        continue;
-      }
-      if (id === -1 && r.ritual?.hunt) {
-        phantomBlade(g, x, y, a, t, r.ritual.phase);
-        continue;
-      }
-      if (id === -1 && b.source?.k === 3) {
-        const pose = 11 - (Math.floor(Math.max(0, b.life) * 20) % 12);
-        light(g, x, y, 13, "#ff5422");
-        blit(g, cinder("flight", pose), x, y, 48, a);
-        continue;
-      }
-      const c = id === -2 ? "#ff7aca" : evil ? "#ff6446" : shotColors[id];
-      const d =
-        id === 11
-          ? max(19, b.size * 4.8)
-          : id === 6
-            ? 29
-            : id === 5 && b.evo
-              ? 36
-              : 32;
-      if (!evil && Math.abs(b.x - p.x) < 22 && Math.abs(b.y - p.y) < 25)
-        overlapping = true;
-      if (evil || ((detailed || b.evo) && r.shots.length < 48))
-        light(g, x, y, id === 11 ? d * 0.44 : 11, c);
-      g.save();
-      g.translate(x, y);
-      const index = boltId(b);
-      if (index >= 0) {
-        const pose = Math.floor(t * 18) % 12;
-        if (index !== 13) g.rotate(a);
-        sprite(missile(index, pose), 0, 0, index === 13 ? b.size * 3.6 : 30);
+    const eclipseActive = r.eclipse.frame(t) >= 0;
+    // Hostile shots stay above the grimoire. Allied weapons stay under the casting pose.
+    const shots = (hostile: boolean) => {
+      for (const b of r.shots) {
+        if ((eclipseActive && b.k < 0 !== hostile) || !visible(b)) continue;
+        const { k: id, a } = b,
+          evil = id < 0,
+          nudge =
+            b.bowStart === undefined || t - b.bowStart >= 0.13
+              ? undefined
+              : bowOffset(a, r.bowFace, t - b.bowStart),
+          x = round(b.x + (nudge?.x ?? 0)),
+          y = round(b.y + (nudge?.y ?? 0)) - 7;
+        if (evil && b.insignia !== undefined) {
+          insignia(g, b.insignia, x, y, (t * 1.55) % 1, a);
+          continue;
+        }
+        if (id === -1 && r.ritual?.hunt) {
+          phantomBlade(g, x, y, a, t, r.ritual.phase);
+          continue;
+        }
+        if (id === -1 && b.source?.k === 3) {
+          const pose = 11 - (Math.floor(Math.max(0, b.life) * 20) % 12);
+          light(g, x, y, 13, "#ff5422");
+          blit(g, cinder("flight", pose), x, y, 48, a);
+          continue;
+        }
+        const c = id === -2 ? "#ff7aca" : evil ? "#ff6446" : shotColors[id];
+        const d =
+          id === 11
+            ? max(19, b.size * 4.8)
+            : id === 6
+              ? 29
+              : id === 5 && b.evo
+                ? 36
+                : 32;
+        if (!evil && Math.abs(b.x - p.x) < 22 && Math.abs(b.y - p.y) < 25)
+          overlapping = true;
+        if (evil || ((detailed || b.evo) && r.shots.length < 48))
+          light(g, x, y, id === 11 ? d * 0.44 : 11, c);
+        g.save();
+        g.translate(x, y);
+        const index = boltId(b);
+        if (index >= 0) {
+          const pose = Math.floor(t * 18) % 12;
+          if (index !== 13) g.rotate(a);
+          sprite(missile(index, pose), 0, 0, index === 13 ? b.size * 3.6 : 30);
+          g.restore();
+          continue;
+        }
+        if (id === 9) g.rotate(15 * t + b.life * 2);
+        else if (id === 6 || id === 3 || id === 5) {
+          if (cos(a) < 0) g.scale(-1, 1);
+        } else if (id === 7) {
+          box(-5, 6, 10, 2, "#22093478");
+          g.translate(0, -round(Math.abs(sin(b.life * 14)) * 8));
+        } else if (id !== 11) g.rotate(a);
+        if (detailed && !evil && id !== 11 && id !== 7 && id !== 9) {
+          box(-11, -1, 2, 1, c);
+          box(-13, 1, 1, 1, c);
+        }
+        if (evil) {
+          g.strokeStyle = "#fffbe5";
+          g.lineWidth = 1;
+          g.beginPath();
+          g.arc(0, 0, 6, 0, tau);
+          g.stroke();
+        }
+        sprite(
+          projectile(
+            id,
+            Math.floor(t * (id === 6 ? 26 : 12)),
+            b.fusion >= 0 ? 2 : b.evo ? 1 : 0,
+          ),
+          0,
+          0,
+          d,
+        );
         g.restore();
-        continue;
       }
-      if (id === 9) g.rotate(15 * t + b.life * 2);
-      else if (id === 6 || id === 3 || id === 5) {
-        if (cos(a) < 0) g.scale(-1, 1);
-      } else if (id === 7) {
-        box(-5, 6, 10, 2, "#22093478");
-        g.translate(0, -round(Math.abs(sin(b.life * 14)) * 8));
-      } else if (id !== 11) g.rotate(a);
-      if (detailed && !evil && id !== 11 && id !== 7 && id !== 9) {
-        box(-11, -1, 2, 1, c);
-        box(-13, 1, 1, 1, c);
-      }
-      if (evil) {
-        g.strokeStyle = "#fffbe5";
-        g.lineWidth = 1;
-        g.beginPath();
-        g.arc(0, 0, 6, 0, tau);
-        g.stroke();
-      }
-      sprite(
-        projectile(
-          id,
-          Math.floor(t * (id === 6 ? 26 : 12)),
-          b.fusion >= 0 ? 2 : b.evo ? 1 : 0,
-        ),
-        0,
-        0,
-        d,
-      );
-      g.restore();
-    }
+    };
+    shots(false);
     spells(g, r);
     this.labels.clear();
     for (const f of r.fx) {
@@ -1035,7 +1052,13 @@ export class View {
         (h) => Math.abs(h.x - p.x) < 28 && Math.abs(h.y - p.y) < 46,
       );
     }
-    if (overlapping && !r.ritual?.outro) {
+    if (eclipseActive) {
+      g.save();
+      g.translate(round(p.x), round(p.y));
+      conjure(g, r, () => player(g, t, k, r.dir, r.face, -1, lead, r));
+      g.restore();
+      shots(true);
+    } else if (overlapping && !r.ritual?.outro) {
       const s = r.slime;
       g.save();
       g.globalAlpha = 0.9;
