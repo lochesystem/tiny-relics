@@ -15,7 +15,7 @@ const { chromium } = require("playwright"),
     fs.mkdirSync("../fprovas", { recursive: true });
     await p.goto(
       "file://" +
-        path.resolve("../Tiny-Relics-Fera-do-Avesso.html") +
+        path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
         "?capture",
     );
     await p.waitForFunction(() => window.ready);
@@ -75,7 +75,7 @@ const { chromium } = require("playwright"),
       for (let speed = 0; speed < 2; speed++) {
         action("loop");
         const found = new Set();
-        for (let i = 0; i < 180; i++) {
+        for (let i = 0; i < 830; i++) {
           playback(1 / 60);
           found.add(document.querySelector("#poseName").textContent);
         }

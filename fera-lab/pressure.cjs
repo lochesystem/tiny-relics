@@ -13,7 +13,7 @@ const fs = require("fs"),
     for (const control of [true, false]) {
       await p.goto(
         "file://" +
-          path.resolve("../Tiny-Relics-Fera-do-Avesso.html") +
+          path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
           "?capture" +
           (control ? "&control" : ""),
       );
@@ -67,7 +67,7 @@ const fs = require("fs"),
     }
     for (let j = 0; j < 2; j++)
       assert.deepEqual(proof[j].rows[0], proof[j + 2].rows[0]);
-    fs.writeFileSync("../Fera-Cerco.json", JSON.stringify(proof, null, 2));
+    fs.writeFileSync("../Pacto-Cerco.json", JSON.stringify(proof, null, 2));
   } finally {
     await b.close();
   }

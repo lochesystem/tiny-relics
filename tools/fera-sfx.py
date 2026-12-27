@@ -23,3 +23,9 @@ grain=.53+.21*np.sin(phase*.49)+.14*noise(55,210)
 throat=sum(np.sin(phase*j+.58*j) / j**.67 for j in range(1,14))
 render('uivo',(.71*grain*throat+.27*noise(260,590)+.13*noise(950,2040))*(pulse(.12,.112)+.64*pulse(.29,.134))+.17*noise(1300,3900)*pulse(.043,.027),.565)
 render('fivela',.31*noise(1500,7100)*(pulse(.018,.006)+.75*pulse(.059,.008))+.22*sum(np.sin(t*f*6.283) for f in [1191,2440,3733])*np.exp(-t*23),.21)
+# Shouted vowel with a falling throat resonance and a dry attack.
+p=2*np.pi*np.cumsum((165-76*t+29*np.sin(31*t)*np.exp(-4*t)+7*noise(22,80)))/sr
+voice=sum(np.sin(p*j+.1*j)*(np.exp(-((j*138-680)/246)**2)+.5*np.exp(-((j*138-1240)/340)**2)+.25)/j**.48 for j in range(1,19))
+render('uivo',(.56*voice+.22*np.sin(p/2)+.17*noise(340,2200)+.14*noise(70,190))*(pulse(.09,.14)+.73*pulse(.32,.18)+.27*pulse(.51,.18)),.84)
+render('punho',.37*noise(240,2000)*pulse(.05,.049)+.52*np.sin(2*np.pi*(430*t-1100*t*t))*pulse(.086,.046)+.15*noise(1350,5000)*pulse(.096,.056),.23)
+render('estalo',.38*noise(200,900)*pulse(.035,.035)+.3*noise(2000,6700)*pulse(.01,.012)+.58*np.sin(2*np.pi*(166*t-390*t*t))*pulse(.047,.054),.22)

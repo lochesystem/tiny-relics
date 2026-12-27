@@ -7,7 +7,7 @@ fs.writeFileSync(
         fs
           .readdirSync("public/audio")
           .filter((f) =>
-            /^(bainha|folego|uivo|fivela|fechos|folhas|invocar|iris|ruptura|cristais|impulso|rugido|trava|ferrolho|cravar|encaixe|frear|fecho|step|hit|hurt|select|shot|collect|chest|magic|level)\.mp3$/.test(
+            /^(punho|estalo|bainha|folego|uivo|fivela|fechos|folhas|invocar|iris|ruptura|cristais|impulso|rugido|trava|ferrolho|cravar|encaixe|frear|fecho|step|hit|hurt|select|shot|collect|chest|magic|level)\.mp3$/.test(
               f,
             ),
           )

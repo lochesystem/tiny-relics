@@ -557,7 +557,7 @@ for (const hz of [20, 30, 60, 120])
     assert.ok(outside.x < r.p.x - 150 && edge.y > 1000);
     check(far.y, 740 - 192.01);
     assert.equal(elite.hp, hp);
-    tick(r, hz, hz);
+    tick(r, 6 * hz, hz);
     assert.ok(!s.cast && !s.wave);
     assert.equal(s.lastPush, 2);
     assert.deepEqual(
@@ -583,7 +583,7 @@ test("Fera • todos os marcos e inversão súbita sem trocar o chifre", () => {
     assert.equal(s.contact(r.time, e), i < 9);
     assert.equal(s.frame(20 + (wolfPoses[i + 1] - 0.01) / 1000), i);
   }
-  r.time = 21.28;
+  r.time = 26.74;
   s.step(r);
   assert.ok(!s.cast);
   assert.equal(s.frame(r.time), -1);
@@ -685,7 +685,7 @@ test("Fera • duas cargas e trava de 30 segundos", () => {
   assert.ok(s.request(r));
   r.time += 0.4;
   s.step(r);
-  r.time += 1;
+  r.time += 6.5;
   s.step(r);
   r.lv = 18;
   s.grant(r);
@@ -764,5 +764,113 @@ test("Fera • 72 células por camada, 12 poses únicas e margem de dois pixels"
       }
       if (layer === "back") assert.equal(unique.size, 12);
     }
+  }
+});
+for (const hz of [20, 30, 60, 120])
+  test("Pacto • seis segundos e punhos sem recompensa a " + hz + " Hz", () => {
+    const r = stage(5, 5),
+      s = r.fera,
+      log = [];
+    r.hp = r.max * 0.4;
+    r.sound = (id) => log.push([id, r.time]);
+    mob(r, 30);
+    assert.ok(s.request(r));
+    const at = (ms) => {
+      r.time = 20 + ms / 1000;
+      s.step(r);
+    };
+    at(380);
+    check(s.remaining(r.time), 6);
+    assert.deepEqual(
+      log.filter(([id]) => ["uivo", "impulso"].includes(id)),
+      [
+        ["uivo", 20.38],
+        ["impulso", 20.38],
+      ],
+    );
+    at(1050);
+    let e = mob(r, 135),
+      next = mob(r, 137, 17),
+      elite = mob(r, 129, 8, true, 7),
+      far = mob(r, 137, -24),
+      officer = mob(r, 135, 0, false, 8);
+    const state = () => [
+      r.hp,
+      r.kills,
+      r.coins,
+      r.xp,
+      r.talent.healed,
+      r.drops.length,
+      r.chests.length,
+      elite.hp,
+      officer.hp,
+    ];
+    const before = state();
+    for (let i = 1; i <= hz * 0.75; i++) at(1050 + (i * 1000) / hz);
+    assert.equal(e.hp + next.hp, 0);
+    assert.ok(far.hp > 0);
+    assert.equal(s.punches, 1);
+    assert.equal(s.knocked, 2);
+    assert.deepEqual(state(), before);
+    at(6379);
+    check(s.remaining(r.time), 0.001);
+    at(6380);
+    assert.equal(s.remaining(r.time), 0);
+    assert.ok(!s.cast.hand && !s.cast.aiming);
+    at(6740);
+    assert.ok(!s.cast && !s.wave);
+    assert.equal(log.filter(([id]) => id === "impulso").length, 1);
+  });
+test("Pacto • parede, alvo morto e entrada de chefe durante o voo", () => {
+  const r = stage(5, 5),
+    s = r.fera;
+  mob(r, 26);
+  s.request(r);
+  const at = (age) => {
+    r.time = 20 + age;
+    s.step(r);
+  };
+  at(0.38);
+  at(1.05);
+  const e = mob(r, 120);
+  r.obstacles.push({ ...pt(r, 50), r: 9 });
+  at(1.1);
+  assert.ok(!s.cast.aiming);
+  r.obstacles = [];
+  at(1.21);
+  assert.ok(s.cast.aiming);
+  e.hp = 0;
+  at(1.4);
+  assert.equal(s.punches, 0);
+  const a = mob(r, 122);
+  at(1.5);
+  at(1.66);
+  assert.ok(s.cast.hand);
+  r.obstacles.push({ ...pt(r, 64), r: 10 });
+  at(1.95);
+  assert.ok(a.hp > 0);
+  r.obstacles = [];
+  at(2.3);
+  at(2.46);
+  assert.equal(s.punches, 2);
+  r.boss = {};
+  at(2.7);
+  assert.ok(!s.cast && a.hp > 0);
+});
+test("Pacto • poses das duas roupas e separador entre queda e corrida", () => {
+  const sheet = PNG.sync.read(readFileSync("src/pacto.png"));
+  for (let i = 0; i < 192; i++) {
+    if (i % 100 >= 92) continue;
+    let count = 0;
+    for (let y = 0; y < 100; y++)
+      for (let x = 0; x < 100; x++)
+        if (
+          sheet.data[
+            4 * ((Math.floor(i / 10) * 100 + y) * 1000 + (i % 10) * 100 + x) + 3
+          ]
+        )
+          count++;
+    if (i % 100 === 64) assert.equal(count, 0, "separador do GIF");
+    else assert.ok(count > 100, "pose " + i);
   }
 });

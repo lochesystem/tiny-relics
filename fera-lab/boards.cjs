@@ -11,7 +11,7 @@ const { chromium } = require("playwright"),
     p.on("pageerror", (e) => console.log(e.message.slice(0, 130)));
     await p.goto(
       "file://" +
-        path.resolve("../Tiny-Relics-Fera-do-Avesso.html") +
+        path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
         "?capture",
     );
     await p.waitForFunction(() => window.ready, null, { timeout: 15000 });
@@ -82,8 +82,8 @@ const { chromium } = require("playwright"),
       for (let scale of [1, 4]) {
         sheet(
           3,
-          "A Fera do Avesso",
-          "12 poses    /    1,28 s    /    " + scale + "×",
+          "Pacto Incandescente",
+          "6 s de transformação    /    " + scale + "×",
           scale,
         );
         let m = atlas(false, 0, 1);
@@ -96,43 +96,21 @@ const { chromium } = require("playwright"),
           );
         store(scale + "x");
       }
-      sheet(2, "O instante do rugido", "Amaldiçoado    /    Lua de sangue", 3);
-      for (let s = 0; s < 2; s++)
-        [
-          [0, 1],
-          [2, 1],
-          [1, 1],
-          [2, -1],
-        ].forEach(([d, f], i) =>
+      sheet(2, "Punhos do Pacto", "Amaldiçoado    /    Lua de sangue", 3);
+      for (let k = 0; k < 2; k++)
+        [2, 5, 7, 9].forEach((n, i) =>
           cell(
-            atlas(!!s, d, f),
-            6,
-            s * 4 + i,
-            ["Frente", "Direita", "Costas", "Esquerda"][i],
+            atlas(!!k, 0, 1, false, true, k),
+            n,
+            k * 4 + i,
+            ["Despertar", "Fôlego", "Grito", "Guarda"][i],
           ),
         );
       store("Trajes");
-      sheet(
-        2,
-        "Do esboço ao combate",
-        "Olho    /    Maxilar    /    Bainhas    /    Prata",
-        3,
-      );
-      for (let j = 0; j < 2; j++)
-        [2, 6, 8, 6].forEach((n, i) =>
-          cell(
-            j ? atlas(i === 3) : proofs[+(i === 3)],
-            n,
-            j * 4 + i,
-            j ? "Revisto" : "Estudo",
-            !j,
-          ),
-        );
-      store("Polimento");
       return output;
     }, old);
     for (const [name, s] of Object.entries(boards))
-      fs.writeFileSync("../Fera-" + name + ".png", Buffer.from(s, "base64"));
+      fs.writeFileSync("../Pacto-" + name + ".png", Buffer.from(s, "base64"));
   } finally {
     await b.close();
   }

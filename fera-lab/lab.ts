@@ -118,7 +118,9 @@ function unlock() {
 const levels: Record<string, number> = {
   bainha: 0.45,
   folego: 0.36,
-  uivo: 0.66,
+  punho: 0.48,
+  estalo: 0.36,
+  uivo: 0.72,
   fivela: 0.41,
   luva: 0.51,
   asas: 0.56,
@@ -157,6 +159,8 @@ function cue(id: string) {
     ![
       "bainha",
       "folego",
+      "punho",
+      "estalo",
       "uivo",
       "fivela",
       "luva",
@@ -219,18 +223,18 @@ function select(n: number) {
   nodes[focus].scrollIntoView({ block: "nearest" });
 }
 const beats = [
-  "Aperto",
-  "Resistência",
-  "Espreita",
-  "Avesso",
-  "Peso",
-  "Silêncio",
-  "Rugido",
-  "Arrasto",
-  "Recuo",
-  "Fecho",
-  "Último olhar",
-  "Soltura",
+  "Selo",
+  "Brasa",
+  "Despertar",
+  "Ascensão",
+  "Fôlego",
+  "Tensão",
+  "Grito",
+  "Onda",
+  "Guarda",
+  "Punhos do Pacto",
+  "Recolhimento",
+  "Retorno",
 ];
 const stage = {
   pose: 3,
@@ -426,7 +430,7 @@ function playback(dt: number) {
 
 const heroId = 5;
 const heroName = () => (alt ? "Lua de sangue" : "Amaldiçoado");
-const title = () => "A Fera do Avesso";
+const title = () => "Pacto Incandescente";
 function home() {
   mode = "home";
   hud.hidden = true;
@@ -441,7 +445,7 @@ function home() {
     '<canvas id="cover" width="192" height="192"></canvas><div><small>Tiny Relics &nbsp; / &nbsp; Amaldiçoado</small><h1>' +
       title() +
       "</h1><p>" +
-      "O lenço vira uma fera. O rugido abre espaço sem curar." +
+      "O grito abre espaço. Desvie enquanto os punhos atacam por 6 s." +
       " Elites resistem.</p>" +
       '<div class="pair">' +
       btn("arena", "Jogar o cerco", "hot") +
@@ -455,7 +459,7 @@ function home() {
       btn("custom", heroName() + " &nbsp; ›", "option") +
       btn("color", names[form] + " ›", "option") +
       "</div>" +
-      "<p>Arraste para andar. Toque na presa ou use <b>F</b> no teclado e <b>X</b> no controle.</p></div>",
+      "<p>Arraste para andar. Toque no punho ou use <b>F</b> no teclado e <b>X</b> no controle.</p></div>",
     "home",
   );
   const art = $("cover") as HTMLCanvasElement;
@@ -762,9 +766,15 @@ function render(dt: number) {
   $("call").textContent = s.cast
     ? r.fera.shelter(r.time)
       ? title()
-      : "Fim da proteção"
-    : s.spent && r.time < s.readyAt - 22
-      ? r.fera.lastClear + " eliminados · " + s.lastPush + " afastados"
+      : r.fera.remaining(r.time) > 0
+        ? "Punhos do Pacto  •  " + r.fera.knocked + " eliminados"
+        : "Retorno"
+    : s.spent && r.time < s.readyAt - 20
+      ? r.fera.lastClear +
+        r.fera.knocked +
+        " eliminados · " +
+        s.lastPush +
+        " afastados"
       : mode === "wall" && frame > 28 && frame < 152 && !s.spent
         ? "Ruja junto à parede"
         : mode === "demo" && frame >= 120 && frame < 188
@@ -801,7 +811,9 @@ function step() {
             : frame < 237
               ? 3.14
               : alt
-                ? 0.52
+                ? frame < 498
+                  ? 0.52
+                  : 1.66
                 : frame < 275
                   ? -0.42
                   : frame < 325
@@ -826,7 +838,7 @@ function step() {
   )
     r.build.bless(r);
   if (mode === "demo" && ["level", "chest"].includes(r.mode)) r.choose(0);
-  if (mode === "demo" && frame >= 392) {
+  if (mode === "demo" && frame >= 669) {
     if (!capture) home();
     return;
   }

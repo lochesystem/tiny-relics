@@ -2206,7 +2206,7 @@ function combatPage(idx = 2) {
   const n = i - firstClassic;
   const titleText =
     i === wolfStudy
-      ? "A Fera do Avesso"
+      ? "Pacto Incandescente"
       : i === hugStudy
         ? "Colo de Gigante"
         : i === hawkStudy
@@ -2317,7 +2317,7 @@ function animateCombat(dt: number) {
   while (studyAcc >= 1 / 60) {
     studyAcc -= 1 / 60;
     if (
-      studyStep >= (demoId === hugStudy ? 500 : 240) ||
+      studyStep >= (demoId === hugStudy || demoId === wolfStudy ? 530 : 240) ||
       (demoId >= firstSovereign &&
         studyStep > 60 &&
         studyRun.ritual?.pose === "walk" &&
@@ -2337,7 +2337,18 @@ function animateCombat(dt: number) {
         studyStep++;
         continue;
       }
-      if (demoId === wolfStudy && studyStep === 78) r.fera.request(r);
+      if (demoId === wolfStudy) {
+        if (studyStep === 78) r.fera.request(r);
+        if ([156, 215, 278, 339, 411].includes(studyStep)) {
+          const side = studyStep % 2 ? 1 : -1;
+          Object.assign(r.spawn(0), {
+            x: r.p.x + side * 96,
+            y: r.p.y + 12,
+            v: 12,
+            cd: 12,
+          });
+        }
+      }
       if (demoId === hawkStudy && studyStep === 94) r.rasante.request(r, 1, 0);
       if (demoId === gateStudy && studyStep === 94) r.aurora.request(r, 1, 0);
       if ((demoId === lionStudy || demoId === eclipseStudy) && studyStep === 94)

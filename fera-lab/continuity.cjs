@@ -11,7 +11,7 @@ const { chromium } = require("playwright"),
     p.on("pageerror", (e) => console.log(e.message.slice(0, 130)));
     await p.goto(
       "file://" +
-        path.resolve("../Tiny-Relics-Fera-do-Avesso.html") +
+        path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
         "?capture",
     );
     await p.waitForFunction(() => window.ready, null, { timeout: 15000 });
@@ -24,19 +24,26 @@ const { chromium } = require("playwright"),
           start("demo");
           tick(192);
           r.save.particles = innerWidth === 390;
-          r.build.slots[0].id = 4;
+
           const ctx = document.getElementById("board").getContext("2d"),
             base = ctx.drawImage;
           let layers = [],
             counts = Array(12).fill(0),
             paused = false;
           ctx.drawImage = function (m, ...args) {
-            if (m.width === 512 && m.height === 2016)
+            if (
+              m.width === 1000 &&
+              m.height === 2000 &&
+              args[0] === 400 &&
+              args[1] % 1000 === 600
+            )
+              throw Error("separador vazio");
+            if (m.width === 1000 && m.height === 2000)
               layers.push([this.getTransform().a, args[0], args[1]]);
             return base.call(this, m, ...args);
           };
           try {
-            for (let j = 0; j < 90; j++) {
+            for (let j = 0; j < 440; j++) {
               layers = [];
               tick();
               let n = r.fera.frame(r.time);
@@ -45,31 +52,23 @@ const { chromium } = require("playwright"),
                 continue;
               }
               counts[n]++;
-              if (
-                layers.length !== 2 ||
-                layers.some((l) => l[1] !== 128 * (n % 4))
-              )
-                throw Error(JSON.stringify([n, layers]));
-              if (n === 5 && !paused) {
-                let t = r.time;
+              let age = r.time - r.fera.cast.start;
+              if (layers.length !== Number(age >= 0.115 && age < 6.67))
+                throw Error("camadas " + age);
+              if (n === 9 && r.fera.cast.hand && !paused) {
+                const t = r.time,
+                  left = r.fera.remaining(t),
+                  range = r.fera.cast.hand.range;
                 dispatchEvent(new Event("blur"));
-                tick(15);
-                if (r.time !== t) throw Error("pausa");
+                tick(25);
+                if (
+                  t !== r.time ||
+                  left !== r.fera.remaining(r.time) ||
+                  range !== r.fera.cast.hand.range
+                )
+                  throw Error("pausa");
                 action("continue");
                 paused = true;
-              }
-              if ([5, 6, 10].includes(n) && counts[n] === 1) {
-                let f = r.face;
-                r.face = -r.fera.cast.face;
-                layers = [];
-                render(0);
-                if (
-                  layers.length !== 2 ||
-                  Math.sign(layers[0][0]) !==
-                    (n === 10 ? r.face : r.fera.cast.face)
-                )
-                  throw Error("orientação " + n);
-                r.face = f;
               }
             }
           } finally {

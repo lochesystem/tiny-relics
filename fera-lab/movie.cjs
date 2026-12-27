@@ -23,7 +23,7 @@ const fs = require("fs"),
     p.on("console", (e) => console.log(e.text().slice(0, 100)));
     await p.goto(
       "file://" +
-        path.resolve("../Tiny-Relics-Fera-do-Avesso.html") +
+        path.resolve("../Tiny-Relics-Pacto-Incandescente.html") +
         "?capture",
     );
     await p.waitForFunction(() => window.ready);
@@ -59,18 +59,18 @@ const fs = require("fs"),
         "bt709",
         "-vf",
         "scale=out_color_matrix=bt709",
-        "../Fera-do-Avesso-" + name + "-silent.mp4",
+        "../Pacto-Incandescente-" + name + "-silent.mp4",
       ],
       { stdio: ["pipe", "inherit", "inherit"] },
     );
     let sound = [],
       time = 0;
-    fs.mkdirSync("../frames-fera", { recursive: true });
+    fs.mkdirSync("../frames-pacto", { recursive: true });
     for (const k of [0, 1, 2]) {
       const slow = k === 1,
-        n = slow ? 236 : 371,
+        n = slow ? 138 : 606,
         reps = slow ? 2 : 1,
-        offset = slow ? 112 : 8;
+        offset = slow ? 160 : 52;
       await p.evaluate(
         ([id, offset, slow]) => {
           setAlt(id === 2);
@@ -97,7 +97,7 @@ const fs = require("fs"),
           ].includes(i)
         )
           fs.writeFileSync(
-            "../frames-fera/" + name + "-" + k + i + ".png",
+            "../frames-pacto/" + name + "-" + k + i + ".png",
             buf,
           );
         for (let h = 0; h < reps; h++)
@@ -111,7 +111,9 @@ const fs = require("fs"),
         r.special.spent,
         r.fera.lastClear,
         r.special.lastPush,
-        r.enemies.some((e) => e.elite),
+        r.fera.punches,
+        r.fera.knocked,
+        !!r.fera.cast,
       ]);
       console.log(k, ...state.slice(1));
       if (
@@ -119,7 +121,7 @@ const fs = require("fs"),
         !state[3] ||
         !state[4] ||
         !state[5] ||
-        !state[6]
+        (!slow && (!state[6] || !state[7] || state[8]))
       )
         throw Error("Cerco incompleto");
       for (let [i, id, vol] of state[0])
@@ -130,7 +132,7 @@ const fs = require("fs"),
     const [code] = await once(enc, "close");
     if (code) throw Error(String(code));
     fs.writeFileSync(
-      "../Fera-do-Avesso-" + name + ".json",
+      "../Pacto-Incandescente-" + name + ".json",
       JSON.stringify({ sound, time }),
     );
     await p.close();
