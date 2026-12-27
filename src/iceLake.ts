@@ -1,4 +1,4 @@
-import { surfaceGrid, way, seals, type SnowTravel } from "./snow.ts";
+import { underfoot, surfaceGrid, way, seals, type SnowTravel } from "./snow.ts";
 import { pixels, ramp, type Ctx } from "./pixels.ts";
 const { round: R, sin, cos, PI } = Math;
 const slate = ramp("131c3b 18284a 22395b 304b70 45658a 6489a7 89b8cc");
@@ -337,7 +337,37 @@ export function drift(
   }
   g.restore();
 }
-// Draw packed powder first, then alternating heel and toe marks above it.
+// Merge impressions by depth before lighting them. An old ridge must never
+// cross the bottom of a newer trench. Keep only a viewport-sized relief.
+class Powder {
+  depth: Float32Array;
+  touched: Uint32Array;
+  count = 0;
+  readonly width: number;
+  readonly height: number;
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+    this.depth = new Float32Array(width * height);
+    this.touched = new Uint32Array(width * height);
+  }
+  press(i: number, d: number) {
+    if (d <= this.depth[i]) return;
+    if (!this.depth[i]) this.touched[this.count++] = i;
+    this.depth[i] = d;
+  }
+}
+let relief: Powder | undefined;
+const tones = [
+  "#ecfcffce",
+  "#c3ecff95",
+  "#acdaef66",
+  "#789ec47d",
+  "#648db6a6",
+  "#4b739fb5",
+  "#375984c7",
+  "#2e4e7bc9",
+];
 export function snowPath(
   g: Ctx,
   snow: SnowTravel,
@@ -348,45 +378,93 @@ export function snowPath(
   t: number,
   detailed: boolean,
 ) {
-  const { box, oval } = pixels(g);
+  if (!snow.marks.length || t - snow.marks[snow.marks.length - 1].time >= 22)
+    return;
+  const pitch = w + 16;
+  if (!relief || relief.width !== pitch || relief.height !== h + 16)
+    relief = new Powder(pitch, h + 16);
+  const field = relief,
+    { depth, touched } = field;
+  const { box } = pixels(g);
   g.save();
-  for (let pass = 0; pass < 2; pass++) {
-    for (const m of snow.marks) {
-      const age = t - m.time;
-      if (
-        age > 22 ||
-        m.x < l - 9 ||
-        m.x > l + w + 9 ||
-        m.y < top - 9 ||
-        m.y > top + h + 9
-      )
-        continue;
-      g.globalAlpha = Math.min(1, (22 - age) / 12);
-      if (!pass) {
-        oval(m.x, m.y, 6, 4, "#93afc970");
-        oval(m.x, m.y, 5, 3, "#5378999c");
-        if (detailed && m.side)
-          box(
-            m.x - m.dy * 5 * m.side,
-            m.y + m.dx * 4 * m.side,
-            2,
-            1,
-            "#c9f0ff",
+  for (const m of snow.marks) {
+    const age = t - m.time;
+    if (
+      age >= 22 ||
+      m.x < l - 6 ||
+      m.x > l + w + 6 ||
+      m.y < top - 6 ||
+      m.y > top + h + 6
+    )
+      continue;
+    const weight = Math.min(1, (22 - age) / 10);
+    // Slightly oval brush, with a flatter floor and a narrow bank.
+    for (let y = -5; y <= 5; y++)
+      for (let x = -6; x <= 6; x++) {
+        const u = m.x + x,
+          v = m.y + y;
+        const r2 = x * x + y * y * 1.36;
+        if (
+          r2 > 36 ||
+          u < l - 1 ||
+          u > l + w ||
+          v < top - 1 ||
+          v > top + h ||
+          underfoot(u, v) !== 1
+        )
+          continue;
+        const i = (v - top + 8) * pitch + u - l + 8;
+        field.press(i, weight * Math.min(1, (37 - r2) / 26));
+      }
+    if (m.side) {
+      const x = R(m.x - m.dy * m.side * 1.45),
+        y = R(m.y + m.dx * m.side * 1.45);
+      // Toe and heel follow the travel direction, inside the packed bed.
+      for (let k = -1; k <= 1; k++) {
+        const u = x + R(k * m.dx),
+          v = y + R(k * m.dy);
+        if (
+          u >= l - 1 &&
+          u <= l + w &&
+          v >= top - 1 &&
+          v <= top + h &&
+          underfoot(u, v) === 1
+        )
+          field.press(
+            (v - top + 8) * pitch + u - l + 8,
+            weight * (k === 0 ? 1.32 : 1.22),
           );
-      } else if (m.side) {
-        const x = m.x - m.dy * m.side * 2.5,
-          y = m.y + m.dx * m.side * 2.5;
-        box(x - 1, y, 3, 2, "#a5cde0");
-        box(x - 1, y - 1, 3, 2, "#21395b");
-        box(x - 1 + m.dx * 2, y - 1 + m.dy * 2, 3, 2, "#2b4264");
-        if (detailed && age < 0.28) {
-          const u = x - m.dy * m.side * (3 + age * 17),
-            v = y + m.dx * m.side * 4 - 4 * sin(age * 11);
-          box(u, v, 2, 2, "#e2faff");
-          box(u - 3, v + 1, 1, 1, "#c7e6fa");
-        }
       }
     }
   }
+  for (let j = 0; j < field.count; j++) {
+    const i = touched[j],
+      x = (i % pitch) + l - 8,
+      y = Math.floor(i / pitch) + top - 8;
+    const d = depth[i],
+      slope =
+        (depth[i + pitch] - depth[i - pitch]) * 0.68 +
+        (depth[i + 1] - depth[i - 1]) * 0.45;
+    const grain = ((x * 13 + y * 7 + x * y) & 15) / 16;
+    const tone = R(2.8 * d + 6 * slope + grain + 0.35 + (d > 1 ? 1 : 0));
+    g.globalAlpha =
+      Math.min(1, d * 2.5) *
+      Math.min(1, Math.max(d, Math.abs(slope) * 2.1) * 1.8);
+    box(x, y, 1, 1, tones[Math.max(0, Math.min(7, tone))]);
+  }
+  for (let j = 0; j < field.count; j++) depth[touched[j]] = 0;
+  field.count = 0;
+  if (detailed)
+    for (let j = snow.marks.length - 1; j >= 0; j--) {
+      const m = snow.marks[j],
+        u = (t - m.time) / 0.32;
+      if (u >= 1) break;
+      if (!m.side) continue;
+      g.globalAlpha = 1 - u * u;
+      const x = m.x - m.dy * m.side * (4 + u * 6),
+        y = m.y + m.dx * m.side * (4 + u * 5) - 5 * sin(PI * u);
+      box(x, y, 2, 1, "#e2faff");
+      box(x - m.dx * 3, y - m.dy * 3 - 2, 1, 1, "#cdf1ff");
+    }
   g.restore();
 }

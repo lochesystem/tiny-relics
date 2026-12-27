@@ -132,3 +132,34 @@ test("Geleira • mosaico firme, obstáculos sem impulso residual e outros bioma
   assert.equal(wall.p.x, 379);
   assert.ok(Math.abs(wall.snow.vx) < 0.001);
 });
+
+test("Neve • sulcos contínuos se fundem e respeitam as bordas do terreno", () => {
+  const snow = new SnowTravel();
+  for (let x = 420; x < 710; x += 10) snow.trace(x, 380, x + 10, 380, 1);
+  for (let y = 310; y < 450; y += 10) snow.trace(540, y, 540, y + 10, 1);
+  const render = (left, width) => {
+    const dots = new Map();
+    const g = {
+      save() {},
+      restore() {},
+      fillRect(x, y) {
+        assert.equal(underfoot(x, y), 1);
+        const id = x + "," + y;
+        assert.ok(!dots.has(id));
+        dots.set(id, this.fillStyle);
+      },
+    };
+    snowPath(g, snow, left, 300, width, 170, 2, false);
+    return dots;
+  };
+  const full = render(400, 330);
+  for (let x = 510; x <= 570; x++) assert.ok(full.has(x + ",380"));
+  assert.ok(new Set(full.values()).size >= 6);
+  snow.marks.reverse();
+  assert.deepEqual(render(400, 330), full);
+  const crop = render(500, 100);
+  for (const [id, tone] of crop) {
+    const x = Number(id.split(",")[0]);
+    if (x >= 500 && x < 600) assert.equal(tone, full.get(id));
+  }
+});
