@@ -1,0 +1,174 @@
+{
+  "cell": [
+    192,
+    192
+  ],
+  "pivot": [
+    96,
+    96
+  ],
+  "grid": [
+    4,
+    3
+  ],
+  "durationMs": 940,
+  "impactMs": 120,
+  "frames": [
+    {
+      "frame": 1,
+      "name": "Correia",
+      "src": [
+        0,
+        0,
+        192,
+        192
+      ],
+      "startMs": 0,
+      "durationMs": 40,
+      "impact": false
+    },
+    {
+      "frame": 2,
+      "name": "Fivela",
+      "src": [
+        192,
+        0,
+        192,
+        192
+      ],
+      "startMs": 40,
+      "durationMs": 40,
+      "impact": false
+    },
+    {
+      "frame": 3,
+      "name": "Apoio",
+      "src": [
+        384,
+        0,
+        192,
+        192
+      ],
+      "startMs": 80,
+      "durationMs": 40,
+      "impact": false
+    },
+    {
+      "frame": 4,
+      "name": "Impacto",
+      "src": [
+        576,
+        0,
+        192,
+        192
+      ],
+      "startMs": 120,
+      "durationMs": 50,
+      "impact": true
+    },
+    {
+      "frame": 5,
+      "name": "Encaixe",
+      "src": [
+        0,
+        192,
+        192,
+        192
+      ],
+      "startMs": 170,
+      "durationMs": 60,
+      "impact": false
+    },
+    {
+      "frame": 6,
+      "name": "Rugido",
+      "src": [
+        192,
+        192,
+        192,
+        192
+      ],
+      "startMs": 230,
+      "durationMs": 70,
+      "impact": false
+    },
+    {
+      "frame": 7,
+      "name": "Recuo",
+      "src": [
+        384,
+        192,
+        192,
+        192
+      ],
+      "startMs": 300,
+      "durationMs": 80,
+      "impact": false
+    },
+    {
+      "frame": 8,
+      "name": "Dobra traseira",
+      "src": [
+        576,
+        192,
+        192,
+        192
+      ],
+      "startMs": 380,
+      "durationMs": 90,
+      "impact": false
+    },
+    {
+      "frame": 9,
+      "name": "Dobra frontal",
+      "src": [
+        0,
+        384,
+        192,
+        192
+      ],
+      "startMs": 470,
+      "durationMs": 100,
+      "impact": false
+    },
+    {
+      "frame": 10,
+      "name": "Empurrão",
+      "src": [
+        192,
+        384,
+        192,
+        192
+      ],
+      "startMs": 570,
+      "durationMs": 110,
+      "impact": false
+    },
+    {
+      "frame": 11,
+      "name": "Orelha presa",
+      "src": [
+        384,
+        384,
+        192,
+        192
+      ],
+      "startMs": 680,
+      "durationMs": 120,
+      "impact": false
+    },
+    {
+      "frame": 12,
+      "name": "Fecho",
+      "src": [
+        576,
+        384,
+        192,
+        192
+      ],
+      "startMs": 800,
+      "durationMs": 140,
+      "impact": false
+    }
+  ]
+}
