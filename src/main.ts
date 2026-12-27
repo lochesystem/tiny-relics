@@ -1,3 +1,4 @@
+import { resetArt, takeFloorLoss } from "./recovery.ts";
 import { mountTralha, updateTralha, tralhaReady } from "./tralhaArt.ts";
 import "./tralha.css";
 import biomeURL from "./biomes.webp?inline";
@@ -978,7 +979,7 @@ function settings(target = "set0") {
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.9.11</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot"><small>v0.9.12</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -3223,7 +3224,10 @@ function updateHud() {
     }
   }
   $("kills").textContent = "⚔ " + run.kills;
-  $("toast").classList.toggle("eclipseNotice", run.eclipse.frame(run.time) >= 0);
+  $("toast").classList.toggle(
+    "eclipseNotice",
+    run.eclipse.frame(run.time) >= 0,
+  );
   $("toast").textContent = run.toastTime > 0 ? run.toast : "";
   const bar = $("boss");
   if (!run.boss) bar.replaceChildren();
@@ -3511,14 +3515,65 @@ async function init() {
             ratio > 0.5625 ? 480 : Math.min(760, Math.round(270 / ratio)),
           );
         };
+        let pending = false;
+        const suspend = () => {
+          pending = true;
+          input.release();
+          input.keys.clear();
+          acc = 0;
+          if (state === "play") pause();
+        };
+        const restore = () => {
+          if (!pending || document.hidden || game.context.isContextLost?.())
+            return;
+          pending = false;
+          resetArt();
+          view.restoreArt();
+          sampleView?.restoreArt(view);
+          trainingView?.restoreArt(view);
+          resize();
+          paint(hud, view.sprites, mobs);
+          paint(ui, view.sprites, mobs);
+          if (state === "pause" || state === "bag") portraits(ui, elapsed);
+        };
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) suspend();
+          else pending = true;
+        });
+        window.addEventListener("pagehide", suspend);
+        window.addEventListener("pageshow", (e) => {
+          if (e.persisted) pending = true;
+        });
+        game.canvas.addEventListener("contextlost", suspend);
+        game.canvas.addEventListener("contextrestored", () => {
+          pending = true;
+        });
+        // Inventory canvases may restore after the board.
+        app.addEventListener(
+          "contextrestored",
+          (e) => {
+            if (
+              e.target instanceof HTMLCanvasElement &&
+              e.target.hasAttribute("data-ink")
+            )
+              pending = true;
+          },
+          true,
+        );
         new ResizeObserver(resize).observe(app);
         resize();
-        game.events.on("postrender", () =>
+        game.events.on("postrender", () => {
+          if (document.hidden) return;
+          if (takeFloorLoss()) suspend();
+          if (pending) {
+            restore();
+            if (pending) return;
+          }
           tick(
             game.context as CanvasRenderingContext2D,
             Math.min(0.075, game.loop.delta / 1000),
-          ),
-        );
+          );
+        });
         skipStudio = studio(intro, save.effects);
       },
     },

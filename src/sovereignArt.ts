@@ -1,3 +1,4 @@
+import { artCache } from "./recovery.ts";
 import {
   type Ctx,
   pixels,
@@ -13,7 +14,7 @@ import {
 import type { Point } from "./run.ts";
 const { round: R, PI, sin, cos, min, max } = Math;
 const ice = ramp("20163f 32356c 4354a7 348cda 57ddfc bafaff fffeff");
-const slots = new Map<number, HTMLCanvasElement>();
+const slots = artCache<number>();
 // Native 80px cels. The origin is the point of contact, even during anticipation.
 export function insignia(
   g: Ctx,

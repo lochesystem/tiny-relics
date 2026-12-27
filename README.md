@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Retorno à partida • Twin Tails • 0.9.12**
+
+Ao deixar o jogo em segundo plano, a partida pausa. Ao voltar, o jogo verifica o cenário, recupera as imagens descartadas e redesenha os ícones. Toque em **Continuar** para retomar. A nova trilha mantém a melodia a 150 BPM e introduz a bateria da horda ao longo de quatro compassos, sem violino.
+
 **Ritmo da horda • Twin Tails • 0.9.11**
 
 A aventura começa a 150 BPM e acelera para 172 BPM na horda. A troca acompanha a batida depois de 55 segundos nas Dunas e de 4 minutos nos demais biomas. As músicas do menu e dos chefes continuam as mesmas.

@@ -1,3 +1,4 @@
+import { artCache } from "./recovery.ts";
 import { surface, type Ctx } from "./pixels.ts";
 const { round: R, sin, cos } = Math;
 const ice: Record<string, string> = {
@@ -118,7 +119,7 @@ const mantle = [
 ].join("/");
 const eyeClosed =
   "baaaaaaaaaaab/baabbcccccbab/bbaabbbbbbaac/cbbaaaaaaabce/dccbbbbbccde/feeddccdeeff";
-const atlas = new Map<string, HTMLCanvasElement>();
+const atlas = artCache<string>();
 export function iria(
   g: Ctx,
   t: number,

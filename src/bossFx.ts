@@ -1,3 +1,4 @@
+import { artCache } from "./recovery.ts";
 // The world canvas already has a 1:1 pixel grid. Paint small reusable cels
 // at native resolution, changing only their directions and positions at runtime.
 import type { Run } from "./run.ts";
@@ -7,7 +8,7 @@ import { drawBoss } from "./bossArt.ts";
 type C = CanvasRenderingContext2D;
 const { floor, round, min, max, cos, sin, PI, sqrt, abs } = Math;
 const tau = 2 * PI,
-  cache = new Map<string, HTMLCanvasElement>();
+  cache = artCache<string>();
 const fire = [
   "#321227",
   "#851b38",

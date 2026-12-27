@@ -1,10 +1,11 @@
+import { artCache } from "./recovery.ts";
 import { type Ctx, pixels, ink, brass, salt, ramp, surface } from "./pixels.ts";
 import type { Run } from "./run.ts";
 import type { Slot } from "./progression.ts";
 const { abs, cos, sin, PI, round, min, max } = Math;
 const foliage = ramp("142337 104035 218750 65c447 b4ec57 efff9c ffffee");
 const frost = ramp("1e1c45 31316c 4066bf 4fcde8 9fffee dbfbff ffffff");
-const cels = new Map<number, HTMLCanvasElement>();
+const cels = artCache<number>();
 // Local +X is always the point. The grip stays at (0,0) as both limbs flex.
 export function bowCel(tier: number, pull: number, released: boolean) {
   const key = tier * 16 + pull * 2 + Number(released);

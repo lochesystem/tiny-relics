@@ -1,3 +1,4 @@
+import { artCache } from "./recovery.ts";
 import { surface, type Ctx } from "./pixels.ts";
 import { officers } from "./tide.ts";
 // Indexed cels, one character per pixel. Each stamp has its own pivot.
@@ -10,7 +11,7 @@ for (const [keys, hex] of [
   ["vVlpP", "422458 70398b a15cbd e792d2 ffccde"],
 ])
   hex.split(" ").forEach((v, i) => (swatches[keys[i]] = "#" + v));
-const cache = new Map<number, HTMLCanvasElement>();
+const cache = artCache<number>();
 const wave = [0, 1, 2, 2, 1, 0, -1, -1];
 export function reef(id: number, time: number, wind = false, strike = false) {
   const f = Math.floor(time * (strike ? 16 : 9)) % 8;

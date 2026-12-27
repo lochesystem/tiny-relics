@@ -1,3 +1,4 @@
+import { artCache } from "./recovery.ts";
 import {
   pixels,
   surface,
@@ -13,7 +14,7 @@ import {
 } from "./pixels.ts";
 const green = ramp("152740 185345 168953 42d961 a0f977 efff97 fffcdb");
 const ice = ramp("1b1a48 283988 2366ad 26beef 64fcff c4ffff ffffff");
-const cache = new Map<number, HTMLCanvasElement>();
+const cache = artCache<number>();
 // Styles 100..135 are weapon / evolution / fusion. 200..204 are local materials.
 export function contactCel(style: number, frame: number) {
   const key = style * 12 + frame,

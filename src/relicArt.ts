@@ -1,3 +1,4 @@
+import { artCache } from "./recovery.ts";
 // Original 32-pixel illustrations. Coordinates are in the atlas' native grid.
 // Ramps run from dark edge to reflected light; outlines are added at the end.
 import { midnightIcon } from "./midnightFx.ts";
@@ -10,7 +11,7 @@ export type ArtKind =
   | "passive"
   | "blessing"
   | "slime";
-const cache = new Map<string, HTMLCanvasElement>();
+const cache = artCache<string>();
 const ramp = (v: string) => v.split(" ").map((s) => "#" + s);
 const ink = "#20152f",
   white = "#fffbe8",

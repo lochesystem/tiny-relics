@@ -1,3 +1,5 @@
+import { missingFloor, watchFloor } from "./recovery.ts";
+import { artCache } from "./recovery.ts";
 import { conjure } from "./eclipseArt.ts";
 import { forceArt } from "./forceArt.ts";
 import { brace, gateLayer, shoeMarks } from "./auroraArt.ts";
@@ -72,7 +74,7 @@ import { hero, mobs, load } from "./actorImages";
 export { hero, mobs, load };
 import { sheet, signals } from "./heroArt";
 const tau = Math.PI * 2;
-const halos = new Map<string, HTMLCanvasElement>();
+const halos = artCache<string>();
 function light(
   g: CanvasRenderingContext2D,
   x: number,
@@ -224,7 +226,7 @@ function nextSlice(work: () => void) {
 }
 export class View {
   readonly ruins: Terrain;
-  readonly sprites: ReturnType<typeof creatures>;
+  sprites: ReturnType<typeof creatures>;
   map: Terrain;
   private ready = new Map<number, Terrain>();
   private building = new Map<number, Generator<void, Terrain>>();
@@ -236,6 +238,26 @@ export class View {
     this.sprites = source?.sprites ?? creatures();
     this.map = this.ruins;
     this.ready.set(0, this.ruins);
+    if (!source) watchFloor(this.ruins.floor);
+  }
+  // Keep the run, camera and collision data. Only rebuild the generated
+  // raster layers, including the prop atlases captured by drawFront.
+  restoreArt(shared?: View) {
+    this.building.clear();
+    this.sprites = shared?.sprites ?? creatures();
+    for (const [id, terrain] of this.ready) {
+      if (!missingFloor(terrain.floor)) continue;
+      if (id === 0) {
+        Object.assign(terrain, dungeon(), { obstacles: terrain.obstacles });
+        watchFloor(terrain.floor);
+      } else {
+        this.ready.delete(id);
+        if (terrain === this.map) {
+          this.map = this.terrain(id);
+          this.map.obstacles = terrain.obstacles;
+        }
+      }
+    }
   }
   private advance(id: number, deadline: number) {
     if (this.ready.has(id)) return true;
@@ -248,6 +270,7 @@ export class View {
       const step = job.next();
       if (step.done) {
         this.ready.set(id, step.value);
+        watchFloor(step.value.floor);
         this.building.delete(id);
         return true;
       }

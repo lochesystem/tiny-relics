@@ -1,3 +1,4 @@
+import { artCache } from "./recovery.ts";
 import { contact, stamp } from "./talentArt";
 import { body } from "./heroBodies";
 // 24 × 32 native cells. Paint into cached sheets, never rescale individual parts.
@@ -172,7 +173,7 @@ klbbbdk
     );
 }
 import { hero as baseHero } from "./actorImages";
-const sheets = new Map<string, HTMLCanvasElement>();
+const sheets = artCache<string>();
 export function sheet(id: number, alt = false, lowered = false, released = 0) {
   const key = id + "-" + alt + "-" + lowered + "-" + released;
   const existing = sheets.get(key);

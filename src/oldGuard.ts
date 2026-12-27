@@ -1,3 +1,4 @@
+import { artCache } from "./recovery.ts";
 import {
   surface,
   pixels,
@@ -11,7 +12,7 @@ import {
 } from "./pixels.ts";
 const bark = ramp("25172c 482036 743830 a95130 d58641 f9b957 fff0ab");
 const moss = ramp("191b33 213139 245643 34813f 83bf3b c5ed65 fff599");
-const cache = new Map<number, HTMLCanvasElement>();
+const cache = artCache<number>();
 // The knight winds up before charging. The two casters bloom when a zone opens.
 export function guardCel(id: number, frame: number, action: number) {
   const key = id * 12 + frame + action * 4;

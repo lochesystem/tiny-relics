@@ -1,6 +1,7 @@
+import { artCache } from "./recovery.ts";
 // Native pixel cutouts, articulated around local joints before nearest-neighbour blitting.
 type C = CanvasRenderingContext2D;
-const cache = new Map<string, HTMLCanvasElement>();
+const cache = artCache<string>();
 const { sin, cos, PI, round: r, max } = Math;
 const N = 128,
   K = "#15132c",

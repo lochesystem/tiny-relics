@@ -1,8 +1,9 @@
+import { artCache } from "./recovery.ts";
 import { glacierMob } from "./glacierMobs.ts";
 import { belfryMob } from "./belfryMobs.ts";
 import { surface, type Ctx } from "./pixels.ts";
 import { belfryElite } from "./belfryElites.ts";
-const cache = new Map<number, HTMLCanvasElement>();
+const cache = artCache<number>();
 export function mist(
   g: Ctx,
   zone: number,

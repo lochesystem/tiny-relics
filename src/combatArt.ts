@@ -1,3 +1,4 @@
+import { artCache } from "./recovery.ts";
 // The battle atlas is painted once at native pixel resolution. The gallery and
 // the renderer share the same frames, including all secondary motion.
 const { sin, cos, abs, round, sqrt, PI, max, min } = Math;
@@ -14,7 +15,7 @@ const apricot = ["#af402b", "#f58323", "#ffd549", "#fff493"],
   toxin = ["#732b85", "#934fcf", "#a4ec54", "#eaff9a"],
   coral = ["#ac2947", "#ff6233", "#ffb83a", "#fff5be"];
 type Palette = string[];
-const cache = new Map<number, HTMLCanvasElement>();
+const cache = artCache<number>();
 export function raster(key: number, size: number, paint: (p: Pen) => void) {
   let c = cache.get(key);
   if (c) return c;

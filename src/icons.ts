@@ -126,8 +126,9 @@ export const icons = patterns.map((pattern) => {
   );
   return c;
 });
+const iconUrls = icons.map((c) => c.toDataURL());
 export const icon = (i: number) =>
-  '<img alt="" class="icon" src="' + icons[i].toDataURL() + '">';
+  '<img alt="" class="icon" src="' + iconUrls[i] + '">';
 
 // Upgrade badges use horizontal bit masks for crisp outlines at any DPI.
 const marks = [
