@@ -29,28 +29,25 @@ let ctx: AudioContext | undefined;
 let score: GainNode, effects: GainNode;
 let scoreVolume = 0.65,
   effectsVolume = 0.8;
-type Playing = {
+type Voice = {
   source: AudioBufferSourceNode;
   gain: GainNode;
+};
+type Playing = Voice & {
+  drums?: Voice;
   track: string;
   start: number;
 };
 let active: Playing | undefined;
-function retire(item: Playing, when: number, match = false) {
+function retire(item: Voice, when: number) {
   const level = item.gain.gain;
-  if (match) {
-    level.setValueAtTime(0.65, when);
-    level.linearRampToValueAtTime(0.65 * 0.7071, when + 0.09);
-    level.linearRampToValueAtTime(0, when + 0.18);
-    item.source.stop(when + 0.19);
-  } else {
-    const now = level.value;
-    level.cancelScheduledValues(when);
-    level.setValueAtTime(now, when);
-    level.setTargetAtTime(0, when, 0.085);
-    item.source.stop(when + 0.42);
-  }
+  const now = level.value;
+  level.cancelScheduledValues(when);
+  level.setValueAtTime(now, when);
+  level.setTargetAtTime(0, when, 0.085);
+  item.source.stop(when + 0.42);
 }
+
 let current = "",
   revision = 0,
   voices = 0;
@@ -113,20 +110,57 @@ export function volume(musicLevel: number, effectsLevel: number) {
   }
 }
 
+// Both recordings use a 150 BPM grid. The playhead keeps moving while
+// upgrades and pause screens duck the score, so use audio time throughout.
+function addDrums(stage: Playing, version: number) {
+  void load("battle")
+    .then((buffer) => {
+      if (!ctx || revision !== version || active !== stage) return;
+      const source = ctx.createBufferSource(),
+        gain = ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      const bar = (4 * 60) / 150;
+      const elapsed = ctx.currentTime - stage.start;
+      const bars = Math.ceil((elapsed + 0.025) / bar);
+      const start = stage.start + bars * bar;
+      gain.gain.value = 0;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.09, start + bar);
+      gain.gain.linearRampToValueAtTime(0.48, start + 3 * bar);
+      gain.gain.linearRampToValueAtTime(0.56, start + 4 * bar);
+      source.connect(gain).connect(score);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+      };
+      source.start(start, (bars % 16) * bar);
+      stage.drums = { source, gain };
+    })
+    .catch(() => {
+      // The base remains audible if the percussion is unavailable.
+      if (revision === version) current = "";
+    });
+}
+
 export function music(track: string) {
   unlockAudio();
   if (!ctx || track === current) return;
   current = track;
   const version = ++revision;
-  // Keep the stage running while the next wave downloads and decodes.
-  const stage =
-    track === "battle" && active?.track === "dungeon" ? active : undefined;
-  if (active && !stage) {
+  const horde = track === "battle";
+  if (horde && active?.track === "dungeon") {
+    addDrums(active, version);
+    return;
+  }
+  if (active) {
+    if (active.drums) retire(active.drums, ctx.currentTime);
     retire(active, ctx.currentTime);
     active = undefined;
   }
   if (!tracks.has(track)) return;
-  void load(track)
+  const base = horde ? "dungeon" : track;
+  void load(base)
     .then((buffer) => {
       if (!ctx || version !== revision) return;
       const source = ctx.createBufferSource(),
@@ -134,18 +168,8 @@ export function music(track: string) {
       source.buffer = buffer;
       source.loop = track !== "win" && track !== "loss";
       gain.gain.value = source.loop ? 0 : 0.86;
-      let start = ctx.currentTime;
-      if (stage && active === stage) {
-        // 150 BPM, 160 beats in the 64 s loop. Start the new downbeat on the next pulse.
-        const beat = 60 / 150;
-        start =
-          stage.start +
-          Math.max(1, Math.ceil((start - stage.start + 0.012) / beat)) * beat;
-        retire(stage, start, true);
-        gain.gain.setValueAtTime(0, start);
-        gain.gain.linearRampToValueAtTime(0.65 * 0.7071, start + 0.09);
-        gain.gain.linearRampToValueAtTime(0.65, start + 0.18);
-      } else if (source.loop) {
+      const start = ctx.currentTime;
+      if (source.loop) {
         gain.gain.setValueAtTime(0, start);
         gain.gain.linearRampToValueAtTime(
           0.65,
@@ -162,7 +186,8 @@ export function music(track: string) {
         }
       };
       source.start(start);
-      active = { source, gain, track, start };
+      active = { source, gain, track: base, start };
+      if (horde) addDrums(active, version);
     })
     .catch(() => {
       if (version === revision) current = "";
