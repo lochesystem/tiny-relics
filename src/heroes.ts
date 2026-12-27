@@ -326,7 +326,7 @@ export class Talent {
     }
     if (this.id === 4) {
       const d = Math.hypot(r.p.x - r.slime.x, r.p.y - r.slime.y);
-      if (this.charge >= 5 && t >= this.ready && d < 28) {
+      if (!r.colo?.cast && this.charge >= 5 && t >= this.ready && d < 28) {
         const e = r.nearest(r.slime, 150);
         if (e) {
           this.charge = 0;
@@ -335,7 +335,8 @@ export class Talent {
           this.count++;
         }
       }
-      if (this.count >= 5 && r.build.slime) this.award(r, 2);
+      if (this.count >= 5 && r.build.slime && !this.volleys.some((v) => !v.hit))
+        this.award(r, 2);
     }
     if (this.echo) {
       const q = this.echo;

@@ -338,7 +338,7 @@ export function signals(g: CanvasRenderingContext2D, r: Run) {
       ink(x - 10 + j * 4, y - 20, ".a./twt/.a.");
   if (h.id === 3 && h.charge >= 120)
     ink(x - 7, y - 24, ".........ty/.......tyg/.....tygg/..ttwwgy/..tygg/..yy");
-  if (h.id === 4 && h.charge > 0 && h.charge < 5) {
+  if (h.id === 4 && !r.colo?.cast && h.charge > 0 && h.charge < 5) {
     for (let j = 0; j < h.charge; j++)
       ink(r.slime.x - 8 + j * 4, r.slime.y - 19, ".t./twt/.u.");
   }

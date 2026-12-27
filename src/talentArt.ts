@@ -85,7 +85,7 @@ export function contact(g: CanvasRenderingContext2D, r: Run) {
     const a = (1 + t - h.speedUntil) * 12;
     stamp(g, 9, a, x - h.dx * 11, r.p.y - 4 - h.dy * 10);
   }
-  if (h.id === 4 && h.charge >= 5 && t >= h.ready)
+  if (h.id === 4 && !r.colo?.cast && h.charge >= 5 && t >= h.ready)
     stamp(g, 14, (t * 18) % 12, r.slime.x, r.slime.y - 23);
   for (const v of h.volleys) {
     const a = (t - v.start) / v.duration;

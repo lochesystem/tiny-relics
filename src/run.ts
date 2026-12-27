@@ -1,4 +1,5 @@
 import { SnowTravel } from "./snow.ts";
+import { Colo } from "./colo.ts";
 import { Rasante } from "./rasante.ts";
 import { Eclipse } from "./eclipse.ts";
 import { Aurora } from "./aurora.ts";
@@ -133,17 +134,20 @@ const move = (p: Point, a: number, d: number) => {
 };
 export class Run {
   talent: Talent;
+  readonly colo = new Colo();
   readonly rasante = new Rasante();
   readonly eclipse = new Eclipse();
   readonly aurora = new Aurora();
   get special() {
-    return this.talent.id === 3
-      ? this.rasante
-      : this.talent.id === 2
-        ? this.eclipse
-        : this.talent.id === 1
-          ? this.aurora
-          : this.tralha;
+    return this.talent.id === 4
+      ? this.colo
+      : this.talent.id === 3
+        ? this.rasante
+        : this.talent.id === 2
+          ? this.eclipse
+          : this.talent.id === 1
+            ? this.aurora
+            : this.tralha;
   }
   readonly tralha = new Tralha();
   private readonly discard = (b: Shot) => this.recycle(b);
@@ -473,6 +477,7 @@ export class Run {
   clearArena() {
     this.tralha.cast = undefined;
     this.aurora.cast = undefined;
+    this.colo.cast = undefined;
     this.eclipse.cast = this.rasante.cast = undefined;
     this.talent.echo = undefined;
     this.talent.bossHits = 0;
@@ -772,6 +777,7 @@ export class Run {
     if (!this.hp) {
       this.tralha.cast = undefined;
       this.aurora.cast = undefined;
+      this.colo.cast = undefined;
       this.eclipse.cast = this.rasante.cast = undefined;
       if (this.reaper && this.ritual?.rescue) {
         this.ritual.rescue = false;
@@ -1523,7 +1529,8 @@ export class Run {
       this.slimeCd = 0.4;
     }
     const walking = dist(p, s) > 26;
-    if (walking)
+    if (this.colo.cast) this.colo.follow(this);
+    else if (walking)
       move(s, angle(s, p), (dist(p, s) - 21) * (1 - Math.exp(-8 * dt)));
     this.slimeCd -= dt;
     const form = s.form === 6 ? 1 + (Math.floor(this.time / 6) % 5) : s.form;
@@ -1669,6 +1676,7 @@ export class Run {
     const before = k < 0 ? { x: b.x, y: b.y } : p;
     move(b, b.a, b.v * dt);
     if (k < 0) {
+      if (this.colo.intercept(this, b, before)) return false;
       if (this.aurora.intercept(this.time, b, before, dt, p)) return false;
       if (this.sea.reflect(this, b, before)) return false;
       if (dist(p, b) < 13 && this.talent.block(this, before, b)) return false;
@@ -1936,6 +1944,7 @@ export class Run {
   summon() {
     this.tralha.cast = undefined;
     this.aurora.cast = undefined;
+    this.colo.cast = undefined;
     this.eclipse.cast = this.rasante.cast = undefined;
     this.talent.bossHits = 0;
     this.boss = this.spawn(8, false, 123);

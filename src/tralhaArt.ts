@@ -1,3 +1,5 @@
+import { hugIcon, prepareColo } from "./coloArt.ts";
+import { duration as hugDuration } from "./colo.ts";
 import { hawkIcon, prepareHawk } from "./rasanteArt.ts";
 import { duration as swoopDuration } from "./rasante.ts";
 import { prepareEclipse, eyeIcon } from "./eclipseArt.ts";
@@ -25,6 +27,7 @@ export async function tralhaReady() {
     forceReady(),
     prepareEclipse(),
     prepareHawk(),
+    prepareColo(),
     sparks.decode(),
     plates.decode(),
     glove.decode(),
@@ -131,13 +134,22 @@ export function mountTralha(hud: HTMLElement, act: () => void) {
 export function updateTralha(r: Run, input: Input) {
   const el = document.getElementById("tralha");
   if (!el) return;
-  const hunter = r.talent.id === 3,
+  const tamer = r.talent.id === 4,
+    hunter = r.talent.id === 3,
     mage = r.talent.id === 2,
     knight = r.talent.id === 1;
   const s = r.special,
     locked = s.locked(
       r,
-      hunter ? swoopDuration : mage ? duration : knight ? 0.96 : 0.94,
+      tamer
+        ? hugDuration
+        : hunter
+          ? swoopDuration
+          : mage
+            ? duration
+            : knight
+              ? 0.96
+              : 0.94,
     ),
     wait = Math.max(0, Math.ceil(s.readyAt - r.time)),
     left = s.charges;
@@ -156,35 +168,42 @@ export function updateTralha(r: Run, input: Input) {
         ":" +
         String(limit % 60).padStart(2, "0")
       : "";
-  const label = locked
-    ? "Chefe"
-    : s.cast
-      ? "Em uso"
-      : !left
-        ? s.granted === 1
-          ? "Próxima"
-          : next || "Esgotado"
-        : wait
-          ? wait + "s"
-          : input.last === "pad"
-            ? input.specialButton === 2
-              ? "X"
-              : "B" + input.specialButton
-            : input.last === "keyboard"
-              ? "F"
-              : "Toque";
+  const label =
+    tamer && s.cast
+      ? r.colo.remaining(r.time) > 0
+        ? Math.ceil(r.colo.remaining(r.time) * 10) / 10 + "s"
+        : "Pouso"
+      : locked
+        ? "Chefe"
+        : s.cast
+          ? "Em uso"
+          : !left
+            ? s.granted === 1
+              ? "Próxima"
+              : next || "Esgotado"
+            : wait
+              ? wait + "s"
+              : input.last === "pad"
+                ? input.specialButton === 2
+                  ? "X"
+                  : "B" + input.specialButton
+                : input.last === "keyboard"
+                  ? "F"
+                  : "Toque";
   const key = [r.talent.id, label, left, locked, next, wait].join("|");
   if (el.dataset.state === key) return;
   el.dataset.state = key;
   if (el.dataset.hero !== String(r.talent.id)) {
     el.dataset.hero = String(r.talent.id);
-    el.querySelector("img")!.src = hunter
-      ? hawkIcon
-      : mage
-        ? eyeIcon.src
-        : knight
-          ? seal.src
-          : icon;
+    el.querySelector("img")!.src = tamer
+      ? hugIcon
+      : hunter
+        ? hawkIcon
+        : mage
+          ? eyeIcon.src
+          : knight
+            ? seal.src
+            : icon;
   }
   el.classList.toggle("blocked", locked);
   el.classList.toggle("ready", !locked && left > 0 && !wait);
@@ -196,13 +215,15 @@ export function updateTralha(r: Run, input: Input) {
     !locked && s.granted === 1 ? next : "";
   el.setAttribute(
     "aria-label",
-    (hunter
-      ? "Rasante de Outono · "
-      : mage
-        ? "Eclipse Arcano · "
-        : knight
-          ? "Portão da Aurora · "
-          : "A Última Tralha · ") +
+    (tamer
+      ? "Colo de Gigante · "
+      : hunter
+        ? "Rasante de Outono · "
+        : mage
+          ? "Eclipse Arcano · "
+          : knight
+            ? "Portão da Aurora · "
+            : "A Última Tralha · ") +
       left +
       " de 2 · " +
       label,

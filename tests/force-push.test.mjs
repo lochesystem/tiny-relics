@@ -344,3 +344,180 @@ test("Rasante • a passagem não abre baú nem atrai cristais, o slime continua
   assert.equal(r.xp, 2);
   assert.equal(r.drops.length, 1);
 });
+
+for (const hz of [20, 30, 60, 120])
+  test(
+    "Domador • 5 s líquidos, origem fixa e uma única onda a " + hz + " Hz",
+    () => {
+      const r = stage(5, 4),
+        s = r.colo,
+        events = [];
+      r.sound = (k) => events.push(k);
+      const victim = mob(r, 38),
+        ring = mob(r, 0, 192),
+        out = mob(r, -193),
+        elite = mob(r, -26, 0, true, 7);
+      r.drops.push(pt(r, 250));
+      const hp = elite.hp;
+      assert.equal(r.special, s);
+      assert.ok(s.request(r));
+      assert.ok(!s.request(r));
+      tick(r, hz, hz);
+      assert.equal(victim.hp, 0);
+      assert.equal(s.lastClear, 1);
+      assert.equal(s.lastPush, 1);
+      assert.equal(elite.hp, hp);
+      assert.equal(out.x, 347);
+      assert.ok(ring.y > 932);
+      assert.deepEqual([r.coins, r.xp, r.kills, r.drops.length], [0, 0, 0, 1]);
+      check(s.remaining(r.time), 4.48);
+      r.mode = "level";
+      tick(r, hz, hz);
+      check(s.remaining(r.time), 4.48);
+      r.mode = "play";
+      tick(r, hz, hz, 1, 0);
+      assert.deepEqual(s.wave.origin, { x: 540, y: 740 });
+      check(r.p.x, 624);
+      tick(r, 4 * hz, hz);
+      assert.equal(s.spent, 1);
+      assert.ok(!s.cast);
+      assert.deepEqual(
+        events.filter((e) =>
+          ["bolha", "estica", "palmas", "impulso", "gotas"].includes(e),
+        ),
+        ["bolha", "estica", "palmas", "impulso", "gotas"],
+      );
+    },
+  );
+test("Domador • contagem só após a transformação, saída e tiros rápidos", () => {
+  const r = stage(5, 4),
+    s = r.colo,
+    e = mob(r, 49),
+    elite = mob(r, -50, 0, true);
+  assert.ok(s.request(r));
+  assert.ok(s.contact(r.time, e));
+  assert.ok(!s.contact(r.time, elite));
+  for (const [ms, left, n] of [
+    [319, 5, 4],
+    [320, 5, 5],
+    [480, 5, 7],
+    [5079, 0.401, 7],
+    [5080, 0.4, 7],
+    [5479, 0.001, 7],
+    [5480, 0, 8],
+    [5640, 0, 10],
+    [5840, 0, -1],
+  ]) {
+    r.time = 20 + ms / 1000;
+    s.step(r);
+    check(s.remaining(r.time), left);
+    assert.equal(s.frame(r.time, false), n);
+    assert.equal(s.contact(r.time, e), ms < 5480);
+    if (ms === 480) {
+      const shot = { ...pt(r, 100, -13), k: -1, source: e },
+        from = pt(r, -100, -13);
+      for (const delta of [
+        { source: elite },
+        { k: -3 },
+        { source: { k: 8 } },
+        { insignia: 0 },
+        { source: undefined },
+      ])
+        assert.ok(!s.intercept(r, { ...shot, ...delta }, from));
+      assert.ok(s.intercept(r, shot, from));
+      assert.equal(s.blocked, 1);
+      assert.ok(s.intercept(r, { ...shot, k: -2 }, from));
+    }
+  }
+});
+test("Domador • ameaça, recarga e cancelamento na entrada do ritual", () => {
+  const r = stage(18, 4),
+    s = r.colo;
+  const e = mob(r, 52.01);
+  assert.ok(!s.request(r));
+  e.x -= 0.01;
+  assert.ok(s.request(r));
+  e.hp = 0;
+  r.time += 0.33;
+  s.step(r);
+  assert.equal(s.charges, 2);
+  r.time += 0.41;
+  e.hp = 1;
+  assert.ok(s.request(r));
+  s.contact(r.time, e);
+  e.hp = 0;
+  r.time += 0.33;
+  s.step(r);
+  assert.equal(s.spent, 1);
+  r.ritual = {};
+  s.step(r);
+  assert.ok(!s.wave && !s.cast && !s.contact(r.time, e));
+  r.ritual = undefined;
+  e.hp = 1;
+  assert.ok(!s.request(r));
+  r.time = 534.16;
+  assert.ok(!s.request(r));
+  r.time = 100;
+  r.reaper = {};
+  assert.ok(!s.request(r));
+  r.reaper = undefined;
+  r.boss = {};
+  assert.ok(!s.request(r));
+});
+test("Domador • parede e desembarque limitado em canto ocupado", () => {
+  const r = stage(5, 4),
+    s = r.colo;
+  r.obstacles.push({ ...pt(r, 17), r: 7 });
+  const e = mob(r, 34);
+  mob(r, -30);
+  assert.ok(s.request(r));
+  r.time += 0.32;
+  s.step(r);
+  assert.ok(e.hp > 0);
+  assert.equal(s.lastClear, 1);
+  const p = { ...r.p };
+  mob(r, 0, 0, true).r = 60;
+  r.time += 5.16;
+  s.step(r);
+  assert.deepEqual(r.p, p);
+});
+for (const hit of [true, false])
+  test(
+    "Domador • salto " +
+      (hit ? "já resolvido" : "ainda no ar") +
+      " e quinto cristal",
+    () => {
+      const r = stage(5, 4),
+        s = r.colo,
+        h = r.talent,
+        e = mob(r, 40);
+      Object.assign(r.slime, pt(r, -15));
+      h.count = 1;
+      h.volleys = [{ to: e, hit }];
+      h.jump = pt(r, 14, -24);
+      assert.ok(s.request(r));
+      assert.equal(r.slime.x, 554);
+      assert.equal(r.slime.y, 716);
+      assert.ok(!h.jump && !h.volleys.length);
+      assert.equal(h.count, +hit);
+      assert.equal(h.charge, hit ? 0 : 5);
+      h.charge = 5;
+      tick(r, 180);
+      assert.equal(h.charge, 5);
+      assert.ok(!h.jump);
+      mob(r, -65);
+      tick(r, 175);
+      assert.equal(h.count, +hit + 1);
+    },
+  );
+test("Domador • as sete formas têm camadas completas e palmas compactadas", () => {
+  for (const [name, w, h] of [
+    ["back", 480, 2240],
+    ["front", 480, 2240],
+    ["warn", 648, 140],
+    ["icon", 32, 32],
+  ]) {
+    const png = PNG.sync.read(readFileSync("src/colo-" + name + ".png"));
+    assert.deepEqual([png.width, png.height], [w, h]);
+  }
+});
