@@ -766,3 +766,73 @@ test("Fera • 72 células por camada, 12 poses únicas e margem de dois pixels"
     }
   }
 });
+
+for (const hz of [20, 30, 60, 120])
+  test("Herdeiro • seis badaladas, exaustão e retomada a " + hz + " Hz", () => {
+    const r = stage(18, 6),
+      s = r.requiem,
+      sounds = [];
+    r.sound = (k) => sounds.push(k);
+    const elite = mob(r, 75, 10, true, 3),
+      hp = r.hp;
+    mob(r, 34);
+    assert.ok(s.request(r));
+    assert.equal(s.charges, 1);
+    assert.equal(s.request(r), false);
+    tick(r, hz, hz);
+    assert.equal(s.lastPush, 1);
+    for (let i = 1; i <= 6; i++) {
+      const target = mob(r, 370);
+      tick(r, (i === 1 ? 4 : 5) * hz - 1, hz);
+      assert.ok(r.enemies.includes(target));
+      assert.equal(s.toll, i - 1);
+      r.hurt(999, "area");
+      assert.equal(r.hp, hp);
+      tick(r, 1, hz);
+      assert.equal(s.toll, i);
+      assert.ok(!r.enemies.includes(target));
+      assert.ok(r.enemies.includes(elite));
+    }
+    assert.deepEqual(
+      sounds.filter((k) => k.startsWith("sino")),
+      Array.from({ length: 6 }, (_, i) => "sino" + i),
+    );
+    assert.equal(sounds.filter((k) => k === "impulso").length, 1);
+    assert.equal(s.cast, undefined);
+    assert.equal(r.xp, 0);
+    assert.equal(r.drops.length, 0);
+    r.inv = 0;
+    r.hurt(8);
+    assert.ok(r.hp < hp);
+    const e = mob(r, 35);
+    const life = e.hp,
+      x = r.p.x;
+    tick(r, hz, hz, 1);
+    assert.notEqual(r.p.x, x);
+    r.hit(e, 5);
+    assert.equal(e.hp, life);
+    assert.equal(s.request(r), false);
+    tick(r, 4 * hz, hz);
+    assert.equal(s.exhausted(r.time), false);
+    r.hit(e, 5);
+    assert.ok(e.hp < life);
+  });
+test("Réquiem • pausa, carga e fronteira do chefe", () => {
+  const r = stage(5, 6),
+    s = r.requiem;
+  assert.equal(s.request(r), false);
+  mob(r, 40);
+  r.time = 511;
+  assert.equal(s.request(r), false);
+  assert.equal(s.charges, 1);
+  r.time = 20;
+  assert.ok(s.request(r));
+  r.mode = "level";
+  tick(r, 320);
+  assert.equal(s.toll, 0);
+  assert.equal(r.time, 20);
+  r.mode = "play";
+  r.summon();
+  assert.equal(s.cast, undefined);
+  assert.equal(s.immortal(r.time), false);
+});

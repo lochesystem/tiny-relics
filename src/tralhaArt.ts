@@ -1,3 +1,4 @@
+import { bellIcon } from "./requiemArt.ts";
 import { wolfIcon, prepareFera } from "./feraArt.ts";
 import { duration as wolfDuration } from "./fera.ts";
 import { hugIcon, prepareColo } from "./coloArt.ts";
@@ -137,7 +138,8 @@ export function mountTralha(hud: HTMLElement, act: () => void) {
 export function updateTralha(r: Run, input: Input) {
   const el = document.getElementById("tralha");
   if (!el) return;
-  const cursed = r.talent.id === 5,
+  const heir = r.talent.id === 6,
+    cursed = r.talent.id === 5,
     tamer = r.talent.id === 4,
     hunter = r.talent.id === 3,
     mage = r.talent.id === 2,
@@ -145,17 +147,21 @@ export function updateTralha(r: Run, input: Input) {
   const s = r.special,
     locked = s.locked(
       r,
-      cursed
-        ? wolfDuration
-        : tamer
-          ? hugDuration
-          : hunter
-            ? swoopDuration
-            : mage
-              ? duration
-              : knight
-                ? 0.96
-                : 0.94,
+      heir
+        ? s.cast
+          ? 0
+          : 30
+        : cursed
+          ? wolfDuration
+          : tamer
+            ? hugDuration
+            : hunter
+              ? swoopDuration
+              : mage
+                ? duration
+                : knight
+                  ? 0.96
+                  : 0.94,
     ),
     wait = Math.max(0, Math.ceil(s.readyAt - r.time)),
     left = s.charges;
@@ -175,43 +181,49 @@ export function updateTralha(r: Run, input: Input) {
         String(limit % 60).padStart(2, "0")
       : "";
   const label =
-    tamer && s.cast
-      ? r.colo.remaining(r.time) > 0
-        ? Math.ceil(r.colo.remaining(r.time) * 10) / 10 + "s"
-        : "Pouso"
-      : locked
-        ? "Chefe"
-        : s.cast
-          ? "Em uso"
-          : !left
-            ? s.granted === 1
-              ? "Próxima"
-              : next || "Esgotado"
-            : wait
-              ? wait + "s"
-              : input.last === "pad"
-                ? input.specialButton === 2
-                  ? "X"
-                  : "B" + input.specialButton
-                : input.last === "keyboard"
-                  ? "F"
-                  : "Toque";
+    heir && r.requiem.cast
+      ? 6 - r.requiem.toll + " / 6"
+      : heir && r.requiem.exhausted(r.time)
+        ? Math.ceil(r.requiem.until - r.time) + "s"
+        : tamer && s.cast
+          ? r.colo.remaining(r.time) > 0
+            ? Math.ceil(r.colo.remaining(r.time) * 10) / 10 + "s"
+            : "Pouso"
+          : locked
+            ? "Chefe"
+            : s.cast
+              ? "Em uso"
+              : !left
+                ? s.granted === 1
+                  ? "Próxima"
+                  : next || "Esgotado"
+                : wait
+                  ? wait + "s"
+                  : input.last === "pad"
+                    ? input.specialButton === 2
+                      ? "X"
+                      : "B" + input.specialButton
+                    : input.last === "keyboard"
+                      ? "F"
+                      : "Toque";
   const key = [r.talent.id, label, left, locked, next, wait].join("|");
   if (el.dataset.state === key) return;
   el.dataset.state = key;
   if (el.dataset.hero !== String(r.talent.id)) {
     el.dataset.hero = String(r.talent.id);
-    el.querySelector("img")!.src = cursed
-      ? wolfIcon
-      : tamer
-        ? hugIcon
-        : hunter
-          ? hawkIcon
-          : mage
-            ? eyeIcon.src
-            : knight
-              ? seal.src
-              : icon;
+    el.querySelector("img")!.src = heir
+      ? bellIcon()
+      : cursed
+        ? wolfIcon
+        : tamer
+          ? hugIcon
+          : hunter
+            ? hawkIcon
+            : mage
+              ? eyeIcon.src
+              : knight
+                ? seal.src
+                : icon;
   }
   el.classList.toggle("blocked", locked);
   el.classList.toggle("ready", !locked && left > 0 && !wait);
@@ -223,17 +235,19 @@ export function updateTralha(r: Run, input: Input) {
     !locked && s.granted === 1 ? next : "";
   el.setAttribute(
     "aria-label",
-    (cursed
-      ? "A Fera do Avesso · "
-      : tamer
-        ? "Colo de Gigante · "
-        : hunter
-          ? "Rasante de Outono · "
-          : mage
-            ? "Eclipse Arcano · "
-            : knight
-              ? "Portão da Aurora · "
-              : "A Última Tralha · ") +
+    (heir
+      ? "Réquiem da Morte · "
+      : cursed
+        ? "A Fera do Avesso · "
+        : tamer
+          ? "Colo de Gigante · "
+          : hunter
+            ? "Rasante de Outono · "
+            : mage
+              ? "Eclipse Arcano · "
+              : knight
+                ? "Portão da Aurora · "
+                : "A Última Tralha · ") +
       left +
       " de 2 · " +
       label,

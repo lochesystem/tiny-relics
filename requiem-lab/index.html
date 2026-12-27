@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+  /><title>Tiny Relics · Réquiem da Morte</title
+  ><style>
+    @font-face {
+      font-family: p;
+      src: url(data:font/woff2;base64,FONTDATA);
+    }
+    * {
+      box-sizing: border-box;
+      touch-action: none;
+      user-select: none;
+    }
+    body {
+      background: #120e20;
+      margin: 0;
+      color: #fff6d5;
+      font:
+        18px p,
+        sans-serif;
+      overflow: hidden;
+    }
+    #app {
+      position: fixed;
+      inset: 0;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+    button {
+      background: #271e3f;
+      color: #ffebc0;
+      border: 2px solid #856080;
+      box-shadow: 0 3px #100e1e;
+      font: inherit;
+      padding: 0.35em 0.75em;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: #59f7ef;
+      color: white;
+    }
+    #top,
+    #bar {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      left: 0;
+      right: 0;
+      flex-wrap: wrap;
+      font-size: clamp(14px, 2.3vw, 20px);
+    }
+    #top {
+      top: 2%;
+    }
+    #bar {
+      bottom: 3%;
+    }
+    #top > * {
+      padding: 4px 10px;
+      background: #19142eeb;
+      border-bottom: 2px solid #705580;
+      border-radius: 4px;
+    }
+    #title {
+      color: #ffd57b;
+    }
+    #status {
+      color: #81fffc;
+    }
+    #go {
+      background: #346068;
+      border-color: #5dc7ba;
+    }
+    #stick {
+      display: none;
+      position: absolute;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: #6ff2ff30;
+      pointer-events: none;
+    }
+    #stick i {
+      position: absolute;
+      inset: 31%;
+      background: #b1fffd88;
+      border-radius: 50%;
+    }
+    #help {
+      position: absolute;
+      bottom: calc(4% + 46px);
+      text-align: center;
+      width: 100%;
+      pointer-events: none;
+      text-shadow:
+        1px 2px #161028,
+        -1px -1px #161028;
+      font-size: clamp(14px, 2vw, 20px);
+    }
+    @media (max-width: 620px) {
+      #title {
+        display: none;
+      }
+      #help {
+        bottom: 116px;
+      }
+      button {
+        padding: 0.4em 0.55em;
+      }
+    }
+  </style>
+  <main id="app">
+    <canvas id="board"></canvas>
+    <div id="stick"><i></i></div>
+    <div id="top">
+      <span id="title">Réquiem da Morte</span><span id="hp"></span
+      ><span id="status">Preparando…</span><span id="total"></span>
+    </div>
+    <div id="help"></div>
+    <div id="bar">
+      <button id="go">Jogar o cerco</button
+      ><button id="demo">Ver em ação</button
+      ><button id="skin">Traje · Herdeiro</button
+      ><button id="pause">Pausar</button
+      ><button hidden id="next">+1 quadro</button><button id="slow">1×</button
+      ><button id="audio">Som · off</button
+      ><button id="restart">Reiniciar</button>
+    </div>
+  </main>
+  <script>
+    /*JS*/
+  </script>
+</html>

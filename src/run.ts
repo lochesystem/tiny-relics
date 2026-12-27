@@ -1,4 +1,5 @@
 import { SnowTravel } from "./snow.ts";
+import { Requiem } from "./requiem.ts";
 import { Fera } from "./fera.ts";
 import { Colo } from "./colo.ts";
 import { Rasante } from "./rasante.ts";
@@ -135,12 +136,14 @@ const move = (p: Point, a: number, d: number) => {
 };
 export class Run {
   talent: Talent;
+  readonly requiem = new Requiem();
   readonly fera = new Fera();
   readonly colo = new Colo();
   readonly rasante = new Rasante();
   readonly eclipse = new Eclipse();
   readonly aurora = new Aurora();
   get special() {
+    if (this.talent.id === 6) return this.requiem;
     return this.talent.id === 5
       ? this.fera
       : this.talent.id === 4
@@ -339,7 +342,7 @@ export class Run {
   pacts = new Pacts();
   private officersSpawned = 0;
   private get muted() {
-    return this.pacts.silent(this);
+    return this.requiem.exhausted(this.time) || this.pacts.silent(this);
   }
   heal(value: number) {
     if (this.pacts.id !== 0) this.hp = Math.min(this.max, this.hp + value);
@@ -482,6 +485,7 @@ export class Run {
     this.tralha.cast = undefined;
     this.aurora.cast = undefined;
     this.fera.cast = undefined;
+    this.requiem.cast = undefined;
     this.colo.cast = undefined;
     this.eclipse.cast = this.rasante.cast = undefined;
     this.talent.echo = undefined;
@@ -747,7 +751,13 @@ export class Run {
     return e;
   }
   hurt(power: number, kind: "area" | "laser" | "bullet" | "touch" = "touch") {
-    if (this.inv > 0 || this.hp <= 0 || this.mode !== "play") return;
+    if (
+      this.requiem.immortal(this.time) ||
+      this.inv > 0 ||
+      this.hp <= 0 ||
+      this.mode !== "play"
+    )
+      return;
     if (this.reaper && kind !== "laser") {
       this.soulHit(
         kind === "bullet" ? 18 : 12,
@@ -783,6 +793,7 @@ export class Run {
       this.tralha.cast = undefined;
       this.aurora.cast = undefined;
       this.fera.cast = undefined;
+      this.requiem.cast = undefined;
       this.colo.cast = undefined;
       this.eclipse.cast = this.rasante.cast = undefined;
       if (this.reaper && this.ritual?.rescue) {
@@ -1148,7 +1159,11 @@ export class Run {
     size = 4,
     pierce = 1,
   ) {
-    if (k >= 0 && this.shots.length >= 148) return;
+    if (
+      k >= 0 &&
+      (this.requiem.exhausted(this.time) || this.shots.length >= 148)
+    )
+      return;
     const b = this.spareShots.pop() || ({ hits: new Set<number>() } as Shot);
     b.insignia = undefined;
     b.bank = 0;
@@ -1545,7 +1560,7 @@ export class Run {
       this.slimeCd = 0.4;
     }
     let anim = this.time < this.pleasedUntil ? 3 : walking ? 1 : 0;
-    if (this.slimeCd <= 0) {
+    if (this.slimeCd <= 0 && !this.requiem.exhausted(this.time)) {
       const w = {
         ...this.strike(),
         sourceId: 300 + s.form,
@@ -1952,6 +1967,7 @@ export class Run {
     this.tralha.cast = undefined;
     this.aurora.cast = undefined;
     this.fera.cast = undefined;
+    this.requiem.cast = undefined;
     this.colo.cast = undefined;
     this.eclipse.cast = this.rasante.cast = undefined;
     this.talent.bossHits = 0;
