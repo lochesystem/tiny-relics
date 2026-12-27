@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Ritmo da horda • Twin Tails • 0.9.11**
+
+A aventura começa a 150 BPM e acelera para 172 BPM na horda. A troca acompanha a batida depois de 55 segundos nas Dunas e de 4 minutos nos demais biomas. As músicas do menu e dos chefes continuam as mesmas.
+
 **Eclipse Arcano • Twin Tails • 0.9.10**
 
 A Feiticeira abre o grimório e invoca um olho celestial. A partir do nível 5, use o ícone do olho, F ou X para eliminar comuns próximos sem saque e afastar os demais. [Veja os dois trajes e os 12 quadros](docs/especiais/feiticeira/README.md).
