@@ -57,6 +57,7 @@ export class Requiem extends Rescue<Rite> {
       const gone = new Set(r.enemies.filter((e) => ordinary(e) && e.hp > 0));
       this.souls = Array.from(gone, (e) => ({ x: e.x, y: e.y }));
       this.cleared += gone.size;
+      r.rewardToll(gone);
       clearCommon(r, gone);
       r.shots = r.shots.filter((b) => {
         if (b.k >= 0 || !ordinary(b.source) || b.insignia !== undefined)

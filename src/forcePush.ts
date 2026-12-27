@@ -34,7 +34,7 @@ export function clearLength(r: Run, p: Body, x: number, y: number, limit = 96) {
   return Math.max(0, d);
 }
 
-// Special eliminations never enter Run.hit, score, drops or death triggers.
+// Removal itself grants no rewards. Requiem separately awards ordinary loot.
 export function clearCommon(r: Run, gone: Set<Enemy>) {
   if (!gone.size) return;
   for (const b of r.shots) if (b.home && gone.has(b.home)) b.home = undefined;

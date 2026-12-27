@@ -799,8 +799,12 @@ for (const hz of [20, 30, 60, 120])
     );
     assert.equal(sounds.filter((k) => k === "impulso").length, 1);
     assert.equal(s.cast, undefined);
-    assert.equal(r.xp, 0);
-    assert.equal(r.drops.length, 0);
+    assert.equal(
+      r.xp + r.drops.reduce((sum, d) => sum + d.value, 0),
+      s.cleared,
+    );
+    assert.equal(r.kills, s.cleared);
+    assert.equal(r.chests.length, 0);
     r.inv = 0;
     r.hurt(8);
     assert.ok(r.hp < hp);
@@ -835,4 +839,56 @@ test("Réquiem • pausa, carga e fronteira do chefe", () => {
   r.summon();
   assert.equal(s.cast, undefined);
   assert.equal(s.immortal(r.time), false);
+});
+test("Réquiem • saque comum, bônus e baús já existentes", () => {
+  const r = stage(5, 6),
+    s = r.requiem;
+  r.cleared = true;
+  r.time = 600;
+  r.kills = 63;
+  r.activeElement = 4;
+  r.build.blessings.push(10);
+  r.random = () => 0.01;
+  const before = r.coins;
+  const a = mob(r, 30),
+    b = mob(r, 250, 40, false, 7),
+    elite = mob(r, 40, 50, true, 7);
+  const boxes = [
+    { ...pt(r, 80), legendary: true },
+    { ...pt(r, -90), legendary: false },
+  ];
+  r.chests = boxes.slice();
+  assert.ok(s.request(r));
+  r.time += 5;
+  s.step(r);
+  assert.equal(r.kills, 65);
+  assert.equal(r.coins, before + 3);
+  assert.deepEqual(r.drops, [
+    { x: a.x, y: a.y, value: 1 },
+    { x: b.x, y: b.y, value: 3 },
+  ]);
+  assert.equal(r.fields.filter((f) => f.kind === "fruit").length, 1);
+  assert.equal(r.fields.filter((f) => f.kind === "flower").length, 2);
+  assert.deepEqual(r.enemies, [elite]);
+  assert.deepEqual(r.chests, boxes);
+  r.time += 5;
+  s.step(r);
+  assert.equal(r.kills, 65);
+  assert.equal(r.drops.length, 2);
+});
+test("Réquiem • preserva XP ao alcançar o limite de cristais", () => {
+  const r = stage(5, 6),
+    s = r.requiem;
+  r.drops = Array.from({ length: 450 }, () => ({ ...r.p, value: 2 }));
+  mob(r, 30);
+  mob(r, 310, 0, false, 7);
+  assert.ok(s.request(r));
+  r.time += 5;
+  s.step(r);
+  assert.equal(r.drops.length, 450);
+  assert.equal(
+    r.drops.reduce((n, d) => n + d.value, 0),
+    904,
+  );
+  assert.equal(r.chests.length, 0);
 });

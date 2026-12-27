@@ -1055,11 +1055,7 @@ export class Run {
     }
     if (this.build.slots.some((s) => s.id === 21))
       this.magic.echoes = Math.min(3, this.magic.echoes + 1);
-    this.kills++;
-    this.coins += e.elite ? 15 : 1;
-    if (this.kills % (this.cleared ? 64 : 24) === 0 && e.k !== 8)
-      this.field(e, "fruit", 9, 13, w);
-    if (this.activeElement === 4 && this.kills % 4 === 0) this.coins++;
+    this.creditKill(e, w);
     this.effect(
       e,
       "burst",
@@ -1107,8 +1103,7 @@ export class Run {
     }
     if (proc && e.frozen > 0 && w.fusion === 3)
       this.queue("shatter", 0.04, e, w);
-    if (this.blessed(10) && this.random() < 0.045)
-      this.field(e, "flower", 8, 10, w);
+    this.dropFlower(e, w);
     if (proc && !w.secondary && this.weapon === 5 && this.random() < 0.16) {
       // A bounded number of temporary phantoms can come from kills.
       if (this.shots.filter((b) => b.k === 5).length < 12) {
@@ -1125,6 +1120,30 @@ export class Run {
           });
       }
     }
+    this.dropCrystal(e);
+  }
+  // The bells award ordinary loot without weapon procs or elite/boss chests.
+  rewardToll(victims: ReadonlySet<Enemy>) {
+    if (!victims.size) return;
+    const w = this.strike();
+    for (const e of victims) {
+      this.creditKill(e, w);
+      this.dropFlower(e, w);
+      this.dropCrystal(e);
+    }
+  }
+  private creditKill(e: Enemy, w: Strike) {
+    this.kills++;
+    this.coins += e.elite ? 15 : 1;
+    if (this.kills % (this.cleared ? 64 : 24) === 0 && e.k !== 8)
+      this.field(e, "fruit", 9, 13, w);
+    if (this.activeElement === 4 && this.kills % 4 === 0) this.coins++;
+  }
+  private dropFlower(e: Enemy, w: Strike) {
+    if (this.blessed(10) && this.random() < 0.045)
+      this.field(e, "flower", 8, 10, w);
+  }
+  private dropCrystal(e: Enemy) {
     this.drops.push({
       x: e.x,
       y: e.y,
