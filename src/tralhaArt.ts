@@ -1,3 +1,5 @@
+import { wolfIcon, prepareFera } from "./feraArt.ts";
+import { duration as wolfDuration } from "./fera.ts";
 import { hugIcon, prepareColo } from "./coloArt.ts";
 import { duration as hugDuration } from "./colo.ts";
 import { hawkIcon, prepareHawk } from "./rasanteArt.ts";
@@ -28,6 +30,7 @@ export async function tralhaReady() {
     prepareEclipse(),
     prepareHawk(),
     prepareColo(),
+    prepareFera(),
     sparks.decode(),
     plates.decode(),
     glove.decode(),
@@ -134,22 +137,25 @@ export function mountTralha(hud: HTMLElement, act: () => void) {
 export function updateTralha(r: Run, input: Input) {
   const el = document.getElementById("tralha");
   if (!el) return;
-  const tamer = r.talent.id === 4,
+  const cursed = r.talent.id === 5,
+    tamer = r.talent.id === 4,
     hunter = r.talent.id === 3,
     mage = r.talent.id === 2,
     knight = r.talent.id === 1;
   const s = r.special,
     locked = s.locked(
       r,
-      tamer
-        ? hugDuration
-        : hunter
-          ? swoopDuration
-          : mage
-            ? duration
-            : knight
-              ? 0.96
-              : 0.94,
+      cursed
+        ? wolfDuration
+        : tamer
+          ? hugDuration
+          : hunter
+            ? swoopDuration
+            : mage
+              ? duration
+              : knight
+                ? 0.96
+                : 0.94,
     ),
     wait = Math.max(0, Math.ceil(s.readyAt - r.time)),
     left = s.charges;
@@ -195,15 +201,17 @@ export function updateTralha(r: Run, input: Input) {
   el.dataset.state = key;
   if (el.dataset.hero !== String(r.talent.id)) {
     el.dataset.hero = String(r.talent.id);
-    el.querySelector("img")!.src = tamer
-      ? hugIcon
-      : hunter
-        ? hawkIcon
-        : mage
-          ? eyeIcon.src
-          : knight
-            ? seal.src
-            : icon;
+    el.querySelector("img")!.src = cursed
+      ? wolfIcon
+      : tamer
+        ? hugIcon
+        : hunter
+          ? hawkIcon
+          : mage
+            ? eyeIcon.src
+            : knight
+              ? seal.src
+              : icon;
   }
   el.classList.toggle("blocked", locked);
   el.classList.toggle("ready", !locked && left > 0 && !wait);
@@ -215,15 +223,17 @@ export function updateTralha(r: Run, input: Input) {
     !locked && s.granted === 1 ? next : "";
   el.setAttribute(
     "aria-label",
-    (tamer
-      ? "Colo de Gigante · "
-      : hunter
-        ? "Rasante de Outono · "
-        : mage
-          ? "Eclipse Arcano · "
-          : knight
-            ? "Portão da Aurora · "
-            : "A Última Tralha · ") +
+    (cursed
+      ? "A Fera do Avesso · "
+      : tamer
+        ? "Colo de Gigante · "
+        : hunter
+          ? "Rasante de Outono · "
+          : mage
+            ? "Eclipse Arcano · "
+            : knight
+              ? "Portão da Aurora · "
+              : "A Última Tralha · ") +
       left +
       " de 2 · " +
       label,

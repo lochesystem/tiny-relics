@@ -273,7 +273,7 @@ kkkkk`,
         );
       } else if (id === 1)
         knight(draw, dir, f, bob, swing, alt, lowered, released);
-      else body(draw, id, row, f, alt);
+      else body(draw, id, row, f, alt, id === 5 && released === 1);
     }
   if (!id) {
     const fabric = g.getImageData(0, 0, 192, 128),

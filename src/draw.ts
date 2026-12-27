@@ -1,6 +1,7 @@
 import { snowPath } from "./iceLake.ts";
 import { missingFloor, watchFloor } from "./recovery.ts";
 import { artCache } from "./recovery.ts";
+import { howling, dips } from "./feraArt.ts";
 import { cradle } from "./coloArt.ts";
 import { swoop } from "./rasanteArt.ts";
 import { conjure } from "./eclipseArt.ts";
@@ -112,6 +113,7 @@ export function player(
   slot?: Slot,
   r?: Run,
 ) {
+  const wolf = r?.fera?.frame(t) ?? -1;
   const casting = (r?.eclipse?.frame(t) ?? -1) >= 0;
   const bow =
     !casting && (slot?.id ?? k) === 2 ? archery(r, slot, dir, flip) : undefined;
@@ -136,21 +138,39 @@ export function player(
           r.talent.id,
           !!r.save.suits[r.talent.id],
           r.talent.id === 1 && r.time < r.talent.ready,
-          r.aurora?.cast
-            ? ([1, 2, 2, 2, 3, 3, 3, 3, 3, 2, 2, 1][r.aurora.frame(t)] ?? 1)
-            : 0,
+          wolf >= 0 && wolf < 11
+            ? 1
+            : r.aurora?.cast
+              ? ([1, 2, 2, 2, 3, 3, 3, 3, 3, 2, 2, 1][r.aurora.frame(t)] ?? 1)
+              : 0,
         )
       : hero;
   const sx = 24 * f,
     sy = 32 * (frame < 0 && dir === 0 ? 3 : dir);
   const pose = r?.tralha?.frame(t) ?? -1,
-    dip = recoil[pose] || brace[r?.aurora?.frame(t) ?? -1] || 0;
+    dip = dips[wolf] || recoil[pose] || brace[r?.aurora?.frame(t) ?? -1] || 0;
   if (dip) {
     // Keep the original contact pixels of the boots and the current stride.
     g.drawImage(body, sx, sy + 23, 24, 9, -12, -7, 24, 9);
     const height = r?.aurora?.cast ? 24 - Math.max(0, dip - 1) : 24;
     g.drawImage(body, sx, sy, 24, height, -12, -30 + dip, 24, height);
   } else g.drawImage(body, sx, sy, 24, 32, -12, -30, 24, 32);
+  if (wolf >= 0 && wolf < 11 && dir !== 1) {
+    const closed = wolf === 5;
+    for (const x of dir === 2 ? [4] : [-4, 3]) {
+      if (closed) {
+        g.fillStyle = "#301938";
+        g.fillRect(x - 1, -18 + dip, 4, 3);
+        g.fillStyle = "#df364d";
+        g.fillRect(x, -17 + dip, 2, 1);
+      } else if (wolf === 6 || wolf === 7) {
+        g.fillStyle = "#f54a47";
+        g.fillRect(x - 1, -18, 4, 2);
+        g.fillStyle = "#fff6ac";
+        g.fillRect(x, -18, 2, 2);
+      }
+    }
+  }
   if (pose >= 0 && dir === 0) {
     if (pose <= 1) {
       g.fillStyle = "#452037";
@@ -764,7 +784,8 @@ export class View {
         !r.aurora.cast &&
         r.eclipse.frame(t) < 0 &&
         r.rasante.frame(t) < 0 &&
-        !r.colo.cast
+        !r.colo.cast &&
+        !r.fera.cast
       ) {
         drawHero();
       }
@@ -820,7 +841,7 @@ export class View {
       }
     const hawkActive = r.rasante.frame(t) >= 0;
     const eclipseActive =
-      r.eclipse.frame(t) >= 0 || hawkActive || !!r.colo.cast;
+      r.eclipse.frame(t) >= 0 || hawkActive || !!r.colo.cast || !!r.fera.cast;
     // Hostile shots stay above the grimoire. Allied weapons stay under the casting pose.
     const shots = (hostile: boolean) => {
       for (const b of r.shots) {
@@ -1087,7 +1108,8 @@ export class View {
     if (eclipseActive) {
       g.save();
       g.translate(round(p.x), round(p.y));
-      if (r.colo.cast) cradle(g, r);
+      if (r.fera.cast) howling(g, r, () => drawHero(false));
+      else if (r.colo.cast) cradle(g, r);
       else if (hawkActive) swoop(g, r, () => drawHero(false));
       else conjure(g, r, () => player(g, t, k, r.dir, r.face, -1, lead, r));
       g.restore();

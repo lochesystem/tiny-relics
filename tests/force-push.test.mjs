@@ -521,3 +521,248 @@ test("Domador • as sete formas têm camadas completas e palmas compactadas", (
     assert.deepEqual([png.width, png.height], [w, h]);
   }
 });
+
+import { poses as wolfPoses } from "../src/fera.ts";
+for (const hz of [20, 30, 60, 120])
+  test("Fera • impulso único, fronteiras e abrigo a " + hz + " Hz", () => {
+    const r = stage(5, 5),
+      s = r.fera,
+      sounds = [];
+    r.sound = (id) => sounds.push(id);
+    assert.equal(s, r.special);
+    const dead = mob(r, 46),
+      outside = mob(r, -46.01),
+      edge = mob(r, 0, 192),
+      far = mob(r, 0, -192.01),
+      elite = mob(r, 0, 21, true, 7);
+    const hp = elite.hp;
+    assert.ok(s.request(r));
+    assert.ok(!s.request(r));
+    tick(r, Math.floor(hz * 0.37), hz);
+    assert.equal(s.spent, 0);
+    assert.ok(dead.hp > 0);
+    tick(r, Math.ceil(0.4 * hz) - Math.floor(0.37 * hz), hz);
+    assert.equal(s.spent, 1);
+    assert.equal(s.lastClear, 1);
+    assert.equal(dead.hp, 0);
+    const origin = { ...s.wave.origin };
+    r.mode = "level";
+    const t = r.time;
+    tick(r, hz, hz);
+    check(r.time, t);
+    r.mode = "play";
+    tick(r, Math.floor(0.68 * hz), hz, 1, 0);
+    assert.deepEqual(s.wave.origin, origin);
+    assert.equal(s.lastPush, 2);
+    assert.ok(outside.x < r.p.x - 150 && edge.y > 1000);
+    check(far.y, 740 - 192.01);
+    assert.equal(elite.hp, hp);
+    tick(r, hz, hz);
+    assert.ok(!s.cast && !s.wave);
+    assert.equal(s.lastPush, 2);
+    assert.deepEqual(
+      sounds.filter((x) =>
+        ["bainha", "folego", "uivo", "impulso", "fivela"].includes(x),
+      ),
+      ["bainha", "folego", "uivo", "impulso", "fivela"],
+    );
+  });
+test("Fera • todos os marcos e inversão súbita sem trocar o chifre", () => {
+  const r = stage(5, 5),
+    s = r.fera;
+  r.dir = 2;
+  r.face = -1;
+  const e = mob(r, 50);
+  assert.ok(s.request(r));
+  for (let i = 0; i < 12; i++) {
+    r.time = 20 + wolfPoses[i] / 1000;
+    r.face = -r.face;
+    s.step(r);
+    assert.equal(s.frame(r.time), i);
+    assert.equal(s.cast.face, -1);
+    assert.equal(s.contact(r.time, e), i < 9);
+    assert.equal(s.frame(20 + (wolfPoses[i + 1] - 0.01) / 1000), i);
+  }
+  r.time = 21.28;
+  s.step(r);
+  assert.ok(!s.cast);
+  assert.equal(s.frame(r.time), -1);
+});
+test("Fera • giro no impacto fixa o centro real e respeita parede e esquina", () => {
+  const r = stage(5, 5),
+    s = r.fera,
+    e = mob(r, 44),
+    q = mob(r, 0, 44),
+    d = mob(r, -27);
+  r.obstacles.push({ ...pt(r, 21), r: 6 }, { ...pt(r, 0, 20), r: 6 });
+  assert.ok(s.request(r));
+  r.p.x -= 1;
+  r.time += 0.38;
+  s.step(r);
+  assert.equal(d.hp, 0);
+  assert.ok(e.hp && q.hp);
+  assert.deepEqual(s.wave.origin, { x: 539, y: 740 });
+  assert.equal(s.lastClear, 1);
+});
+test("Fera • ameaça e cancelamento com ou sem contato", () => {
+  for (const saved of [false, true]) {
+    const r = stage(18, 5),
+      s = r.fera,
+      e = mob(r, 54.1);
+    assert.ok(!s.request(r));
+    e.x = r.p.x + 54;
+    assert.ok(s.request(r));
+    if (saved) assert.ok(s.contact(r.time, e));
+    e.hp = 0;
+    r.time += 0.38;
+    s.step(r);
+    assert.equal(s.spent, +saved);
+    assert.equal(s.charges, 2 - Number(saved));
+    assert.equal(!!s.wave, saved);
+  }
+});
+test("Fera • projéteis comuns rápidos, perigo especial, elite, chefe e fim do abrigo", () => {
+  const r = stage(5, 5),
+    s = r.fera,
+    e = mob(r, 18),
+    boss = { k: 8 },
+    elite = mob(r, -20, 0, true);
+  assert.ok(s.request(r));
+  assert.ok(!s.contact(r.time, elite));
+  const shot = { ...pt(r, 77), source: e, k: -1 },
+    from = pt(r, -70);
+  for (const patch of [
+    { source: elite },
+    { source: boss },
+    { source: undefined },
+    { k: -3 },
+    { insignia: 0 },
+    { k: 0 },
+  ])
+    assert.ok(!s.intercept(r, { ...shot, ...patch }, from));
+  assert.ok(!s.intercept(r, { ...shot, ...pt(r, 77, -30) }, pt(r, -70, -30)));
+  for (const k of [-1, -2]) assert.ok(s.intercept(r, { ...shot, k }, from));
+  r.time += 0.71;
+  assert.ok(!s.intercept(r, shot, from));
+  assert.equal(s.blocked, 2);
+});
+test("Fera • bloqueio antes do chefe, infinito, ritual, morte e Ceifador", () => {
+  for (const patch of [
+    { time: 538.72 },
+    { infinite: { cycle: 0 }, time: 239 },
+    { ritual: {} },
+    { reaper: {} },
+    { boss: {} },
+    { hp: 0 },
+  ]) {
+    const r = stage(5, 5),
+      s = r.fera;
+    mob(r, 32);
+    Object.assign(r, patch);
+    assert.ok(!s.request(r));
+    assert.equal(s.charges, 1);
+  }
+  for (const patch of [{ ritual: {} }, { hp: 0 }, { boss: {} }]) {
+    const r = stage(5, 5),
+      s = r.fera;
+    mob(r, 32);
+    assert.ok(s.request(r));
+    r.time += 0.38;
+    s.step(r);
+    Object.assign(r, patch);
+    s.step(r);
+    assert.ok(!s.wave && !s.cast);
+  }
+});
+test("Fera • duas cargas e trava de 30 segundos", () => {
+  const r = stage(4, 5),
+    s = r.fera;
+  mob(r, 30);
+  assert.equal(s.charges, 0);
+  r.lv = 5;
+  s.grant(r);
+  assert.equal(s.charges, 1);
+  assert.ok(s.request(r));
+  r.time += 0.4;
+  s.step(r);
+  r.time += 1;
+  s.step(r);
+  r.lv = 18;
+  s.grant(r);
+  mob(r, 30);
+  assert.equal(s.charges, 1);
+  r.time = 49.99;
+  assert.ok(!s.request(r));
+  r.time = 50;
+  assert.ok(s.request(r));
+  r.time += 0.4;
+  s.step(r);
+  r.time = 260;
+  s.step(r);
+  assert.equal(s.charges, 0);
+  assert.equal(s.spent, 2);
+});
+for (const fraction of [0.49, 0.5, 0.51])
+  test(
+    "Fera • eliminação sem cura, saque ou progresso a " + fraction * 100 + "%",
+    () => {
+      const r = stage(5, 5),
+        s = r.fera;
+      r.hp = r.max * fraction;
+      const h = r.talent;
+      const stats = () =>
+        JSON.stringify([
+          r.hp,
+          h.healed,
+          h.drains,
+          h.impacts,
+          r.save.seals,
+          r.kills,
+          r.xp,
+          r.coins,
+          r.chests,
+          r.drops,
+          r.damage,
+          r.save.kills,
+        ]);
+      r.drops.push({ ...pt(r, 200), value: 1 });
+      const before = stats();
+      mob(r, 30);
+      mob(r, -31);
+      mob(r, 0, -40);
+      mob(r, 0, 78);
+      assert.ok(s.request(r));
+      tick(r, 80);
+      assert.equal(s.lastClear, 3);
+      assert.equal(s.lastPush, 1);
+      assert.equal(stats(), before);
+    },
+  );
+test("Fera • 72 células por camada, 12 poses únicas e margem de dois pixels", () => {
+  for (const layer of ["front", "back"]) {
+    const { width, height, data } = PNG.sync.read(
+      readFileSync("src/fera-" + layer + ".png"),
+    );
+    assert.deepEqual([width, height], [512, 2016]);
+    for (let group = 0; group < 6; group++) {
+      const unique = new Set();
+      for (let n = 0; n < 12; n++) {
+        const pixels = [];
+        for (let y = 0; y < 112; y++)
+          for (let x = 0; x < 128; x++) {
+            const index =
+              4 *
+              ((group * 336 + Math.floor(n / 4) * 112 + y) * width +
+                (n % 4) * 128 +
+                x);
+            if (!data[index + 3]) continue;
+            assert.ok(x >= 2 && x <= 125 && y >= 2 && y <= 109);
+            pixels.push(x, y, data[index], data[index + 1]);
+          }
+        if (layer === "back") assert.ok(pixels.length > 50);
+        unique.add(pixels.join(","));
+      }
+      if (layer === "back") assert.equal(unique.size, 12);
+    }
+  }
+});

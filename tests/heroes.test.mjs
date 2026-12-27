@@ -249,3 +249,31 @@ test("Herdeiro • eco atrasado no ponto do ataque, acerto único por gesto", ()
   r.clearArena();
   assert.ok(!h.echo);
 });
+
+test("Amaldiçoado • golpe da arma durante o rugido usa uma única drenagem e para na metade", () => {
+  for (const blocked of [true, false]) {
+    const { r, h, e } = arena(5);
+    r.time = 30;
+    r.lv = 5;
+    r.fera.grant(r);
+    r.hp = 0.49 * r.max;
+    if (blocked) r.pacts.id = 0;
+    Object.assign(e, { x: r.p.x + 90, y: r.p.y, hp: 1000 });
+    Object.assign(r.spawn(0), { x: r.p.x + 25, y: r.p.y });
+    assert.ok(r.fera.request(r));
+    r.time += 0.38;
+    r.fera.step(r);
+    assert.equal(r.fera.lastClear, 1);
+    assert.equal(r.pacts.drained, 0);
+    assert.equal(h.drains.length, 0);
+    assert.equal(h.healed, 0);
+    r.hit(e, 100);
+    assert.equal(h.drains.length, blocked ? 0 : 1);
+    assert.ok(
+      Math.abs(r.hp - r.max * (blocked ? 0.57 : 0.5)) < 1e-8,
+      JSON.stringify([blocked, r.hp, r.max, h.drains, e.hp]),
+    );
+    r.hit(e, 100);
+    assert.equal(h.drains.length, blocked ? 0 : 1);
+  }
+});

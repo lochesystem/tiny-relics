@@ -121,6 +121,7 @@ export function body(
   row: number,
   f: number,
   alt: boolean,
+  pulling = false,
 ) {
   const i = id - 2,
     side = row === 2,
@@ -157,7 +158,7 @@ export function body(
       11 + lag,
       "...kkk.../..kcmkk../.kccmmk../.kcmjjk../.kcmjmk../kccmjjk../kcmjmk.../kmjmk..../kjmk...../kjk....../kk.......",
     );
-  if (id === 3 || id === 5)
+  if (id === 3 || (id === 5 && !pulling))
     p(
       0,
       15 + lag,
@@ -185,7 +186,7 @@ export function body(
       "..kkkkkkkk../.kgoyyygook./kygggggggoek/kgnoooooonok/kooggwyggook/konnoognnnok/koooooooonok/konnnnnnnnok/.kkkkkkkkkk.",
     );
   if (!side) {
-    p(3, 16 + Math.trunc(stride / 2), sleeve);
+    if (!pulling) p(3, 16 + Math.trunc(stride / 2), sleeve);
     p(16, 16 - Math.trunc(stride / 2), flip(sleeve));
   }
   if (id === 2) {
@@ -376,7 +377,7 @@ kskkvrrksskrvvkksk
 ....kkkkkkkkkk....`,
     );
     p(4, 15, "kkrrrvvvrrrnnnkk/.krvvrrrrrnnnnk./..knnrrgggrrnk..");
-    if (alt) p(9, 16, "..w../.wwa./wagaw/.awa./..a..");
+    if (alt && !pulling) p(9, 16, "..w../.wwa./wagaw/.awa./..a..");
     p(
       2,
       1,
