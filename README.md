@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Onda de impacto • Twin Tails • 0.9.9**
+
+O Portão da Aurora do Cavaleiro elimina inimigos comuns na passagem. Tanto o escudo quanto A Última Tralha do Aventureiro lançam uma onda circular para afastar os demais. [Veja os dois especiais em combate](docs/especiais/force-push/README.md).
+
 **A arte do combate • Twin Tails • 0.9.0**
 
 Arco com empunhadura e mira próprias, três elites redesenhadas e novos impactos das armas clássicas. [Inventário e testes](docs/0.9.0-validacao.md).
