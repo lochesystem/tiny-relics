@@ -1557,7 +1557,7 @@ function begin() {
     icon(selected) +
     "</span>" +
     '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="belt"></div><button hidden id="visit" data-a="visit">Mercado</button><div id="oath"></div><div id="boss"></div><div id="arrival"></div><div id="toast"></div><div id="coach" hidden></div>';
-  if (run.talent.id === 0) {
+  if (run.talent.id <= 1) {
     mountTralha(hud, () => navigate("tralha"));
     updateTralha(run, input);
   }
@@ -1963,7 +1963,8 @@ const firstTalent = 49,
   firstClassic = firstSovereign + 12,
   archerStudy = firstClassic + 29,
   lionStudy = archerStudy + 1,
-  studyTotal = lionStudy + 1;
+  gateStudy = lionStudy + 1,
+  studyTotal = gateStudy + 1;
 function resetCombat() {
   if (demoId >= firstClassic) {
     const n = demoId - firstClassic,
@@ -1973,13 +1974,34 @@ function resetCombat() {
     view.cy = 240;
     const r = (studyRun = new Run(
       id,
-      { ...fresh(), shake: false, text: false },
+      {
+        ...fresh(),
+        hero: demoId === gateStudy ? 1 : 0,
+        shake: false,
+        text: false,
+      },
       [],
       sfx,
       0,
     ));
     r.enemies = [];
     r.need = r.nextElite = r.nextWave = r.nextChest = r.spawnIn = 1e6;
+    if (demoId === gateStudy) {
+      r.lv = 5;
+      r.aurora.grant(r);
+      r.build.slots[0].cooldown = 4;
+      for (const dx of [18, 38, 58, 78])
+        for (const dy of [-14, 1, 16]) {
+          Object.assign(r.spawn((dx + dy + 15) % 3), {
+            x: r.p.x + dx,
+            y: r.p.y + dy,
+            cd: 10,
+            v: 0,
+          });
+        }
+      studyStep = 0;
+      return;
+    }
     if (demoId === lionStudy) {
       r.lv = 5;
       r.tralha.grant(r);
@@ -2151,33 +2173,35 @@ function combatPage(idx = 2) {
   const i = demoId;
   const n = i - firstClassic;
   const titleText =
-    i === lionStudy
-      ? "A Última Tralha"
-      : i === archerStudy
-        ? "Flecha de brasa"
-        : n >= 24
-          ? fusions[n - 24][0]
-          : n >= 12
-            ? evolutions[n - 12][0]
-            : n >= 0
-              ? weapons[n].name
-              : i >= firstSovereign
-                ? studyRun.ritual!.name
-                : i >= firstTalent
-                  ? heroes[i - firstTalent][1]
-                  : i >= 40
-                    ? fusions[i - 25][0]
-                    : i >= 33
-                      ? evolutions[i - 17][0]
-                      : i >= 26
-                        ? weapons[i - 10].name
-                        : i < 4
-                          ? weapons[12 + i].name
-                          : i < 8
-                            ? evolutions[i + 8][0]
-                            : i < 18
-                              ? fusions[i - 3][0]
-                              : curses[i - 18][0];
+    i === gateStudy
+      ? "Portão da Aurora"
+      : i === lionStudy
+        ? "A Última Tralha"
+        : i === archerStudy
+          ? "Flecha de brasa"
+          : n >= 24
+            ? fusions[n - 24][0]
+            : n >= 12
+              ? evolutions[n - 12][0]
+              : n >= 0
+                ? weapons[n].name
+                : i >= firstSovereign
+                  ? studyRun.ritual!.name
+                  : i >= firstTalent
+                    ? heroes[i - firstTalent][1]
+                    : i >= 40
+                      ? fusions[i - 25][0]
+                      : i >= 33
+                        ? evolutions[i - 17][0]
+                        : i >= 26
+                          ? weapons[i - 10].name
+                          : i < 4
+                            ? weapons[12 + i].name
+                            : i < 8
+                              ? evolutions[i + 8][0]
+                              : i < 18
+                                ? fusions[i - 3][0]
+                                : curses[i - 18][0];
   page(
     "effects",
     tag(
@@ -2191,32 +2215,35 @@ function combatPage(idx = 2) {
         "Vésper",
         "Esqueleto arqueiro",
         "Especial do Aventureiro",
+        "Especial do Cavaleiro",
       ][
-        i === lionStudy
-          ? 8
-          : i === archerStudy
-            ? 7
-            : n >= 0
-              ? Math.floor(n / 12)
-              : i >= firstSovereign
-                ? i < firstSovereign + 6
-                  ? 5
-                  : 6
-                : i >= firstTalent
-                  ? 4
-                  : i >= 40
-                    ? 2
-                    : i >= 33
-                      ? 1
-                      : i >= 26
-                        ? 0
-                        : i < 4
+        i === gateStudy
+          ? 9
+          : i === lionStudy
+            ? 8
+            : i === archerStudy
+              ? 7
+              : n >= 0
+                ? Math.floor(n / 12)
+                : i >= firstSovereign
+                  ? i < firstSovereign + 6
+                    ? 5
+                    : 6
+                  : i >= firstTalent
+                    ? 4
+                    : i >= 40
+                      ? 2
+                      : i >= 33
+                        ? 1
+                        : i >= 26
                           ? 0
-                          : i < 8
-                            ? 1
-                            : i < 18
-                              ? 2
-                              : 3
+                          : i < 4
+                            ? 0
+                            : i < 8
+                              ? 1
+                              : i < 18
+                                ? 2
+                                : 3
       ] +
         " • " +
         (i + 1) +
@@ -2247,10 +2274,11 @@ function animateCombat(dt: number) {
       resetCombat();
     const r = studyRun;
     if (demoId >= firstClassic) {
+      if (demoId === gateStudy && studyStep === 94) r.aurora.request(r, 1, 0);
       if (demoId === lionStudy && studyStep === 94) r.tralha.request(r);
       r.stepGame(
         1 / 60,
-        demoId === lionStudy && studyStep > 96 && studyStep < 148 ? 1 : 0,
+        demoId >= lionStudy && studyStep > 96 && studyStep < 148 ? 1 : 0,
         0,
       );
       studyStep++;
@@ -2302,7 +2330,7 @@ function animateCombat(dt: number) {
     studyStep++;
   }
   const c = $("arenaStudy") as HTMLCanvasElement;
-  if (demoId === lionStudy && c.height < 180) c.height = 180;
+  if (demoId >= lionStudy && c.height < 180) c.height = 180;
   const g = c.getContext("2d")!;
   g.imageSmoothingEnabled = false;
   view.draw(g, studyRun, c.width, c.height, dt);
@@ -2939,8 +2967,10 @@ function navigate(a: string) {
       input.bind === -1 &&
       run?.mode === "play" &&
       (!guiding || $("coach")?.hidden)
-    )
-      run.tralha.request(run);
+    ) {
+      const [x, y] = input.vector();
+      run.special.request(run, x, y);
+    }
     return;
   }
   if (state === "tryout") {
@@ -3085,7 +3115,7 @@ app.addEventListener("click", (e) => {
   else if (state === "intro") action("menu");
 });
 function updateHud() {
-  if (run.talent.id === 0) updateTralha(run, input);
+  if (run.talent.id <= 1) updateTralha(run, input);
   const o = run.pacts;
   const skip = !!run.ritual?.outro && run.save.soulWins > 1;
   $("visit").hidden = !skip && !o.nearby(run);

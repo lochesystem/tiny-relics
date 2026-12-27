@@ -1,3 +1,4 @@
+import { seal, prepareGate } from "./auroraArt.ts";
 import chips from "./tralha-flecks.png?inline";
 import back from "./tralha-back.png?inline";
 import front from "./tralha-front.png?inline";
@@ -15,6 +16,7 @@ export const sparks = load(chips),
   emblem = load(icon);
 export async function tralhaReady() {
   await Promise.all([
+    prepareGate(),
     sparks.decode(),
     plates.decode(),
     glove.decode(),
@@ -121,8 +123,9 @@ export function mountTralha(hud: HTMLElement, act: () => void) {
 export function updateTralha(r: Run, input: Input) {
   const el = document.getElementById("tralha");
   if (!el) return;
-  const s = r.tralha,
-    locked = s.locked(r, 0.94),
+  const knight = r.talent.id === 1;
+  const s = r.special,
+    locked = s.locked(r, knight ? 0.96 : 0.94),
     wait = Math.max(0, Math.ceil(s.readyAt - r.time)),
     left = s.charges;
   const side =
@@ -157,9 +160,13 @@ export function updateTralha(r: Run, input: Input) {
             : input.last === "keyboard"
               ? "F"
               : "Toque";
-  const key = [label, left, locked, next, wait].join("|");
+  const key = [knight, label, left, locked, next, wait].join("|");
   if (el.dataset.state === key) return;
   el.dataset.state = key;
+  if (el.dataset.hero !== String(r.talent.id)) {
+    el.dataset.hero = String(r.talent.id);
+    el.querySelector("img")!.src = knight ? seal.src : icon;
+  }
   el.classList.toggle("blocked", locked);
   el.classList.toggle("ready", !locked && left > 0 && !wait);
   el.querySelectorAll("b").forEach((b, i) =>
@@ -170,6 +177,9 @@ export function updateTralha(r: Run, input: Input) {
     !locked && s.granted === 1 ? next : "";
   el.setAttribute(
     "aria-label",
-    "A Última Tralha · " + left + " de 2 · " + label,
+    (knight ? "Portão da Aurora · " : "A Última Tralha · ") +
+      left +
+      " de 2 · " +
+      label,
   );
 }

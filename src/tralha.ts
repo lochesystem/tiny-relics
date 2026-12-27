@@ -1,3 +1,4 @@
+import { Rescue } from "./rescue.ts";
 import type { Run, Point, Enemy, Shot } from "./run.ts";
 
 export const poses = [
@@ -13,58 +14,20 @@ const epsilon = 1e-8;
 type Cast = { start: number; origin?: Point; protectedHit: boolean };
 
 // Lives exclusively on Run. Keep the same counters on revive and cycle change.
-export class Tralha {
-  granted = 0;
-  spent = 0;
-  firstAt = Infinity;
-  secondAt = 240;
-  readyAt = 0;
-  cast?: Cast;
+export class Tralha extends Rescue<Cast> {
   lastClear = 0;
-  get charges() {
-    return this.granted - this.spent - Number(!!this.cast && !this.cast.origin);
-  }
-  locked(r: Run, lead = 0) {
-    if (r.boss || r.reaper || r.ritual || (r.encounter && !r.cleared))
-      return true;
-    const loop = r.infinite;
-    if (loop) return !loop.boss && r.time - loop.cycle + lead >= 240 - epsilon;
-    return r.time + lead >= (r.cleared ? 900 : 540) - epsilon;
-  }
-  grant(r: Run) {
-    if (r.talent.id !== 0 || r.mode !== "play" || r.lv < 5) return;
-    if (!Number.isFinite(this.firstAt)) {
-      this.firstAt = r.time;
-      if (r.time >= 240) this.secondAt = r.time + 30;
-    }
-    if (this.locked(r)) return;
-    if (!this.granted) this.granted = 1;
-    if (this.granted === 1 && (r.lv >= 18 || r.time + epsilon >= this.secondAt))
-      this.granted = 2;
+  constructor() {
+    super(0);
   }
   request(r: Run) {
-    if (r.mode !== "play" || r.talent.id !== 0 || r.hp <= 0 || this.cast)
-      return false;
-    const reject = (msg: string) => {
-      r.say(msg);
-      return false;
-    };
-    if (this.locked(r, 0.94)) return reject("Chefe em combate");
-    if (!this.charges)
-      return reject(
-        this.granted === 0
-          ? "Libera no nível 5"
-          : this.granted === 1
-            ? "Aguarde a segunda carga"
-            : "Sem cargas",
-      );
-    if (r.time + epsilon < this.readyAt)
-      return reject("Aguarde " + Math.ceil(this.readyAt - r.time) + " s");
+    if (!this.available(r, 0.94)) return false;
     if (
       !r.enemies.some((e) => ordinary(e) && e.hp > 0 && inside(r.p, e)) &&
       !r.shots.some((b) => bullet(b) && b.life > 0 && inside(r.p, b))
-    )
-      return reject("Sem ameaça próxima");
+    ) {
+      r.say("Sem ameaça próxima");
+      return false;
+    }
     this.cast = { start: r.time, protectedHit: false };
     r.sound("trava");
     return true;

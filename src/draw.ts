@@ -1,3 +1,4 @@
+import { brace, gateLayer, shoeMarks } from "./auroraArt.ts";
 import { layer, recoil } from "./tralhaArt.ts";
 import { cinder } from "./cinder.ts";
 import { contactCel } from "./contactArt.ts";
@@ -121,16 +122,20 @@ export function player(
           r.talent.id,
           !!r.save.suits[r.talent.id],
           r.talent.id === 1 && r.time < r.talent.ready,
+          r.aurora?.cast
+            ? ([1, 2, 2, 2, 3, 3, 3, 3, 3, 2, 2, 1][r.aurora.frame(t)] ?? 1)
+            : 0,
         )
       : hero;
   const sx = 24 * f,
     sy = 32 * (frame < 0 && dir === 0 ? 3 : dir);
   const pose = r?.tralha?.frame(t) ?? -1,
-    dip = recoil[pose] || 0;
+    dip = recoil[pose] || brace[r?.aurora?.frame(t) ?? -1] || 0;
   if (dip) {
     // Keep the original contact pixels of the boots and the current stride.
     g.drawImage(body, sx, sy + 23, 24, 9, -12, -7, 24, 9);
-    g.drawImage(body, sx, sy, 24, 24, -12, -30 + dip, 24, 24);
+    const height = r?.aurora?.cast ? 24 - Math.max(0, dip - 1) : 24;
+    g.drawImage(body, sx, sy, 24, height, -12, -30 + dip, 24, height);
   } else g.drawImage(body, sx, sy, 24, 32, -12, -30, 24, 32);
   if (pose >= 0 && dir === 0) {
     if (pose <= 1) {
@@ -479,6 +484,7 @@ export class View {
     };
     tideFx(g, r, false);
     ground(g, r);
+    if (detailed && r.aurora.cast) shoeMarks(g, r);
     if (r.pacts.id === 3)
       for (const d of [-1, 1]) {
         g.save();
@@ -715,9 +721,17 @@ export class View {
           g.globalAlpha = 0.75;
           drawMob();
         }
-      } else {
+      } else if (!r.aurora.cast) {
         drawHero();
       }
+      g.restore();
+    }
+    if (r.aurora.cast) {
+      g.save();
+      g.translate(round(p.x), round(p.y));
+      gateLayer(g, r, false);
+      drawHero(false);
+      gateLayer(g, r, true);
       g.restore();
     }
     this.map.draw(g, l, top, w, h, t, detailed);
@@ -879,6 +893,17 @@ export class View {
       g.save();
       g.globalAlpha =
         min(1, (1 - u) * 3) * (b && f.kind !== "number" ? 0.57 : 1);
+      if (r.aurora.cast) {
+        const age = t - r.aurora.cast.start;
+        const weight = Math.max(
+          0,
+          Math.min(1, (age - 0.09) / 0.06, (0.72 - age) / 0.14),
+        );
+        if (f.kind === "slash" || f.kind === "surf")
+          g.globalAlpha *= 1 - 0.72 * weight;
+        if (f.kind === "burst" && f.style < 100)
+          g.globalAlpha *= 1 - 0.48 * weight;
+      }
       if (f.kind === "release" || f.kind === "impact") {
         blit(g, cinder(f.kind, pose), x, y, 48, f.a);
       } else if (f.kind === "surf") {
@@ -1021,6 +1046,7 @@ export class View {
       g.translate(round(p.x), round(p.y));
       drawHero(false);
       if (r.tralha.cast) layer(g, r, true);
+      if (r.aurora.cast) gateLayer(g, r, true);
       g.restore();
     }
     signals(g, r);

@@ -1,0 +1,292 @@
+{
+  "title": "Portão da Aurora",
+  "durationMs": 960,
+  "activeMs": [
+    150,
+    480
+  ],
+  "protectionMs": 800,
+  "atlas": "src/aurora-gate.png",
+  "cell": [
+    128,
+    96
+  ],
+  "pivot": [
+    64,
+    66
+  ],
+  "views": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NO",
+    "O",
+    "SO"
+  ],
+  "viewOffsetY": 288,
+  "costumes": [
+    "Cavaleiro",
+    "Sentinela Solar"
+  ],
+  "costumeOffsetX": 512,
+  "composedCell": [
+    192,
+    192
+  ],
+  "frames": [
+    {
+      "frame": 1,
+      "startMs": 0,
+      "durationMs": 50,
+      "source": [
+        0,
+        0,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        70
+      ],
+      "composedSource": [
+        0,
+        0,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 2,
+      "startMs": 50,
+      "durationMs": 50,
+      "source": [
+        128,
+        0,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        70
+      ],
+      "composedSource": [
+        192,
+        0,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 3,
+      "startMs": 100,
+      "durationMs": 50,
+      "source": [
+        256,
+        0,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        70
+      ],
+      "composedSource": [
+        384,
+        0,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 4,
+      "startMs": 150,
+      "durationMs": 60,
+      "source": [
+        384,
+        0,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        70
+      ],
+      "composedSource": [
+        576,
+        0,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 5,
+      "startMs": 210,
+      "durationMs": 80,
+      "source": [
+        0,
+        96,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        70
+      ],
+      "composedSource": [
+        0,
+        192,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 6,
+      "startMs": 290,
+      "durationMs": 90,
+      "source": [
+        128,
+        96,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        75
+      ],
+      "composedSource": [
+        192,
+        192,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 7,
+      "startMs": 380,
+      "durationMs": 100,
+      "source": [
+        256,
+        96,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        81
+      ],
+      "composedSource": [
+        384,
+        192,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 8,
+      "startMs": 480,
+      "durationMs": 100,
+      "source": [
+        384,
+        96,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        88
+      ],
+      "composedSource": [
+        576,
+        192,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 9,
+      "startMs": 580,
+      "durationMs": 100,
+      "source": [
+        0,
+        192,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        94
+      ],
+      "composedSource": [
+        0,
+        384,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 10,
+      "startMs": 680,
+      "durationMs": 110,
+      "source": [
+        128,
+        192,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        101
+      ],
+      "composedSource": [
+        192,
+        384,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 11,
+      "startMs": 790,
+      "durationMs": 90,
+      "source": [
+        256,
+        192,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        108
+      ],
+      "composedSource": [
+        384,
+        384,
+        192,
+        192
+      ]
+    },
+    {
+      "frame": 12,
+      "startMs": 880,
+      "durationMs": 80,
+      "source": [
+        384,
+        192,
+        128,
+        96
+      ],
+      "heroFeet": [
+        96,
+        114
+      ],
+      "composedSource": [
+        576,
+        384,
+        192,
+        192
+      ]
+    }
+  ]
+}

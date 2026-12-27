@@ -42,6 +42,7 @@ function knight(
   swing: number,
   alt: boolean,
   lowered = false,
+  released = 0,
 ) {
   const side = dir === 2,
     back = dir === 1;
@@ -123,6 +124,40 @@ kdbkkblwwlbkkbdk
       y + 2,
       "y.................y\ngy...............yg\n.ggy...........ygg.\n..kg...........gk..",
     );
+  if (released) {
+    const brace = released === 2,
+      out = released === 3;
+    const glove = brace
+      ? `...kkk...
+..kalak..
+.kalbbdk.
+kggygobdk
+kllbbdddk
+kabdkdkdk
+.kbdbbdk.
+..kkkkk..`
+      : out
+        ? `...kkkk..
+..kylabk.
+kkgllbbdk
+kalbkkdkk
+kbbkbbdk.
+kdkkdkdk.
+.kk.kkk..`
+        : `..kkk..
+.kalabk
+kalbbdk
+klbbbdk
+.kdkdk.
+.kygok.
+..kkk..`;
+    draw(
+      side ? 15 : back ? 14 : 1,
+      y + (brace ? 11 : out ? 10 : 12) + swing,
+      glove,
+    );
+    return;
+  }
   if (!back)
     draw(
       side ? 15 : 1,
@@ -138,8 +173,8 @@ kdbkkblwwlbkkbdk
 }
 import { hero as baseHero } from "./actorImages";
 const sheets = new Map<string, HTMLCanvasElement>();
-export function sheet(id: number, alt = false, lowered = false) {
-  const key = id + "-" + alt + "-" + lowered;
+export function sheet(id: number, alt = false, lowered = false, released = 0) {
+  const key = id + "-" + alt + "-" + lowered + "-" + released;
   const existing = sheets.get(key);
   if (existing) return existing;
   const c = document.createElement("canvas");
@@ -235,7 +270,8 @@ kkkkk`,
           3 + bob,
           "g......y......g\nyg....ywy....gy\nogggggyaggggggo\n.kgooottooogok.\n..kkkkkkkkkkk..",
         );
-      } else if (id === 1) knight(draw, dir, f, bob, swing, alt, lowered);
+      } else if (id === 1)
+        knight(draw, dir, f, bob, swing, alt, lowered, released);
       else body(draw, id, row, f, alt);
     }
   if (!id) {

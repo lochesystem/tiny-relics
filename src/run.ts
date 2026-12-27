@@ -1,3 +1,4 @@
+import { Aurora } from "./aurora.ts";
 import { Tralha } from "./tralha.ts";
 import { SandTrail } from "./sandTrail.ts";
 import { Talent } from "./heroes.ts";
@@ -129,6 +130,10 @@ const move = (p: Point, a: number, d: number) => {
 };
 export class Run {
   talent: Talent;
+  readonly aurora = new Aurora();
+  get special() {
+    return this.talent.id === 1 ? this.aurora : this.tralha;
+  }
   readonly tralha = new Tralha();
   private readonly discard = (b: Shot) => this.recycle(b);
   private readonly random: () => number;
@@ -453,6 +458,7 @@ export class Run {
   }
   clearArena() {
     this.tralha.cast = undefined;
+    this.aurora.cast = undefined;
     this.talent.echo = undefined;
     this.talent.bossHits = 0;
     this.talent.volleys = [];
@@ -750,6 +756,7 @@ export class Run {
     this.effect(this.p, "number", "#ff8581", 0.6, 0, 0, "−" + hit);
     if (!this.hp) {
       this.tralha.cast = undefined;
+      this.aurora.cast = undefined;
       if (this.reaper && this.ritual?.rescue) {
         this.ritual.rescue = false;
         this.inv = 2;
@@ -1646,6 +1653,7 @@ export class Run {
     const before = k < 0 ? { x: b.x, y: b.y } : p;
     move(b, b.a, b.v * dt);
     if (k < 0) {
+      if (this.aurora.intercept(this.time, b, before, dt, p)) return false;
       if (this.sea.reflect(this, b, before)) return false;
       if (dist(p, b) < 13 && this.talent.block(this, before, b)) return false;
       if (dist(p, b) < 9) {
@@ -1747,7 +1755,7 @@ export class Run {
   choose(idx: number) {
     this.talent.choice(this, idx);
     this.build.choose(this, idx);
-    this.tralha.grant(this);
+    this.special.grant(this);
   }
   offer(chest = false) {
     this.build.offer(this, chest);
@@ -1909,6 +1917,7 @@ export class Run {
   }
   summon() {
     this.tralha.cast = undefined;
+    this.aurora.cast = undefined;
     this.talent.bossHits = 0;
     this.boss = this.spawn(8, false, 123);
     this.boss.hp = this.boss.max = this.realm.hp;
@@ -2079,7 +2088,7 @@ export class Run {
       if (!grid.has(cell)) grid.set(cell, this.pool.pop() || []);
       grid.get(cell)!.push(e);
       this.solid(e);
-      if (dist(p, e) < e.r + 5 && !this.tralha.contact(this.time, e))
+      if (dist(p, e) < e.r + 5 && !this.special.contact(this.time, e))
         this.hurt(
           e.power *
             (this.inv <= 0 && e.k !== 8 && this.talent.block(this, e)
@@ -2158,6 +2167,7 @@ export class Run {
     this.toastTime -= dt;
     this.walk(dt, x, y, touchAssist);
     this.tralha.step(this, this.discard);
+    this.aurora.step(this);
     const p = this.p,
       s = this.stats;
     this.heal((dt * s[7]) / 5);

@@ -54,7 +54,7 @@ export function hall(
   return `<section class="folio hall"><header><h2>Heróis da Fogueira</h2></header>
  <div class="folioBody company"><div class="recruits">${tile}${!test && !s.soulWins && s.sinos === 31 ? '<small class="whisper">Um sino chama além da Morte.</small>' : ""}</div>
  <div class="heroCard"><div class="heroTitle">${portrait(id, alt)}<div><h2>${name}${bits & 1 ? '<em class="heroBadge" aria-label="Insígnia de maestria"></em>' : ""}</h2><b>${talent}</b></div></div>
- ${details ? `<ol>${stamps}</ol>` : `<p>${hint}${id === 0 ? "<br><b>A Última Tralha</b> · Nv. 5 · Abre espaço sem saque." : ""}</p>`}
+ ${details ? `<ol>${stamps}</ol>` : `<p>${hint}${id === 0 ? "<br><b>A Última Tralha</b> · Nv. 5 · Abre espaço sem saque." : id === 1 ? "<br><b>Portão da Aurora</b> · Nv. 5 · Abre um corredor à frente." : ""}</p>`}
  ${open ? `<button class="goals" data-a="goals"><b>${details ? "Voltar ao talento" : "Maestria · " + n + "/3"} ›</b>${details ? "" : "<span>" + (first < 0 ? "Todos os selos conquistados" : goals[first]) + "</span>"}</button>` : `<p class="requirement">Para liberar<br><strong>${req}</strong></p>`}
  ${bits & 4 ? `<button class="goals" data-a="outfit">Traje · ${alt ? goals[3] : "Original"} ⇄</button>` : ""}</div></div>
  <div class="partyFoot"><button class="btn" data-a="back">Voltar</button><button class="btn" data-a="tryHero">Experimente</button>${open ? `<button class="btn gold" data-a="acceptHero">${s.hero === id ? "Confirmar" : "Escolher"}</button>` : ""}</div></section>`;
