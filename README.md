@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Eclipse Arcano • Twin Tails • 0.9.10**
+
+A Feiticeira abre o grimório e invoca um olho celestial. A partir do nível 5, use o ícone do olho, F ou X para eliminar comuns próximos sem saque e afastar os demais. [Veja os dois trajes e os 12 quadros](docs/especiais/feiticeira/README.md).
+
 **Onda de impacto • Twin Tails • 0.9.9**
 
 O Portão da Aurora do Cavaleiro elimina inimigos comuns na passagem. Tanto o escudo quanto A Última Tralha do Aventureiro lançam uma onda circular para afastar os demais. [Veja os dois especiais em combate](docs/especiais/force-push/README.md).

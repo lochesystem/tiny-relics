@@ -1,6 +1,6 @@
 # Feiticeira · Eclipse Arcano
 
-Prévia para aprovação sobre Tiny Relics 0.9.9, commit `0423687`. A versão publicada, o APK, a progressão e os requisitos para desbloquear personagens continuam inalterados.
+Disponível na versão 0.9.10, a partir da prévia aprovada sobre a 0.9.9. O especial preserva a progressão e os requisitos de desbloqueio dos personagens.
 
 ![Feiticeira e Oráculo Lunar no quadro de máxima abertura](Eclipse-Trajes.png)
 
