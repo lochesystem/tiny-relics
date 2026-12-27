@@ -1,526 +1,269 @@
-import {
-  surface,
-  pixels,
-  ramp,
-  ink,
-  brass as B,
-  copper as C,
-  steel as S,
-  jade as J,
-  type Ctx,
-} from "./pixels.ts";
+import { surface, pixels, ramp, ink, type Ctx } from "./pixels.ts";
 import { belfry } from "./belfry.ts";
-const { cos, sin, round: R, floor: F, PI } = Math;
-const ice = ramp(
-  "17204b 233368 284881 325e95 3d70ad 578cc4 75b4dc 9fdcf2 cbf5ff f5ffff",
-);
+import { seals } from "./snow.ts";
+import { lake, drift } from "./iceLake.ts";
+const { sin, cos, round: R } = Math;
+let atlas: HTMLImageElement;
+export async function prepareIce(url: string) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  atlas = image;
+}
+// Immutable collision anchors from 0.9.12, independent of decorative RNG.
+const sites: number[][] = [
+  [91, 157, 5],
+  [100, 347, 7],
+  [109, 503, 4],
+  [92, 683, 3],
+  [105, 865, 8],
+  [112, 1012, 2],
+  [106, 1194, 5],
+  [249, 163, 3],
+  [246, 341, 8],
+  [226, 527, 6],
+  [237, 671, 5],
+  [226, 870, 2],
+  [230, 1017, 4],
+  [232, 1192, 7],
+  [227, 1367, 3],
+  [410, 178, 3],
+  [382, 350, 4],
+  [383, 516, 2],
+  [396, 677, 7],
+  [396, 853, 3],
+  [400, 1187, 0],
+  [386, 1360, 8],
+  [666, 171, 5],
+  [683, 355, 7],
+  [675, 525, 8],
+  [666, 678, 4],
+  [665, 856, 2],
+  [666, 1035, 1],
+  [682, 1187, 3],
+  [674, 1357, 7],
+  [855, 175, 5],
+  [847, 351, 4],
+  [831, 497, 0],
+  [847, 676, 3],
+  [856, 1017, 6],
+  [844, 1187, 4],
+  [856, 1364, 2],
+  [971, 175, 2],
+  [957, 342, 3],
+  [985, 526, 7],
+  [985, 699, 5],
+  [958, 847, 8],
+  [984, 1031, 3],
+  [958, 1200, 7],
+  [981, 1360, 5],
+  [428, 292, 2],
+  [644, 313, 8],
+  [535, 125, 0],
+  [698, 210, 1],
+];
+const lamps = [
+  [
+    [-17, -23],
+    [16, -23],
+  ],
+  [
+    [-22, -23],
+    [23, -23],
+  ],
+  [[0, -44]],
+  [
+    [-15, -22],
+    [16, -25],
+  ],
+  [[13, -29]],
+  [],
+  [],
+  [[0, -30]],
+  [[0, -36]],
+];
+function light(c: string) {
+  const g = surface(72),
+    glow = g.createRadialGradient(36, 36, 0, 36, 36, 36);
+  glow.addColorStop(0, c + "b5");
+  glow.addColorStop(0.27, c + "4c");
+  glow.addColorStop(1, c + "00");
+  g.fillStyle = glow;
+  g.fillRect(0, 0, 72, 72);
+  return g.canvas;
+}
 export function* heights(blue: boolean) {
   if (!blue) return yield* belfry();
-  let g = surface(1080, 1440),
-    floor = g.canvas,
-    { box, line, poly, path, oval, dot, star, gem } = pixels(g);
-  let seed = 979,
-    n = (m: number) =>
-      F(
-        ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) * m) /
-          4294967296,
-      );
-  const P = ice,
-    stamps = new Map<number, HTMLCanvasElement>(),
-    obstacles: { x: number; y: number; r: number }[] = [],
-    lights: number[][] = [];
-  box(0, 0, 1080, 1440, P[2]);
-  for (let y = 0; y < 1440; y += 2) {
-    if (y % 16 === 0) yield;
-    // Batch adjacent ice pixels of the same colour into one draw call.
-    let start = 0,
-      color = 2;
-    for (let x = 0; x < 1080; x += 3) {
-      let k =
-        sin(y * 0.025 + sin(x * 0.024)) +
-        cos(x * 0.016 - y * 0.03) +
-        sin(x * 0.004 + y * 0.038);
-      const next = k > 1.6 ? 5 : k > 0 ? 4 : k > -2 ? 3 : 2;
-      if (next !== color) {
-        if (x > start) box(start, y, x - start, 2, P[color]);
-        start = x;
-        color = next;
-      }
-    }
-    box(start, y, 1080 - start, 2, P[color]);
-  }
-  // Shadows of whales embedded below the plates.
-  for (let [x, y] of [
-    [457, 154],
-    [789, 855],
-    [312, 555],
-    [682, 1230],
-  ]) {
-    g.save();
-    g.translate(x, y);
-    g.globalAlpha = 0.55;
-    poly(
-      P[1],
-      -84,
-      13,
-      -60,
-      6,
-      -42,
-      -10,
-      -20,
-      -17,
-      10,
-      -18,
-      24,
-      -14,
-      33,
-      -6,
-      35,
-      6,
-      16,
-      10,
-      -19,
-      7,
-      -55,
-      11,
-      -60,
-      18,
-      -78,
-      22,
-      -72,
-      15,
+  const g = surface(1080, 1440),
+    floor = g.canvas;
+  const { oval, box, line } = pixels(g);
+  yield* lake(g);
+  let seed = 812;
+  const n = (m: number) =>
+    Math.floor(
+      ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296) * m,
     );
-    poly(P[1], 0, 0, -17, 20, -32, 23, -15, 6);
-    path(P[5], 2, -66, 10, -33, -2, 6, -5, 19, -2);
-    for (let i = 0; i < 7; i++) {
-      let d = -35 + i * 5;
-      path(P[5], 1, d, 4, d + 3, -6, d + 6, -11);
-    }
-    oval(19, -4, 3, 2, P[5]);
-    g.restore();
-  }
-  for (let i = 0; i < 400; i++) {
-    if (i % 20 === 0) yield;
-    let x = n(1080),
-      y = n(1440),
-      a = n(6);
-    for (let h = 0; h < 5; h++) {
-      let u = x + cos(a) * (7 + n(23)),
-        v = y + sin(a) * (5 + n(13));
-      line(x, y + 1, u, v + 1, P[5]);
-      line(x, y, u, v, P[2]);
-      if (!h) line(x, y, u + 5, v - 7, P[5]);
-      x = u;
-      y = v;
-      a += n(4) - 1.5;
-    }
-  }
-  for (let i = 0; i < 175; i++) {
-    if (i % 10 === 0) yield;
-    let x = n(1080),
-      y = n(1440);
-    for (let k = 0; k < 8; k++) {
-      let u = x + n(50),
-        v = y + n(21);
-      oval(u, v, 8 + n(25), 3 + n(7), P[6]);
-      oval(u, v - 2, 8 + n(23), 3 + n(6), P[7]);
-    }
-    for (let j = 0; j < 20; j++)
-      box(x + n(80) - 14, y + n(30) - 6, 2 + n(4), 2, P[7]);
-  }
-  for (let i = 0; i < 1400; i++) {
-    let x = n(1080),
-      y = n(1440);
-    line(x, y, x + 2 + n(20), y - 1, P[n(2) + 5]);
-  }
-  for (let [x, y, d] of [
-    [540, 240, 80],
-    [291, 611, 62],
-    [843, 516, 49],
-    [580, 863, 98],
-    [233, 1157, 55],
-    [823, 1240, 78],
-  ]) {
+  const obstacles = sites.map(([x, y]) => ({ x, y, r: 15 }));
+  const glow = [light("#ff9c36"), light("#39ecff")];
+  const stamps = new Map<number, number>();
+  for (const [x, y, id] of sites) {
+    yield;
+    stamps.set(y * 1080 + x, id);
+    const cold = id >= 7;
+    // Short shadows and a rippled mirror image that tapers into the lake.
+    oval(x + 5, y + 3, 33, 9, "#1019397f");
+    oval(x + 2, y + 1, 27, 7, "#141b38aa");
     g.save();
-    g.translate(x, y);
-    oval(0, 0, d, R(0.72 * d), P[2]);
-    oval(0, 0, d - 2, R(0.72 * d) - 2, P[3]);
-    for (let k = 0; k < 360; k++) {
-      const a = (PI * k) / 180;
-      for (let h of [d - 4, d - 15, d * 0.58]) {
-        let rad = h + (h === d - 4 && k % 5 === 0 ? -6 : 0);
-        line(
-          cos(a) * h,
-          sin(a) * h * 0.72,
-          cos(a) * rad,
-          sin(a) * rad * 0.72,
-          k % 30 === 0 ? P[8] : P[5],
-          k % 30 === 0 ? 3 : 1,
-        );
-      }
-    }
-    for (let h = 0; h < 6; h++) {
-      g.save();
-      g.scale(1, 0.72);
-      g.rotate((h * PI) / 3);
-      poly(P[5], 0, -5, d * 0.61, 0, 0, 5);
-      path(P[6], 2, 0, 0, d * 0.57, 0);
-      for (let k of [-1, 1]) line(d * 0.28, 0, d * 0.46, k * d * 0.15, P[6], 2);
-      g.restore();
-    }
-    gem(0, 0, 6, 7, J);
-    g.restore();
-  }
-  function obstacle(x: number, y: number, type: number) {
-    const m = surface(96, 108),
-      { box, dot, oval, poly, path, line, star, gem } = pixels(m);
-    m.translate(48, 96);
-    oval(2, 1, 20, 6, "#130d3655");
-    if (type === 2) {
-      // The last crossing, trapped against a pressure ridge.
-      line(-32, -13, -14, -64, P[1], 2);
-      line(-14, -64, 31, -13, P[1], 2);
-      line(2, -6, -17, -76, ink, 5);
-      line(1, -7, -18, -76, B[3], 2);
-      poly(
-        ink,
-        -32,
-        -59,
-        10,
-        -66,
-        19,
-        -33,
-        -2,
-        -27,
-        -13,
-        -33,
-        -21,
-        -26,
-        -24,
-        -37,
-        -30,
-        -35,
-      );
-      poly(
-        P[7],
-        -31,
-        -58,
-        9,
-        -64,
-        16,
-        -34,
-        9,
-        -33,
-        9,
-        -39,
-        5,
-        -35,
-        0,
-        -30,
-        -11,
-        -33,
-        -20,
-        -30,
-        -23,
-        -41,
-        -27,
-        -37,
-      );
-      poly(P[5], -18, -59, 8, -64, 10, -59, 0, -56, 4, -34, -12, -33);
-      line(-35, -59, 14, -67, ink, 3);
-      line(-35, -60, 14, -68, P[8], 2);
-      poly(C[4], -18, -77, -5, -81, 6, -81, 1, -78, 13, -75, 0, -75, -16, -69);
-      gem(-7, -45, 6, 9, B);
-      poly(
-        ink,
-        -44,
-        -32,
-        -32,
-        -30,
-        -28,
-        -19,
-        24,
-        -22,
-        34,
-        -36,
-        44,
-        -39,
-        39,
-        -22,
-        25,
-        -3,
-        -23,
-        0,
-        -38,
-        -16,
-      );
-      poly(
-        "#644255",
-        -39,
-        -28,
-        -31,
-        -24,
-        -29,
-        -15,
-        27,
-        -20,
-        40,
-        -34,
-        34,
-        -19,
-        22,
-        -5,
-        -21,
-        -3,
-        -34,
-        -15,
-      );
-      path(B[3], 2, -39, -25, -29, -15, 26, -19, 38, -31);
-      path(P[8], 3, -42, -32, -32, -29, -28, -19, 24, -23, 34, -36, 43, -39);
-      for (let i = -23; i < 30; i += 10) {
-        oval(i, -10 - R(i / 10), 3, 3, ink);
-        oval(i, -10 - R(i / 10), 2, 2, P[5]);
-      }
-      for (let i = -35; i <= 35; i += 10) {
-        let v = i % 3 ? -11 : -23;
-        poly(P[6], i - 6, 1, i - 4, -4, i + 3, v, i + 9, -6, i + 6, 2);
-        line(i - 5, -3, i + 3, v, P[9], 2);
-      }
-    } else if (type === 0) {
-      box(-4, -26, 9, 28, ink);
-      box(-2, -20, 4, 20, B[2]);
-      for (let h = 0; h < 4; h++) {
-        let u = 23 - h * 4,
-          z = -11 - h * 13;
-        poly(
-          P[0],
-          -u,
-          z,
-          -u + 6,
-          z - 7,
-          -u + 3,
-          z - 7,
-          0,
-          z - 25,
-          u - 4,
-          z - 8,
-          u - 7,
-          z - 8,
-          u,
-          z,
-          u - 6,
-          z - 1,
-          u - 4,
-          z + 4,
-          6,
-          z,
-          0,
-          z + 6,
-          -9,
-          z + 1,
-          -u + 4,
-          z + 4,
-        );
-        poly(
-          "#17577c",
-          -u + 2,
-          z - 1,
-          0,
-          z - 23,
-          u - 2,
-          z - 1,
-          5,
-          z - 4,
-          0,
-          z + 3,
-          -6,
-          z - 4,
-        );
-        poly(
-          P[6],
-          -u + 3,
-          z - 4,
-          0,
-          z - 24,
-          u - 2,
-          z - 4,
-          7,
-          z - 6,
-          3,
-          z - 3,
-          -5,
-          z - 6,
-          -11,
-          z - 3,
-        );
-        poly(
-          P[9],
-          -u + 5,
-          z - 7,
-          0,
-          z - 24,
-          u - 3,
-          z - 7,
-          5,
-          z - 11,
-          -3,
-          z - 7,
-          -8,
-          z - 9,
-        );
-        for (let i = 0; i < 5; i++) dot(n(2 * u) - u, z - n(8), P[8], 2);
-      }
-    } else {
-      for (let [u, z, h, l] of [
-        [-12, 0, 28, -11],
-        [2, 0, 49, 3],
-        [12, 3, 22, 7],
-        [-4, 5, 18, 1],
-      ]) {
-        poly(
-          P[1],
-          u - 8,
-          z,
-          u - 8 + l,
-          z - h + 9,
-          u + l,
-          z - h,
-          u + 7 + l,
-          z - h + 8,
-          u + 7,
-          z,
-          u,
-          z + 3,
-        );
-        poly(
-          P[5],
-          u - 7,
-          z - 1,
-          u - 7 + l,
-          z - h + 9,
-          u + l,
-          z - h + 2,
-          u + 5 + l,
-          z - h + 9,
-          u + 6,
-          z,
-        );
-        poly(
-          "#89f3ff",
-          u - 7,
-          z - 1,
-          u - 7 + l,
-          z - h + 9,
-          u + l,
-          z - h + 2,
-          u,
-          z - 3,
-        );
-        path(
-          P[9],
+    for (let i = 0; i < 30; i++) {
+      g.globalAlpha = 0.24 * (1 - i / 30);
+      if (n(9))
+        g.drawImage(
+          atlas,
+          (id % 3) * 72,
+          Math.floor(id / 3) * 72 + 66 - i * 2,
+          72,
           2,
-          u - 5,
-          z - 6,
-          u - 6 + l,
-          z - h + 9,
-          u + l,
-          z - h + 2,
-          u + 5 + l,
-          z - h + 9,
-        );
-        star(u + l, z - h + 7, P[9]);
-      }
-      lights.push([x, y - 21]);
-    }
-    oval(-6, 0, 11, 3, P[7]);
-    box(-11, -3, 10, 2, P[9]);
-    obstacles.push({ x, y, r: 15 });
-    stamps.set(y * 1080 + x, m.canvas);
-  }
-  for (let x of [99, 239, 396, 675, 844, 972])
-    for (let y = 174; y < 1430; y += 170) {
-      yield;
-      let u = x + n(30) - 15,
-        k = y + n(34) - 17;
-      if (y === 174 || n(5))
-        obstacle(
-          u,
-          k,
-          (x === 239 && y === 514) || (x === 844 && y === 1024) ? 2 : n(2),
+          x - 36 + n(4) - 2,
+          y + 3 + i,
+          72,
+          1,
         );
     }
-  for (let [x, y, k] of [
-    [428, 292, 0],
-    [644, 313, 1],
-    [535, 125, 2],
-    [385, 189, 1],
-    [698, 210, 0],
-  ])
-    if (obstacles.every((p) => Math.hypot(p.x - x, p.y - y) > 36))
-      obstacle(x, y, k);
-  // Metal inlays, lamplight, and faint reflections on the ice.
-  for (let { x, y } of obstacles) {
-    g.save();
-    g.translate(x, y);
-    g.globalAlpha = 0.17;
-    g.scale(1, -0.55);
-    g.drawImage(stamps.get(y * 1080 + x)!, -48, -96);
-    g.globalAlpha = 0.65;
-    for (let n0 = 0; n0 < 12; n0++)
-      box(n(42) - 21, n(38), n(11) + 3, 1, P[n(3) + 4]);
     g.restore();
+    drift(g, x - 18, y + 3, 15, n, 0.72);
+    drift(g, x + 18, y + 4, 13, n, 0.68);
+    for (let j = 0; j < 15; j++)
+      box(
+        x + n(64) - 32,
+        y + 7 + n(24),
+        1 + n(8),
+        1,
+        cold ? "#7cfff957" : "#c9ebff54",
+      );
+    if (lamps[id].length) {
+      g.save();
+      g.globalAlpha = 0.28;
+      g.drawImage(glow[+cold], x - 55, y - 18, 110, 72);
+      g.restore();
+      for (let j = 0; j < 9; j++)
+        box(
+          x + n(12) - 6,
+          y + 10 + n(26),
+          n(8) + 2,
+          1,
+          cold ? "#5bfeff51" : "#ffb8615c",
+        );
+    }
   }
-  for (let i = 0; i < 70; i++) {
-    let x = n(1080),
-      y = n(1440),
-      d = 58 + n(145),
-      gl = g.createRadialGradient(x, y, 1, x, y, d);
-    gl.addColorStop(0, i % 3 ? "#110c3144" : "#54ffdc38");
-    gl.addColorStop(1, "#17173400");
-    g.fillStyle = gl;
-    g.fillRect(x - d, y - d, d * 2, d * 2);
-  }
-  for (let k = 0; k < 1080; k++) {
-    let x = n(1080),
-      y = n(1440);
-    if (k % 5 === 0) star(x, y, "#c1ffff75", 1);
-    else box(x, y, n(6) + 1, 1, "#93daff55");
+  // Shallow ledge beneath the skyline.
+  for (let x = 0; x < 1080; x += 9) {
+    const y = 66 + n(5);
+    box(x, y, 10, n(7) + 2, "#223052");
+    line(x, y, x + 9, y, "#7db9cb");
   }
   return {
     floor,
     obstacles,
-    drawFront(g: Ctx, x: number, y: number) {
-      const el = stamps.get(y * 1080 + x);
-      if (el) g.drawImage(el, x - 48, y - 96);
+    drawFront(c: Ctx, x: number, y: number, t = 0) {
+      const id = stamps.get(y * 1080 + x);
+      if (id === undefined) return;
+      c.drawImage(
+        atlas,
+        (id % 3) * 72,
+        Math.floor(id / 3) * 72,
+        72,
+        72,
+        x - 36,
+        y - 64,
+        72,
+        72,
+      );
+      if (!lamps[id].length) return;
+      c.save();
+      c.globalAlpha *= 0.64 + 0.14 * sin(t * 3 + x) + 0.06 * sin(t * 7 + y);
+      for (const [u, v] of lamps[id])
+        c.drawImage(glow[+(id >= 7)], x + u - 36, y + v - 36);
+      c.restore();
     },
-    draw(g: Ctx, l: number, top: number, w: number, h: number, t: number) {
-      g.save();
-      for (let [x, y] of lights)
-        if (x > l - 60 && x < l + w + 60 && y > top - 60 && y < top + h + 60) {
-          let a = g.createRadialGradient(
-            x,
-            y,
-            0,
-            x,
-            y,
-            43 + 3 * sin(t * 3 + x),
+    drawGround(
+      c: Ctx,
+      l: number,
+      top: number,
+      w: number,
+      h: number,
+      t: number,
+      _feet?: unknown,
+      _tracks?: unknown,
+      detailed = true,
+    ) {
+      if (!detailed) return;
+      c.save();
+      // Broken shimmer of the polar lights reflected in the ice.
+      for (let row = 120; row < 1440; row += 260) {
+        if (row < top - 98 || row > top + h + 90) continue;
+        for (let x = l - (l % 8); x < l + w; x += 8) {
+          const y = R(
+            row + sin(x / 93 + t * 0.27) * 48 + cos(x / 45 - t * 0.2) * 14,
           );
-          a.addColorStop(0, "#4affff50");
-          a.addColorStop(1, "#ffffff00");
-          g.fillStyle = a;
-          g.fillRect(x - 47, y - 47, 94, 94);
+          c.fillStyle = "#42ffda0b";
+          c.fillRect(x, y, 8, 32);
+          c.fillStyle = "#42ffda09";
+          c.fillRect(x, y - 23, 8, 23);
         }
-      for (let k = 0; k < 68; k++) {
-        let x = (k * 121 + sin(t + k) * 7 + w - ((l * 0.6) % w)) % w,
-          y = (k * 79 + t * (8 + (k % 16)) + h * 5000 - top * 0.5) % h;
-        g.fillStyle = "#defaffaa";
-        g.fillRect(R(x + l), R(y + top), k % 5 ? 1 : 2, k % 5 ? 1 : 2);
       }
-      g.restore();
+      for (const [x, y, r] of seals) {
+        if (x < l - r || x > l + w + r || y < top - r || y > top + h + r)
+          continue;
+        const a = Math.sin(t * 1.5 + x);
+        c.globalAlpha = 0.16 + 0.09 * a;
+        c.drawImage(glow[1], x - 36, y - 39);
+      }
+      c.restore();
+    },
+    draw(
+      c: Ctx,
+      l: number,
+      top: number,
+      w: number,
+      h: number,
+      t: number,
+      detailed = true,
+    ) {
+      c.save();
+      const mod = (v: number, d: number) => ((v % d) + d) % d;
+      for (
+        let k = 0;
+        k < (detailed ? Math.min(280, Math.round((w * h) / 790)) : 42);
+        k++
+      ) {
+        const z = k % 4;
+        const x =
+          l +
+          mod(
+            k * 173 +
+              k * k * 37.31 +
+              sin(t * 0.75 + k) * 8 -
+              t * (6 + z * 2) +
+              14 * sin(t * 0.7 + z * 0.13) -
+              l * (0.55 + z * 0.1),
+            w,
+          );
+        const y =
+          top +
+          mod(
+            k * 89 +
+              k * k * 11.27 +
+              t * (11 + (k % 20)) -
+              top * (0.55 + z * 0.1),
+            h,
+          );
+        c.fillStyle = z ? "#d9fbff82" : "#e3faffb0";
+        c.fillRect(R(x), R(y), k % 6 ? 1 : 2, k % 6 ? 1 : 2);
+      }
+      c.restore();
     },
   };
 }
-
 export function skyline(
   g: Ctx,
   blue: boolean,
@@ -533,7 +276,7 @@ export function skyline(
     ? ramp("172447 1c355c 214772 28568b 3469a0 4888ae 76babb 8cdecc")
     : ramp("3f2e53 573450 844454 ac5258 da6856 f5995a ffba61 ffdf8c");
   for (let i = 0; i < 8; i++) box(left, i * 8, w, 8, sky[i]);
-  const sun = R(402 + left * 0.68);
+  const sun = blue ? R(195 + left * 0.68) : R(402 + left * 0.68);
   oval(sun, 29, 18, 18, sky[6]);
   oval(sun, 29, 16, 16, blue ? "#bdffeb" : "#ffe5a0");
   if (blue)
@@ -595,6 +338,29 @@ export function skyline(
         for (let u = 4; u < 24; u += 6)
           box(x + u, y + 2, 2, 4, k % 3 ? sky[5] : sky[7]);
       }
+    }
+  }
+  if (blue) {
+    for (let i = 0; i < 34; i++) {
+      const x = left + ((37 * i + R(left * 0.24)) % w),
+        y = 4 + ((i * 17) % 21);
+      box(x, y, 1, 1, "#c1e9efaa");
+    }
+    for (let i = 0; i < 1080; i += 11) {
+      if (i < left - 14 || i > left + w + 14) continue;
+      const h = 5 + R(4 + cos(i) * 4 + sin(i * 0.12) * 4);
+      poly("#152544", i - 8, 65, i, 62 - h, i + 8, 65);
+      poly(
+        "#355985",
+        i - 4,
+        62 - h / 2,
+        i,
+        62 - h,
+        i + 4,
+        62 - h / 2,
+        i,
+        60 - h / 2,
+      );
     }
   }
   box(left, 62, w, 6, ink);

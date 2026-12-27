@@ -1,3 +1,4 @@
+import { snowPath } from "./iceLake.ts";
 import { missingFloor, watchFloor } from "./recovery.ts";
 import { artCache } from "./recovery.ts";
 import { conjure } from "./eclipseArt.ts";
@@ -367,6 +368,8 @@ export class View {
     g.translate(-l, -top);
     g.drawImage(this.map.floor, l, top, w, h, l, top, w, h);
     this.map.drawGround?.(g, l, top, w, h, t, p, r.tracks, detailed);
+    if (r.region === 3 && r.snow)
+      snowPath(g, r.snow, l, top, w, h, t, detailed);
     if (r.region >= 3 && top < 69) skyline(g, r.region === 3, l, w, t);
     if (r.reaper) {
       g.fillStyle = "#160b2d5e";
@@ -380,10 +383,7 @@ export class View {
       q.x > l - 45 &&
       q.x < l + w + 45 &&
       q.y > top - 20 &&
-      q.y <
-        top +
-          h +
-          (r.region === 4 || r.region === 1 || r.region === 2 ? 86 : 56);
+      q.y < top + h + (r.region > 0 ? 86 : 56);
     function ring(
       x: number,
       y: number,
@@ -560,13 +560,13 @@ export class View {
         g.save();
         if (
           (r.region > 0 &&
-            Math.abs(p.x - e.x) < 32 &&
+            Math.abs(p.x - e.x) < (r.region === 3 ? 42 : 32) &&
             p.y < e.y &&
             p.y >
               e.y -
                 (r.region === 4 || r.region === 1 || r.region === 2
                   ? 84
-                  : 70)) ||
+                  : 82)) ||
           (b && Math.abs(b.x - e.x) < 55 && Math.abs(b.y - e.y) < 85)
         )
           g.globalAlpha = 0.4;

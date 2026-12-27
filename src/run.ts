@@ -1,3 +1,4 @@
+import { SnowTravel } from "./snow.ts";
 import { Eclipse } from "./eclipse.ts";
 import { Aurora } from "./aurora.ts";
 import { Tralha } from "./tralha.ts";
@@ -160,6 +161,7 @@ export class Run {
   face = 1;
   walking = false;
   tracks?: SandTrail;
+  snow?: SnowTravel;
   mode:
     | "play"
     | "level"
@@ -368,6 +370,7 @@ export class Run {
     this.cleared = false;
     this.phase = 0;
     this.inv = 3;
+    this.snow = undefined;
     this.p.x = 540;
     this.p.y = 240;
     this.nextElite = this.time + 120;
@@ -390,6 +393,7 @@ export class Run {
     }
     this.region = (this.region + 1) % 5;
     this.tracks = undefined;
+    this.snow = undefined;
     this.forest = this.region === 1;
     this.dunes = this.region === 2;
     f.cycle = this.time;
@@ -2119,11 +2123,11 @@ export class Run {
       s = this.stats,
       len = Math.hypot(x, y);
     this.walking = len > 0.025 && this.encounter?.pose !== "death";
+    const ox = p.x,
+      oy = p.y;
     if (this.walking) {
       this.dir = Math.abs(x) > Math.abs(y) ? 2 : y < 0 ? 1 : 0;
       this.face = this.dir === 2 && x < 0 ? -1 : 1;
-      const ox = p.x,
-        oy = p.y;
       this.talent.dx = x / len;
       this.talent.dy = y / len;
       this.frame += dt * 11;
@@ -2132,17 +2136,44 @@ export class Run {
         this.step = 0.33;
         this.sound("step");
       }
-      move(
-        p,
-        Math.atan2(y, x),
-        dt *
-          84 *
-          (this.time < this.talent.speedUntil ? 1.12 : 1) *
-          (this.time < this.sea.slowUntil ? 0.65 : 1) *
-          (touchAssist ? 1.07 * Math.min(1, len / 0.95) : Math.min(1, len)) *
-          (1 + s[4] / 100),
-      );
+    }
+    if (!this.walking && this.region !== 3) return;
+    const speed = this.walking
+      ? 84 *
+        (this.time < this.talent.speedUntil ? 1.12 : 1) *
+        (this.time < this.sea.slowUntil ? 0.65 : 1) *
+        (touchAssist ? 1.07 * Math.min(1, len / 0.95) : Math.min(1, len)) *
+        (1 + s[4] / 100)
+      : 0;
+    if (this.region === 3) {
+      const snow = (this.snow ??= new SnowTravel());
+      if (this.encounter?.pose === "death") {
+        snow.vx = snow.vy = 0;
+        return;
+      }
+      const factor = len ? speed / len : 0;
+      snow.steer(dt, ox, oy, x * factor, y * factor);
+      if (!snow.vx && !snow.vy) return;
+      p.x += snow.vx * dt;
+      p.y += snow.vy * dt;
+      const tx = p.x,
+        ty = p.y;
       this.solid(p);
+      // Remove inward momentum, retaining only motion tangent to the wall.
+      const nx = p.x - tx,
+        ny = p.y - ty,
+        d = nx * nx + ny * ny;
+      if (d > 1e-8) {
+        const inward = Math.min(0, (nx * snow.vx + ny * snow.vy) / d);
+        snow.vx -= nx * inward;
+        snow.vy -= ny * inward;
+      }
+      snow.trace(ox, oy, p.x, p.y, this.time);
+    } else {
+      move(p, Math.atan2(y, x), dt * speed);
+      this.solid(p);
+    }
+    if (this.walking) {
       if (this.dunes)
         (this.tracks ??= new SandTrail()).walk(ox, oy, p.x, p.y, this.time);
       if (this.talent.id === 3)

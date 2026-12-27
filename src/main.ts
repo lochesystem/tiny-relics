@@ -1,3 +1,6 @@
+import iceCardURL from "./ice-card.png?inline";
+import shrineURL from "./ice-shrine.png?inline";
+import { prepareIce } from "./heights.ts";
 import { resetArt, takeFloorLoss } from "./recovery.ts";
 import { mountTralha, updateTralha, tralhaReady } from "./tralhaArt.ts";
 import "./tralha.css";
@@ -403,6 +406,8 @@ function menu() {
   );
 }
 // Decode the six small crops during the intro. Never build levels to show the menu.
+const iceCard = new Image();
+iceCard.src = iceCardURL;
 const biomeAtlas = new Image();
 biomeAtlas.src = biomeURL;
 void biomeAtlas.decode().catch(() => {});
@@ -464,19 +469,20 @@ function regions() {
     card.width = 250;
     card.height = 65;
     el.append(card);
-    const row = i === 2 && save.duneWins ? 5 : i;
+    const atlas = i === 3 ? iceCard : biomeAtlas;
+    const row = i === 3 ? 0 : i === 2 && save.duneWins ? 5 : i;
     const paintCard = () => {
       if (!card.isConnected) return;
-      if (!biomeAtlas.naturalWidth) {
+      if (!atlas.naturalWidth) {
         card.replaceWith(view.preview(i, !!save.duneWins));
         return;
       }
       card
         .getContext("2d")!
-        .drawImage(biomeAtlas, 0, row * 65, 250, 65, 0, 0, 250, 65);
+        .drawImage(atlas, 0, row * 65, 250, 65, 0, 0, 250, 65);
     };
-    if (biomeAtlas.complete) paintCard();
-    else void biomeAtlas.decode().then(paintCard, paintCard);
+    if (atlas.complete) paintCard();
+    else void atlas.decode().then(paintCard, paintCard);
   });
 }
 let inspected = 0;
@@ -3477,6 +3483,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
 }
 async function init() {
   await Promise.all([
+    prepareIce(shrineURL),
     hero.decode(),
     mobs.decode(),
     fxSheet.decode(),
