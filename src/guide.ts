@@ -38,7 +38,7 @@ export const lessons = [
     "Arraste na tela para andar. No teclado, use WASD ou as setas. No controle, use o analógico.",
     "Aventureiro • A Última Tralha libera no nível 5. Use o leão, F ou X padrão para eliminar comuns próximos sem saque e afastar os demais em círculo. Elites resistem. Bloqueado em chefes.",
     "Feiticeira • Eclipse Arcano no nível 5. Toque no olho ou use F ou X. Ao fechar, o olho elimina comuns próximos sem saque e empurra os demais. Elites resistem. Bloqueado em chefes.",
-    "Amaldiçoado • A Fera do Avesso no nível 5. Toque na presa ou use F ou X. Puxe o lenço e solte a fera. O rugido abre espaço sem curar. Aproveite a brecha para escapar. Elites resistem. Bloqueado em chefes.",
+    "Amaldiçoado • Pacto Incandescente no nível 5. Toque no punho ou use F ou X. O grito afasta a horda. Por 6 s, siga em movimento enquanto os Punhos do Pacto atacam comuns automaticamente. Sem cura ou saque pelo especial. Elites resistem. Bloqueado em chefes.",
     "Herdeiro • Réquiem da Morte no nível 5. Toque no sino ou use F ou X. O impulso afasta a horda. Durante 30 s você é imortal. A cada 5 s um sino elimina todos os comuns e concede o saque normal, sem baús lendários. Após o sexto, mova-se por 5 s sem atacar. Elites resistem. Bloqueado em chefes.",
     "Domador • Colo de Gigante no nível 5. Toque no slime ou use F ou X. O impacto elimina comuns sem saque e a onda afasta os demais. Seu slime abre espaço. Guie a dupla para fora do cerco antes que as mãos baixem. Você tem 5 s. Elites resistem. Bloqueado em chefes.",
     "Caçadora • Rasante de Outono no nível 5. Mire a saída e toque no açor ou use F ou X. O açor limpa o caminho sem saque e o pouso afasta a horda. Elites resistem. Bloqueado em chefes.",

@@ -185,27 +185,35 @@ export function updateTralha(r: Run, input: Input) {
       ? 6 - r.requiem.toll + " / 6"
       : heir && r.requiem.exhausted(r.time)
         ? Math.ceil(r.requiem.until - r.time) + "s"
-        : tamer && s.cast
-          ? r.colo.remaining(r.time) > 0
-            ? Math.ceil(r.colo.remaining(r.time) * 10) / 10 + "s"
-            : "Pouso"
-          : locked
-            ? "Chefe"
-            : s.cast
-              ? "Em uso"
-              : !left
-                ? s.granted === 1
-                  ? "Próxima"
-                  : next || "Esgotado"
-                : wait
-                  ? wait + "s"
-                  : input.last === "pad"
-                    ? input.specialButton === 2
-                      ? "X"
-                      : "B" + input.specialButton
-                    : input.last === "keyboard"
-                      ? "F"
-                      : "Toque";
+        : cursed && s.cast
+          ? !r.fera.cast?.origin
+            ? "Grito"
+            : r.fera.remaining(r.time) > 0
+              ? (Math.ceil(r.fera.remaining(r.time) * 10) / 10)
+                  .toFixed(1)
+                  .replace(".", ",") + " s"
+              : "Retorno"
+          : tamer && s.cast
+            ? r.colo.remaining(r.time) > 0
+              ? Math.ceil(r.colo.remaining(r.time) * 10) / 10 + "s"
+              : "Pouso"
+            : locked
+              ? "Chefe"
+              : s.cast
+                ? "Em uso"
+                : !left
+                  ? s.granted === 1
+                    ? "Próxima"
+                    : next || "Esgotado"
+                  : wait
+                    ? wait + "s"
+                    : input.last === "pad"
+                      ? input.specialButton === 2
+                        ? "X"
+                        : "B" + input.specialButton
+                      : input.last === "keyboard"
+                        ? "F"
+                        : "Toque";
   const key = [r.talent.id, label, left, locked, next, wait].join("|");
   if (el.dataset.state === key) return;
   el.dataset.state = key;
@@ -238,7 +246,7 @@ export function updateTralha(r: Run, input: Input) {
     (heir
       ? "Réquiem da Morte · "
       : cursed
-        ? "A Fera do Avesso · "
+        ? "Pacto Incandescente · "
         : tamer
           ? "Colo de Gigante · "
           : hunter

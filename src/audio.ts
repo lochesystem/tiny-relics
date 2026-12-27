@@ -2,6 +2,8 @@
 const cues: Record<string, [number, number]> = {
   bainha: [0.46, 90],
   folego: [0.4, 90],
+  punho: [0.48, 90],
+  estalo: [0.36, 80],
   uivo: [0.66, 120],
   fivela: [0.37, 90],
   bolha: [0.45, 90],
@@ -337,9 +339,10 @@ function playCue(
     document.hidden
   )
     return;
+  const budget = name === "uivo" || name === "impulso" ? 12 : 10;
   const [level, interval] = cues[name];
   const stamp = performance.now();
-  if (stamp - (recent.get(channel) ?? -Infinity) < interval || voices >= 10)
+  if (stamp - (recent.get(channel) ?? -Infinity) < interval || voices >= budget)
     return;
   recent.set(channel, stamp);
   unlockAudio();
@@ -348,7 +351,7 @@ function playCue(
     .then((buffer) => {
       if (
         !ctx ||
-        voices >= 10 ||
+        voices >= budget ||
         performance.now() - stamp > 450 ||
         document.hidden
       )

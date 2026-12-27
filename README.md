@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Pacto Incandescente • Twin Tails • 0.9.19**
+
+O Amaldiçoado agora se transforma por seis segundos. Com inimigos próximos, toque no punho ou use F ou X. O grito afasta a horda e os Punhos do Pacto atingem inimigos comuns enquanto você se move. A animação tem 24 quadros de transformação e 32 de movimento por traje. A regra de saque das badaladas continua exclusiva do Herdeiro.
+
 **Réquiem da Morte • Twin Tails • 0.9.18**
 
 O Herdeiro invoca o Ceifador com F, X ou o botão do sino. Após o impulso, cada uma das seis badaladas elimina a horda comum e concede o saque normal, sem gerar baús lendários. A imortalidade dura 30 segundos. Depois da sexta, continue se movendo por 5 segundos até recuperar os ataques. Elites resistem e chefes bloqueiam o especial.

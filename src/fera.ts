@@ -2,11 +2,25 @@ import { Rescue } from "./rescue.ts";
 import { ordinary, clearCommon, clearLength } from "./forcePush.ts";
 import type { Run, Enemy, Point, Shot } from "./run.ts";
 export const poses = [
-  0, 55, 115, 175, 240, 310, 380, 465, 575, 710, 870, 1060, 1280,
+  0, 55, 115, 175, 240, 310, 380, 465, 575, 710, 6380, 6570, 6740,
 ];
 export const duration = poses[12] / 1000;
 const eps = 1e-8;
+export const formSeconds = 6,
+  cry = poses[6] / 1000;
+type Fist = {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  born: number;
+  range: number;
+  impact?: number;
+};
 type Cast = {
+  hand?: Fist;
+  aiming?: { target: Enemy; start: number; face: number };
+  next?: number;
   start: number;
   face: number;
   dir: number;
@@ -21,8 +35,125 @@ const danger = (r: Run) =>
       e.hp > 0 &&
       Math.hypot(e.x - r.p.x, e.y - r.p.y) <= 54 + eps,
   );
+function visibleFrom(r: Run, b: Fist, e: Enemy) {
+  const x = e.x - b.x,
+    y = e.y - b.y,
+    d = Math.hypot(x, y);
+  return (
+    clearLength(r, { x: b.x, y: b.y, r: 3 }, x / (d || 1), y / (d || 1), d) +
+      eps >=
+    d
+  );
+}
 export class Fera extends Rescue<Cast> {
   lastClear = 0;
+  punches = 0;
+  knocked = 0;
+  remaining(t: number) {
+    const c = this.cast;
+    if (!c?.origin || t + eps >= c.start + cry + formSeconds) return 0;
+    return Math.max(0, Math.min(formSeconds, c.start + cry + formSeconds - t));
+  }
+  private fists(r: Run, c: Cast) {
+    const t = r.time;
+    if (!this.remaining(t)) {
+      c.hand = undefined;
+      c.aiming = undefined;
+      return;
+    }
+    const visible = (e: Enemy) => {
+      const dx = e.x - r.p.x,
+        dy = e.y - r.p.y,
+        d = Math.hypot(dx, dy);
+      return (
+        d <= 172 &&
+        e.hp > 0 &&
+        ordinary(e) &&
+        clearLength(r, r.p, dx / (d || 1), dy / (d || 1), d) + eps >= d
+      );
+    };
+    if (
+      !c.aiming &&
+      t + eps >= (c.next ?? c.start + 1.07) &&
+      this.remaining(t) > 0.53
+    ) {
+      let target: Enemy | undefined,
+        dist = Infinity;
+      for (const e of r.enemies) {
+        const d = Math.hypot(e.x - r.p.x, e.y - r.p.y);
+        if (d < dist && visible(e)) {
+          target = e;
+          dist = d;
+        }
+      }
+      if (target)
+        c.aiming = { target, start: t, face: target.x < r.p.x ? -1 : 1 };
+      else c.next = t + 0.08;
+    }
+    if (c.aiming && t - c.aiming.start + eps >= 0.15) {
+      const e = c.aiming.target;
+      c.aiming = undefined;
+      if (visible(e) && this.remaining(t) > 0.31) {
+        const x = e.x - r.p.x,
+          y = e.y - r.p.y,
+          d = Math.hypot(x, y);
+        c.hand = {
+          x: r.p.x,
+          y: r.p.y,
+          dx: d ? x / d : r.face,
+          dy: y / (d || 1),
+          born: t,
+          range: 0,
+        };
+        c.next = t + 0.61;
+        this.punches++;
+        r.sound("punho");
+      }
+    }
+    const b = c.hand;
+    if (!b) return;
+    if (b.impact !== undefined) {
+      if (t - b.impact >= 0.17) c.hand = undefined;
+      return;
+    }
+    const from = b.range,
+      to = Math.min(178, 16 + (t - b.born) * 540);
+    const stop = clearLength(r, { x: b.x, y: b.y, r: 3 }, b.dx, b.dy, to);
+    let hit: Enemy | undefined,
+      end = stop;
+    for (const e of r.enemies) {
+      if (!ordinary(e) || e.hp <= 0) continue;
+      const x = e.x - b.x,
+        y = e.y - b.y,
+        u = x * b.dx + y * b.dy,
+        side = x * b.dy - y * b.dx;
+      const rr = (e.r + 8) ** 2 - side ** 2;
+      if (rr < 0 || u + Math.sqrt(rr) < from) continue;
+      const d = Math.max(from, u - Math.sqrt(rr));
+      if (d <= end && visibleFrom(r, b, e)) {
+        end = d;
+        hit = e;
+      }
+    }
+    b.range = end;
+    if (hit || stop < to || to >= 178) {
+      b.impact = t;
+      if (hit) {
+        const gone = new Set(
+          r.enemies.filter(
+            (e) =>
+              ordinary(e) &&
+              e.hp > 0 &&
+              Math.hypot(e.x - hit!.x, e.y - hit!.y) <= 21 &&
+              visibleFrom(r, b, e),
+          ),
+        );
+        this.knocked += gone.size;
+        clearCommon(r, gone);
+        r.sound("estalo");
+      }
+    }
+  }
   blocked = 0;
   constructor() {
     super(5, poses[6] / 1000, duration);
@@ -40,7 +171,7 @@ export class Fera extends Rescue<Cast> {
       saved: false,
       cue: 0,
     };
-    this.lastClear = this.blocked = 0;
+    this.lastClear = this.blocked = this.punches = this.knocked = 0;
     return true;
   }
   frame(t: number) {
@@ -116,6 +247,7 @@ export class Fera extends Rescue<Cast> {
       clearCommon(r, gone);
       r.sound("uivo");
     }
+    if (c.origin) this.fists(r, c);
     if (ms >= poses[10] && c.cue === 2) {
       c.cue++;
       r.sound("fivela");

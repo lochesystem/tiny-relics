@@ -985,7 +985,7 @@ function settings(target = "set0") {
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.9.18</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot"><small>v0.9.19</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -2211,7 +2211,7 @@ function combatPage(idx = 2) {
     i === heirStudy
       ? "Réquiem da Morte"
       : i === wolfStudy
-        ? "A Fera do Avesso"
+        ? "Pacto Incandescente"
         : i === hugStudy
           ? "Colo de Gigante"
           : i === hawkStudy
@@ -2326,7 +2326,13 @@ function animateCombat(dt: number) {
     studyAcc -= 1 / 60;
     if (
       studyStep >=
-        (demoId === heirStudy ? 2250 : demoId === hugStudy ? 500 : 240) ||
+        (demoId === heirStudy
+          ? 2250
+          : demoId === wolfStudy
+            ? 530
+            : demoId === hugStudy
+              ? 500
+              : 240) ||
       (demoId >= firstSovereign &&
         studyStep > 60 &&
         studyRun.ritual?.pose === "walk" &&
@@ -2358,7 +2364,18 @@ function animateCombat(dt: number) {
           });
         }
       }
-      if (demoId === wolfStudy && studyStep === 78) r.fera.request(r);
+      if (demoId === wolfStudy) {
+        if (studyStep === 78) r.fera.request(r);
+        if ([156, 215, 278, 339, 411].includes(studyStep)) {
+          const side = studyStep % 2 ? 1 : -1;
+          Object.assign(r.spawn(0), {
+            x: r.p.x + side * 96,
+            y: r.p.y + 12,
+            v: 12,
+            cd: 12,
+          });
+        }
+      }
       if (demoId === hawkStudy && studyStep === 94) r.rasante.request(r, 1, 0);
       if (demoId === gateStudy && studyStep === 94) r.aurora.request(r, 1, 0);
       if ((demoId === lionStudy || demoId === eclipseStudy) && studyStep === 94)
