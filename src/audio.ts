@@ -35,7 +35,7 @@ const cues: Record<string, [number, number]> = {
   step: [0.16, 225],
   magic: [0.37, 145],
 };
-const tracks = new Set(["menu", "dungeon", "battle", "boss", "win", "loss"]);
+const tracks = new Set(["menu", "battle", "boss", "win", "loss"]);
 let ctx: AudioContext | undefined;
 let score: GainNode, effects: GainNode;
 let scoreVolume = 0.65,
@@ -44,12 +44,7 @@ type Voice = {
   source: AudioBufferSourceNode;
   gain: GainNode;
 };
-type Playing = Voice & {
-  drums?: Voice;
-  track: string;
-  start: number;
-};
-let active: Playing | undefined;
+let active: Voice | undefined;
 function retire(item: Voice, when: number) {
   const level = item.gain.gain;
   const now = level.value;
@@ -121,57 +116,19 @@ export function volume(musicLevel: number, effectsLevel: number) {
   }
 }
 
-// Both recordings use a 150 BPM grid. The playhead keeps moving while
-// upgrades and pause screens duck the score, so use audio time throughout.
-function addDrums(stage: Playing, version: number) {
-  void load("battle")
-    .then((buffer) => {
-      if (!ctx || revision !== version || active !== stage) return;
-      const source = ctx.createBufferSource(),
-        gain = ctx.createGain();
-      source.buffer = buffer;
-      source.loop = true;
-      const bar = (4 * 60) / 150;
-      const elapsed = ctx.currentTime - stage.start;
-      const bars = Math.ceil((elapsed + 0.025) / bar);
-      const start = stage.start + bars * bar;
-      gain.gain.value = 0;
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(0.09, start + bar);
-      gain.gain.linearRampToValueAtTime(0.48, start + 3 * bar);
-      gain.gain.linearRampToValueAtTime(0.56, start + 4 * bar);
-      source.connect(gain).connect(score);
-      source.onended = () => {
-        source.disconnect();
-        gain.disconnect();
-      };
-      source.start(start, (bars % 16) * bar);
-      stage.drums = { source, gain };
-    })
-    .catch(() => {
-      // The base remains audible if the percussion is unavailable.
-      if (revision === version) current = "";
-    });
-}
-
 export function music(track: string) {
+  // Exploration and hordes share the original loop, even during decoding.
+  if (track === "dungeon") track = "battle";
   unlockAudio();
   if (!ctx || track === current) return;
   current = track;
   const version = ++revision;
-  const horde = track === "battle";
-  if (horde && active?.track === "dungeon") {
-    addDrums(active, version);
-    return;
-  }
   if (active) {
-    if (active.drums) retire(active.drums, ctx.currentTime);
     retire(active, ctx.currentTime);
     active = undefined;
   }
   if (!tracks.has(track)) return;
-  const base = horde ? "dungeon" : track;
-  void load(base)
+  void load(track)
     .then((buffer) => {
       if (!ctx || version !== revision) return;
       const source = ctx.createBufferSource(),
@@ -182,10 +139,7 @@ export function music(track: string) {
       const start = ctx.currentTime;
       if (source.loop) {
         gain.gain.setValueAtTime(0, start);
-        gain.gain.linearRampToValueAtTime(
-          0.65,
-          start + (track === "dungeon" ? 0.045 : 0.26),
-        );
+        gain.gain.linearRampToValueAtTime(0.65, start + 0.26);
       }
       source.connect(gain).connect(score);
       source.onended = () => {
@@ -197,8 +151,7 @@ export function music(track: string) {
         }
       };
       source.start(start);
-      active = { source, gain, track: base, start };
-      if (horde) addDrums(active, version);
+      active = { source, gain };
     })
     .catch(() => {
       if (version === revision) current = "";
