@@ -1,0 +1,146 @@
+[
+  {
+    "alt": false,
+    "control": true,
+    "rows": [
+      {
+        "hp": 62,
+        "x": 571,
+        "y": 257,
+        "near": 25,
+        "xp": 8,
+        "kills": 0,
+        "clear": 0,
+        "push": 0
+      },
+      {
+        "hp": 52,
+        "x": 599,
+        "y": 212,
+        "near": 24,
+        "xp": 8,
+        "kills": 0,
+        "clear": 0,
+        "push": 0
+      },
+      {
+        "hp": 38,
+        "x": 469,
+        "y": 239,
+        "near": 12,
+        "xp": 9,
+        "kills": 1,
+        "clear": 0,
+        "push": 0
+      }
+    ]
+  },
+  {
+    "alt": true,
+    "control": true,
+    "rows": [
+      {
+        "hp": 60,
+        "x": 570,
+        "y": 386,
+        "near": 28,
+        "xp": 8,
+        "kills": 0,
+        "clear": 0,
+        "push": 0
+      },
+      {
+        "hp": 37,
+        "x": 606,
+        "y": 332,
+        "near": 24,
+        "xp": 8,
+        "kills": 0,
+        "clear": 0,
+        "push": 0
+      },
+      {
+        "hp": 26,
+        "x": 484,
+        "y": 357,
+        "near": 13,
+        "xp": 8,
+        "kills": 0,
+        "clear": 0,
+        "push": 0
+      }
+    ]
+  },
+  {
+    "alt": false,
+    "control": false,
+    "rows": [
+      {
+        "hp": 62,
+        "x": 571,
+        "y": 257,
+        "near": 25,
+        "xp": 8,
+        "kills": 0,
+        "clear": 0,
+        "push": 0
+      },
+      {
+        "hp": 62,
+        "x": 678,
+        "y": 215,
+        "near": 0,
+        "xp": 8,
+        "kills": 0,
+        "clear": 7,
+        "push": 52
+      },
+      {
+        "hp": 46,
+        "x": 557,
+        "y": 250,
+        "near": 12,
+        "xp": 8,
+        "kills": 0,
+        "clear": 7,
+        "push": 52
+      }
+    ]
+  },
+  {
+    "alt": true,
+    "control": false,
+    "rows": [
+      {
+        "hp": 60,
+        "x": 570,
+        "y": 386,
+        "near": 28,
+        "xp": 8,
+        "kills": 0,
+        "clear": 0,
+        "push": 0
+      },
+      {
+        "hp": 60,
+        "x": 692,
+        "y": 374,
+        "near": 0,
+        "xp": 8,
+        "kills": 0,
+        "clear": 7,
+        "push": 51
+      },
+      {
+        "hp": 51,
+        "x": 564,
+        "y": 401,
+        "near": 12,
+        "xp": 8,
+        "kills": 1,
+        "clear": 7,
+        "push": 51
+      }
+    ]
+  }
+]

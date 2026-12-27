@@ -1,5 +1,8 @@
 // Web Audio plays the recorded clips only. A single context handles all voices.
 const cues: Record<string, [number, number]> = {
+  assobio: [0.36, 100],
+  luva: [0.51, 100],
+  asas: [0.56, 100],
   fechos: [0.43, 60],
   folhas: [0.42, 60],
   invocar: [0.38, 100],

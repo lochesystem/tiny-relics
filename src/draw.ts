@@ -1,6 +1,7 @@
 import { snowPath } from "./iceLake.ts";
 import { missingFloor, watchFloor } from "./recovery.ts";
 import { artCache } from "./recovery.ts";
+import { swoop } from "./rasanteArt.ts";
 import { conjure } from "./eclipseArt.ts";
 import { forceArt } from "./forceArt.ts";
 import { brace, gateLayer, shoeMarks } from "./auroraArt.ts";
@@ -758,7 +759,11 @@ export class View {
           g.globalAlpha = 0.75;
           drawMob();
         }
-      } else if (!r.aurora.cast && r.eclipse.frame(t) < 0) {
+      } else if (
+        !r.aurora.cast &&
+        r.eclipse.frame(t) < 0 &&
+        r.rasante.frame(t) < 0
+      ) {
         drawHero();
       }
       g.restore();
@@ -811,7 +816,8 @@ export class View {
           y,
         );
       }
-    const eclipseActive = r.eclipse.frame(t) >= 0;
+    const hawkActive = r.rasante.frame(t) >= 0;
+    const eclipseActive = r.eclipse.frame(t) >= 0 || hawkActive;
     // Hostile shots stay above the grimoire. Allied weapons stay under the casting pose.
     const shots = (hostile: boolean) => {
       for (const b of r.shots) {
@@ -1078,7 +1084,8 @@ export class View {
     if (eclipseActive) {
       g.save();
       g.translate(round(p.x), round(p.y));
-      conjure(g, r, () => player(g, t, k, r.dir, r.face, -1, lead, r));
+      if (hawkActive) swoop(g, r, () => drawHero(false));
+      else conjure(g, r, () => player(g, t, k, r.dir, r.face, -1, lead, r));
       g.restore();
       shots(true);
     } else if (overlapping && !r.ritual?.outro) {

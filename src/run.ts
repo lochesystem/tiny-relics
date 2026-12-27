@@ -1,4 +1,5 @@
 import { SnowTravel } from "./snow.ts";
+import { Rasante } from "./rasante.ts";
 import { Eclipse } from "./eclipse.ts";
 import { Aurora } from "./aurora.ts";
 import { Tralha } from "./tralha.ts";
@@ -132,14 +133,17 @@ const move = (p: Point, a: number, d: number) => {
 };
 export class Run {
   talent: Talent;
+  readonly rasante = new Rasante();
   readonly eclipse = new Eclipse();
   readonly aurora = new Aurora();
   get special() {
-    return this.talent.id === 2
-      ? this.eclipse
-      : this.talent.id === 1
-        ? this.aurora
-        : this.tralha;
+    return this.talent.id === 3
+      ? this.rasante
+      : this.talent.id === 2
+        ? this.eclipse
+        : this.talent.id === 1
+          ? this.aurora
+          : this.tralha;
   }
   readonly tralha = new Tralha();
   private readonly discard = (b: Shot) => this.recycle(b);
@@ -469,7 +473,7 @@ export class Run {
   clearArena() {
     this.tralha.cast = undefined;
     this.aurora.cast = undefined;
-    this.eclipse.cast = undefined;
+    this.eclipse.cast = this.rasante.cast = undefined;
     this.talent.echo = undefined;
     this.talent.bossHits = 0;
     this.talent.volleys = [];
@@ -768,7 +772,7 @@ export class Run {
     if (!this.hp) {
       this.tralha.cast = undefined;
       this.aurora.cast = undefined;
-      this.eclipse.cast = undefined;
+      this.eclipse.cast = this.rasante.cast = undefined;
       if (this.reaper && this.ritual?.rescue) {
         this.ritual.rescue = false;
         this.inv = 2;
@@ -1669,6 +1673,7 @@ export class Run {
       if (this.sea.reflect(this, b, before)) return false;
       if (dist(p, b) < 13 && this.talent.block(this, before, b)) return false;
       if (dist(p, b) < 9) {
+        if (this.rasante.intercept(this.time, b)) return false;
         if (this.eclipse.intercept(this.time, b)) return false;
         if (this.tralha.intercept(this.time, b)) return false;
         if (
@@ -1931,7 +1936,7 @@ export class Run {
   summon() {
     this.tralha.cast = undefined;
     this.aurora.cast = undefined;
-    this.eclipse.cast = undefined;
+    this.eclipse.cast = this.rasante.cast = undefined;
     this.talent.bossHits = 0;
     this.boss = this.spawn(8, false, 123);
     this.boss.hp = this.boss.max = this.realm.hp;
@@ -2212,7 +2217,8 @@ export class Run {
       s.cooldown -= dt * (this.pacts.id === 2 ? (this.muted ? 0 : 4) : 1);
 
     this.toastTime -= dt;
-    this.walk(dt, x, y, touchAssist);
+    if (this.rasante.cast && !this.rasante.cast.origin) this.walking = false;
+    else this.walk(dt, x, y, touchAssist);
     this.special.step(this, this.discard);
     const p = this.p,
       s = this.stats;
@@ -2301,8 +2307,10 @@ export class Run {
       this.incoming = 0;
       return;
     }
+    // The companion keeps collecting. Flight never vacuums the corridor.
+    const airborne = this.rasante.cast?.committed && !this.rasante.cast.origin;
     this.drops = this.drops.filter((g) => {
-      let d = dist(p, g);
+      const d = airborne ? Infinity : dist(p, g);
       const toSlime = dist(g, this.slime);
       if (d < 10 || toSlime < 9) {
         if (toSlime < 9 && this.talent.id === 4)
@@ -2328,7 +2336,7 @@ export class Run {
       else if (toSlime < 46) move(g, angle(g, this.slime), dt * 164);
       return true;
     });
-    const i = this.chests.findIndex((c) => dist(c, p) < 16);
+    const i = airborne ? -1 : this.chests.findIndex((c) => dist(c, p) < 16);
     if (i >= 0) {
       const [chest] = this.chests.splice(i, 1);
       this.coins += 20;
