@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Colo de Gigante • Twin Tails • 0.9.15**
+
+No nível 5, toque no slime do Domador ou use F ou X. A pancada elimina comuns próximos sem saque e a onda afasta os demais. Depois da transformação, você tem 5 segundos para guiar a dupla para fora do cerco. As mãos baixam nos últimos 0,4 s. Elites resistem e chefes bloqueiam o especial. [Vídeo, quadros e treino](docs/especiais/domador/README.md).
+
 **Rasante de Outono • Twin Tails • 0.9.14**
 
 No nível 5, mire a saída com a Caçadora e toque no açor ou use F ou X. O rasante elimina inimigos comuns no caminho sem gerar saque. No pouso, a onda afasta os demais em todas as direções. Elites resistem e o especial fica bloqueado contra chefes. [Ver o vídeo e os quadros](docs/especiais/cacadora/README.md).
