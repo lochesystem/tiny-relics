@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Rasante de Outono • Twin Tails • 0.9.14**
+
+No nível 5, mire a saída com a Caçadora e toque no açor ou use F ou X. O rasante elimina inimigos comuns no caminho sem gerar saque. No pouso, a onda afasta os demais em todas as direções. Elites resistem e o especial fica bloqueado contra chefes. [Ver o vídeo e os quadros](docs/especiais/cacadora/README.md).
+
 **Geleira dos Ecos • Twin Tails • 0.9.13**
 
 A neve guarda o caminho do personagem por até 22 segundos. Os sulcos se unem nos cruzamentos e desaparecem aos poucos. No gelo, o personagem desliza um pouco ao parar ou mudar de direção. [Ver a demonstração](docs/biomas/geleira/Geleira-Rastro.mp4).
