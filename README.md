@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Geleira dos Ecos • Twin Tails • 0.9.13**
+
+A neve guarda o caminho do personagem por até 22 segundos. Os sulcos se unem nos cruzamentos e desaparecem aos poucos. No gelo, o personagem desliza um pouco ao parar ou mudar de direção. [Ver a demonstração](docs/biomas/geleira/Geleira-Rastro.mp4).
+
 **Retorno à partida • Twin Tails • 0.9.12**
 
 Ao deixar o jogo em segundo plano, a partida pausa. Ao voltar, o jogo verifica o cenário, recupera as imagens descartadas e redesenha os ícones. Toque em **Continuar** para retomar. A nova trilha mantém a melodia a 150 BPM e introduz a bateria da horda ao longo de quatro compassos, sem violino.
