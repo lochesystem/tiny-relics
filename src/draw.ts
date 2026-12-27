@@ -1,3 +1,4 @@
+import { layer, recoil } from "./tralhaArt.ts";
 import { cinder } from "./cinder.ts";
 import { contactCel } from "./contactArt.ts";
 import { guardCel } from "./oldGuard.ts";
@@ -114,23 +115,37 @@ export function player(
   if (bow && dir === 1) holdBow(g, bow, r?.talent.id ?? 0, bob);
   g.save();
   g.scale(flip, 1);
-  g.drawImage(
+  const body =
     r && (r.talent.id || r.save.suits[0])
       ? sheet(
           r.talent.id,
           !!r.save.suits[r.talent.id],
           r.talent.id === 1 && r.time < r.talent.ready,
         )
-      : hero,
-    24 * f,
-    32 * (frame < 0 && dir === 0 ? 3 : dir),
-    24,
-    32,
-    -12,
-    -30,
-    24,
-    32,
-  );
+      : hero;
+  const sx = 24 * f,
+    sy = 32 * (frame < 0 && dir === 0 ? 3 : dir);
+  const pose = r?.tralha?.frame(t) ?? -1,
+    dip = recoil[pose] || 0;
+  if (dip) {
+    // Keep the original contact pixels of the boots and the current stride.
+    g.drawImage(body, sx, sy + 23, 24, 9, -12, -7, 24, 9);
+    g.drawImage(body, sx, sy, 24, 24, -12, -30 + dip, 24, 24);
+  } else g.drawImage(body, sx, sy, 24, 32, -12, -30, 24, 32);
+  if (pose >= 0 && dir === 0) {
+    if (pose <= 1) {
+      g.fillStyle = "#452037";
+      g.fillRect(-4, -16 + dip, 3, 1);
+    }
+    if (pose >= 3 && pose < 6) {
+      g.fillStyle = "#fffbee";
+      g.fillRect(-4, -15 + dip, 3, 3);
+      g.fillRect(3, -15 + dip, 3, 3);
+      g.fillStyle = "#24142c";
+      g.fillRect(-3, -15 + dip, 2, 3);
+      g.fillRect(3, -15 + dip, 2, 3);
+    }
+  }
   if (bow) {
     g.restore();
     if (dir !== 1) holdBow(g, bow, r?.talent.id ?? 0, bob);
@@ -146,7 +161,7 @@ export function player(
     slot.cooldown > 0 &&
     slot.cooldown < 0.16;
   if (r?.talent.id === 1 && dir === 2) g.scale(-1, 1);
-  g.translate(5, -4 + round(sin(t * 5)));
+  g.translate(5, -4 + round(sin(t * 5)) + dip);
   if (winding) g.rotate(-0.97 * (1 - slot.cooldown / 0.16));
   g.drawImage(image, -3, -12, 16, 16);
   g.restore();
@@ -455,10 +470,12 @@ export class View {
     // Keep allies visible when overlapping attacks pile up. The normal pass
     // still handles depth relative to foreground props outside of combat.
     let overlapping = false;
-    const drawHero = () => {
+    const drawHero = (actual = true) => {
+      if (actual && r.tralha.cast) layer(g, r, false);
       if (this.blinkOnInvulnerability && r.inv > 0 && Math.floor(t * 14) % 2)
         g.globalAlpha = 0.64;
       player(g, t, k, r.dir, r.face, r.walking ? r.frame : -1, lead, r);
+      if (actual && r.tralha.cast) layer(g, r, true);
     };
     tideFx(g, r, false);
     ground(g, r);
@@ -467,7 +484,7 @@ export class View {
         g.save();
         g.translate(round(p.x) + d * 22, round(p.y) - 6);
         g.globalAlpha = 0.6;
-        drawHero();
+        drawHero(false);
         g.restore();
       }
     if (b && !r.dunes) drawBossFx(g, r, false);
@@ -838,6 +855,14 @@ export class View {
       if (f.kind === "burst" && !detailed) continue;
       if (f.kind === "number") {
         if (!r.save.text) continue;
+        // Do not mistake already floating numbers for XP or damage from dismissal.
+        if (
+          r.tralha.cast?.origin &&
+          t - r.tralha.cast.start < 0.48 &&
+          f.color !== "#ff8581" &&
+          dist(f, r.tralha.cast.origin) < 91
+        )
+          continue;
         const key = Math.floor(x / 19) + Math.floor((y - u * 15) / 11) * 128;
         if (
           f.color !== "#ff8581" &&
@@ -862,6 +887,8 @@ export class View {
       } else if (f.kind === "oath")
         blit(g, sigil(f.style, pose), x, y, rad * 2);
       else if (f.kind === "slash") {
+        if (r.tralha.cast?.origin && t - r.tralha.cast.start < 0.4)
+          g.globalAlpha *= 0.23;
         g.translate(round(x), round(y));
         g.rotate(f.a);
         sprite(slash(f.style, pose, Number(f.label)), 0, 0, (rad * 96) / 41);
@@ -992,7 +1019,8 @@ export class View {
         20,
       );
       g.translate(round(p.x), round(p.y));
-      drawHero();
+      drawHero(false);
+      if (r.tralha.cast) layer(g, r, true);
       g.restore();
     }
     signals(g, r);

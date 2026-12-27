@@ -1,6 +1,6 @@
 {
   "name": "tiny-relics",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "description": "",
   "directories": {
     "test": "tests"
@@ -24,3 +24,4 @@
     "vite": "^6.4.6"
   }
 }
+

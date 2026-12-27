@@ -1,3 +1,5 @@
+import { mountTralha, updateTralha, tralhaReady } from "./tralhaArt.ts";
+import "./tralha.css";
 import biomeURL from "./biomes.webp?inline";
 import { neighbor, scrollMenu } from "./navigation";
 import { cardFlip, fxSheet, stamp } from "./talentArt";
@@ -175,7 +177,14 @@ const title = (s: string) => "<h2>" + s + "</h2>";
 const row = (s: string, v: any) =>
   '<div class="row"><span>' + s + "</span><b>" + v + "</b></div>";
 const logo = '<h1 class="logo"><span><b>✦</b> TINY <b>✦</b></span>RELICS</h1>';
-const padButtons = ["Confirmar", "Voltar", "Pausa", "Anterior", "Próxima"];
+const padButtons = [
+  "Confirmar",
+  "Voltar",
+  "Pausa",
+  "Anterior",
+  "Próxima",
+  "Especial",
+];
 const input = new Input(
   save,
   app,
@@ -969,7 +978,7 @@ function settings(target = "set0") {
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.9.7</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot"><small>v0.9.8</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -987,7 +996,11 @@ function padPage(i = 0) {
           btn(
             n +
               " • " +
-              (input.bind === j ? "Aperte um botão" : save.buttons[j]),
+              (input.bind === j
+                ? "Aperte um botão"
+                : j === 5
+                  ? input.specialButton
+                  : save.buttons[j]),
             "bind" + j,
           ),
         )
@@ -1544,6 +1557,10 @@ function begin() {
     icon(selected) +
     "</span>" +
     '<div><div class="row"><b id="health"></b><small id="level"></small></div><div class="bar"><i id="life"></i></div><div class="bar xp"><i id="exp"></i></div></div><b id="time"></b><span id="kills"></span><button data-a="pause" aria-label="Pausar"><i></i></button></header><div id="belt"></div><button hidden id="visit" data-a="visit">Mercado</button><div id="oath"></div><div id="boss"></div><div id="arrival"></div><div id="toast"></div><div id="coach" hidden></div>';
+  if (run.talent.id === 0) {
+    mountTralha(hud, () => navigate("tralha"));
+    updateTralha(run, input);
+  }
   run.say(
     input.last === "touch"
       ? "Arraste para andar • Ataque automático"
@@ -1945,11 +1962,12 @@ const firstTalent = 49,
   firstSovereign = firstTalent + heroes.length,
   firstClassic = firstSovereign + 12,
   archerStudy = firstClassic + 29,
-  studyTotal = archerStudy + 1;
+  lionStudy = archerStudy + 1,
+  studyTotal = lionStudy + 1;
 function resetCombat() {
   if (demoId >= firstClassic) {
     const n = demoId - firstClassic,
-      id = demoId === archerStudy ? 0 : n < 24 ? n % 12 : pairs[n - 24][0];
+      id = demoId >= archerStudy ? 0 : n < 24 ? n % 12 : pairs[n - 24][0];
     view.map = view.terrain(0);
     view.cx = 540;
     view.cy = 240;
@@ -1962,6 +1980,21 @@ function resetCombat() {
     ));
     r.enemies = [];
     r.need = r.nextElite = r.nextWave = r.nextChest = r.spawnIn = 1e6;
+    if (demoId === lionStudy) {
+      r.lv = 5;
+      r.tralha.grant(r);
+      for (let i = 0; i < 30; i++) {
+        const a = (i * Math.PI) / 15,
+          d = i % 2 ? 87 : 106;
+        Object.assign(r.spawn(i % 3), {
+          x: r.p.x + d * Math.cos(a),
+          y: r.p.y + d * Math.sin(a),
+          cd: 10,
+        });
+      }
+      studyStep = 0;
+      return;
+    }
     if (demoId === archerStudy) {
       r.build.slots[0].cooldown = 15;
       Object.assign(r.spawn(3), { x: r.p.x + 86, y: r.p.y - 7, cd: 0.6, v: 0 });
@@ -2118,31 +2151,33 @@ function combatPage(idx = 2) {
   const i = demoId;
   const n = i - firstClassic;
   const titleText =
-    i === archerStudy
-      ? "Flecha de brasa"
-      : n >= 24
-        ? fusions[n - 24][0]
-        : n >= 12
-          ? evolutions[n - 12][0]
-          : n >= 0
-            ? weapons[n].name
-            : i >= firstSovereign
-              ? studyRun.ritual!.name
-              : i >= firstTalent
-                ? heroes[i - firstTalent][1]
-                : i >= 40
-                  ? fusions[i - 25][0]
-                  : i >= 33
-                    ? evolutions[i - 17][0]
-                    : i >= 26
-                      ? weapons[i - 10].name
-                      : i < 4
-                        ? weapons[12 + i].name
-                        : i < 8
-                          ? evolutions[i + 8][0]
-                          : i < 18
-                            ? fusions[i - 3][0]
-                            : curses[i - 18][0];
+    i === lionStudy
+      ? "A Última Tralha"
+      : i === archerStudy
+        ? "Flecha de brasa"
+        : n >= 24
+          ? fusions[n - 24][0]
+          : n >= 12
+            ? evolutions[n - 12][0]
+            : n >= 0
+              ? weapons[n].name
+              : i >= firstSovereign
+                ? studyRun.ritual!.name
+                : i >= firstTalent
+                  ? heroes[i - firstTalent][1]
+                  : i >= 40
+                    ? fusions[i - 25][0]
+                    : i >= 33
+                      ? evolutions[i - 17][0]
+                      : i >= 26
+                        ? weapons[i - 10].name
+                        : i < 4
+                          ? weapons[12 + i].name
+                          : i < 8
+                            ? evolutions[i + 8][0]
+                            : i < 18
+                              ? fusions[i - 3][0]
+                              : curses[i - 18][0];
   page(
     "effects",
     tag(
@@ -2155,30 +2190,33 @@ function combatPage(idx = 2) {
         "Iria",
         "Vésper",
         "Esqueleto arqueiro",
+        "Especial do Aventureiro",
       ][
-        i === archerStudy
-          ? 7
-          : n >= 0
-            ? Math.floor(n / 12)
-            : i >= firstSovereign
-              ? i < firstSovereign + 6
-                ? 5
-                : 6
-              : i >= firstTalent
-                ? 4
-                : i >= 40
-                  ? 2
-                  : i >= 33
-                    ? 1
-                    : i >= 26
-                      ? 0
-                      : i < 4
+        i === lionStudy
+          ? 8
+          : i === archerStudy
+            ? 7
+            : n >= 0
+              ? Math.floor(n / 12)
+              : i >= firstSovereign
+                ? i < firstSovereign + 6
+                  ? 5
+                  : 6
+                : i >= firstTalent
+                  ? 4
+                  : i >= 40
+                    ? 2
+                    : i >= 33
+                      ? 1
+                      : i >= 26
                         ? 0
-                        : i < 8
-                          ? 1
-                          : i < 18
-                            ? 2
-                            : 3
+                        : i < 4
+                          ? 0
+                          : i < 8
+                            ? 1
+                            : i < 18
+                              ? 2
+                              : 3
       ] +
         " • " +
         (i + 1) +
@@ -2209,7 +2247,12 @@ function animateCombat(dt: number) {
       resetCombat();
     const r = studyRun;
     if (demoId >= firstClassic) {
-      r.stepGame(1 / 60, 0, 0);
+      if (demoId === lionStudy && studyStep === 94) r.tralha.request(r);
+      r.stepGame(
+        1 / 60,
+        demoId === lionStudy && studyStep > 96 && studyStep < 148 ? 1 : 0,
+        0,
+      );
       studyStep++;
       continue;
     }
@@ -2259,7 +2302,9 @@ function animateCombat(dt: number) {
     studyStep++;
   }
   const c = $("arenaStudy") as HTMLCanvasElement;
+  if (demoId === lionStudy && c.height < 180) c.height = 180;
   const g = c.getContext("2d")!;
+  g.imageSmoothingEnabled = false;
   view.draw(g, studyRun, c.width, c.height, dt);
   if (demoId === firstTalent)
     stamp(g, 0, Math.floor(studyStep / 5) % 12, 132, 36);
@@ -2887,6 +2932,17 @@ function moveFocus(direction: string) {
   select(next);
 }
 function navigate(a: string) {
+  if (a === "tralha") {
+    if (
+      state === "play" &&
+      !paused &&
+      input.bind === -1 &&
+      run?.mode === "play" &&
+      (!guiding || $("coach")?.hidden)
+    )
+      run.tralha.request(run);
+    return;
+  }
   if (state === "tryout") {
     if (a === "back" || a === "pause") action("back");
     else if (a === "ok") list()[focus]?.click();
@@ -3029,6 +3085,7 @@ app.addEventListener("click", (e) => {
   else if (state === "intro") action("menu");
 });
 function updateHud() {
+  if (run.talent.id === 0) updateTralha(run, input);
   const o = run.pacts;
   const skip = !!run.ritual?.outro && run.save.soulWins > 1;
   $("visit").hidden = !skip && !o.nearby(run);
@@ -3365,7 +3422,12 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
   if (state === "play") coach(dt);
 }
 async function init() {
-  await Promise.all([hero.decode(), mobs.decode(), fxSheet.decode()]);
+  await Promise.all([
+    hero.decode(),
+    mobs.decode(),
+    fxSheet.decode(),
+    tralhaReady(),
+  ]);
   prepareSheet();
   view = new View();
   let game: Phaser.Game;

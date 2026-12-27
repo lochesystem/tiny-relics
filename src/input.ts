@@ -1,5 +1,17 @@
 import type { Save } from "./data";
 export class Input {
+  // Five entries are valid legacy saves. Resolve a free button without rewriting them.
+  get specialButton() {
+    const m = this.save.buttons,
+      current = m[5];
+    if (
+      Number.isInteger(current) &&
+      current >= 0 &&
+      !m.slice(0, 5).includes(current)
+    )
+      return current;
+    return [2, 3, 6, 7, 8, 10, 11].find((i) => !m.includes(i)) ?? 2;
+  }
   keys = new Set<string>();
   pad?: Gamepad;
   was: boolean[] = [];
@@ -100,6 +112,7 @@ export class Input {
         q: "prev",
         e: "next",
         p: "pause",
+        f: "tralha",
       };
       if (a[k]) this.act(a[k]);
     });
@@ -132,6 +145,7 @@ export class Input {
       this.ax = this.ay = 0;
       return;
     }
+    const joined = this.pad?.index !== pad.index || this.pad?.id !== pad.id;
     this.pad = pad;
     const btn = pad.buttons.map((b) => b.pressed || b.value > 0.6),
       idx = btn.findIndex((b, i) => b && !this.was[i]);
@@ -151,8 +165,9 @@ export class Input {
       this.release();
     }
     if (this.bind >= 0 && idx >= 0) {
-      const m = this.save.buttons,
-        other = m.indexOf(idx);
+      const m = this.save.buttons;
+      if (this.bind === 5 || m.length > 5) m[5] = this.specialButton;
+      const other = m.indexOf(idx);
       if (other !== -1) m[other] = m[this.bind];
       m[this.bind] = idx;
       this.bind = -1;
@@ -173,6 +188,15 @@ export class Input {
         this.next = now + (dir === this.prevDir ? 150 : 380);
       }
       this.prevDir = dir;
+      const extra = this.specialButton;
+      if (
+        !joined &&
+        this.play() &&
+        btn[extra] &&
+        !this.was[extra] &&
+        idx === extra
+      )
+        this.act("tralha");
       if (idx >= 0) {
         const a = ["ok", "back", "pause", "prev", "next"][
           this.save.buttons.indexOf(idx)

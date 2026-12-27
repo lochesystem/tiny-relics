@@ -1,6 +1,6 @@
 # Aventureiro · A Última Tralha
 
-Prévia de arte para revisão sobre a versão 0.9.7 (`1eee5e6`). A carranca de madeira salta da mochila e abre uma saída no cerco. O especial remove os inimigos comuns no raio sem gerar saque e preserva os chefes. Esta branch registra a arte sem ativar a habilidade no jogo.
+Arte aprovada para a versão 0.9.8, criada sobre a versão 0.9.7 (`1eee5e6`). A carranca de madeira salta da mochila e abre uma saída no cerco. O especial remove os inimigos comuns no raio sem gerar saque e preserva os chefes.
 
 ![Doze quadros da abertura e do recolhimento da carranca](Tralha-Quadros.png)
 
