@@ -1,8 +1,14 @@
-import type { Run, Point } from "./run.ts";
+import { ForcePush } from "./forcePush.ts";
+import type { Run, Point, Enemy, Shot } from "./run.ts";
 const epsilon = 1e-8;
-export class Rescue<C extends { origin?: Point }> {
+export abstract class Rescue<C extends { start: number; origin?: Point }> {
   private readonly hero: number;
-  constructor(hero: number) {
+  private delay: number;
+  private duration: number;
+  lastPush = 0;
+  constructor(hero: number, delay = 0.12, duration = 0.94) {
+    this.delay = delay;
+    this.duration = duration;
     this.hero = hero;
   }
   granted = 0;
@@ -10,7 +16,41 @@ export class Rescue<C extends { origin?: Point }> {
   firstAt = Infinity;
   secondAt = 240;
   readyAt = 0;
-  cast?: C;
+  private active?: C;
+  wave?: ForcePush;
+  get cast() {
+    return this.active;
+  }
+  set cast(value: C | undefined) {
+    if (value) this.lastPush = 0;
+    this.active = value;
+    this.wave = undefined;
+  }
+  protected abstract resolve(r: Run, recycle: (b: Shot) => void): void;
+  protected reserved(_e: Enemy) {
+    return false;
+  }
+  // Every hero shares this step. A cancelled wind-up must never produce a pulse.
+  step(r: Run, recycle: (b: Shot) => void = () => {}) {
+    if (r.talent.id !== this.hero || r.mode !== "play") return;
+    this.grant(r);
+    const c = this.cast;
+    if (!c) return;
+    if (this.locked(r) || r.hp <= 0) {
+      this.cast = undefined;
+      return;
+    }
+    this.resolve(r, recycle);
+    if (!this.cast || !c.origin || r.time + epsilon < c.start + this.delay)
+      return;
+    if (!this.wave) {
+      this.wave = new ForcePush(r.p, c.start + this.delay);
+      r.sound("impulso");
+    }
+    this.wave.step(r, (e) => this.reserved(e));
+    this.lastPush = this.wave.hits;
+    if (r.time - c.start >= this.duration - epsilon) this.cast = undefined;
+  }
 
   get charges() {
     return this.granted - this.spent - Number(!!this.cast && !this.cast.origin);

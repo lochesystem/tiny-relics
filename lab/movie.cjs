@@ -22,7 +22,7 @@ const fs = require("fs"),
     p.on("pageerror", (e) => console.log(e));
     p.on("console", (e) => console.log(e.text().slice(0, 100)));
     await p.goto(
-      "file://" + path.resolve("../Tiny-Relics-Cavaleiro.html") + "?capture",
+      "file://" + path.resolve("../Tiny-Relics-Force-Push.html") + "?capture",
     );
     await p.waitForFunction(() => window.ready);
     await p.evaluate(() => document.fonts.ready);
@@ -57,81 +57,33 @@ const fs = require("fs"),
         "bt709",
         "-vf",
         "scale=out_color_matrix=bt709",
-        "../Aurora-" + name + "-silent.mp4",
+        "../Force-Push-" + name + "-silent.mp4",
       ],
       { stdio: ["pipe", "inherit", "inherit"] },
     );
     let sound = [],
       time = 0;
-    fs.mkdirSync("../frames-aurora", { recursive: true });
-    for (const [k, n] of [
-      ["demo", 564],
-      ["slow", 126],
-      ["wall", 240],
-      ["boss", 252],
-    ]) {
-      await p.evaluate(
-        ([k, v]) => {
-          setAlt(k === "slow" ? !v : v);
-          start(k === "slow" ? "demo" : k);
-          if (k === "slow") {
-            tick(166);
-            action("speed");
-            events.length = 0;
-            render(0);
-          }
-          if (k === "boss") {
-            input.keys.add("d");
-          }
-        },
-        [k, v],
-      );
-      const reps = k === "slow" ? 2 : 1;
+    fs.mkdirSync("../frames-force", { recursive: true });
+    for (const k of [0, 1]) {
+      const n = 310,
+        reps = 1;
+      await p.evaluate((id) => {
+        setHero(id);
+        start("demo");
+        tick(80);
+        events.length = 0;
+      }, k);
       for (let i = 0; i < n; i++) {
-        await p.evaluate(
-          ([i, k]) => {
-            if (k === "wall") {
-              if (i === 22) action("tralha");
-              if (i === 84) input.keys.add("d");
-              if (i === 87) action("tralha");
-              if (i === 149) {
-                input.keys.clear();
-                input.keys.add("w");
-              }
-              if (i === 185) input.keys.clear();
-            }
-            if (k === "boss") {
-              if (i === 43) {
-                input.keys.clear();
-                input.keys.add("s");
-              }
-              if (i === 84) action("tralha");
-              if (i === 118) {
-                input.keys.clear();
-                input.keys.add("a");
-              }
-              if (i === 187) {
-                input.keys.clear();
-                input.keys.add("w");
-              }
-            }
-            tick();
-          },
-          [i, k],
-        );
+        await p.evaluate(() => tick());
         const { data } = await client.send("Page.captureScreenshot", {
           format: "png",
           optimizeForSpeed: true,
           fromSurface: true,
         });
         const buf = Buffer.from(data, "base64");
-        if (
-          [
-            0, 60, 90, 102, 108, 116, 119, 159, 199, 209, 219, 225, 310, 510,
-          ].includes(i)
-        )
+        if ([109, 125, 135, 141, 148, 154, 179].includes(i))
           fs.writeFileSync(
-            "../frames-aurora/" + name + "-" + k + i + ".png",
+            "../frames-force/" + name + "-" + k + i + ".png",
             buf,
           );
         for (let h = 0; h < reps; h++)
@@ -142,33 +94,23 @@ const fs = require("fs"),
         events,
         r.mode,
         r.hp,
-        r.aurora.spent,
-        r.aurora.swept,
+        r.special.spent,
+        r.aurora.swept + r.tralha.lastClear,
+        r.special.lastPush,
         r.enemies.some((e) => e.elite),
-        r.kills,
-        r.toast,
-        r.aurora.blocked,
       ]);
       console.log(k, ...state.slice(1));
-      if (k === "wall" && (!state[8] || !state[4]))
-        throw Error("Tiro ou passagem ausente");
-      if (k === "boss" && state[3]) throw Error("Chefe consumiu carga");
-      if (k === "demo" && (!state[5] || !state[4]))
+      if (!state[3] || !state[4] || !state[5] || !state[6])
         throw Error("Cerco incompleto");
       for (let [i, id, vol] of state[0])
-        sound.push([
-          time + (i - (k === "slow" ? 166 : 0)) * reps,
-          id,
-          vol,
-          reps,
-        ]);
+        sound.push([time + i - 80, id, vol, reps]);
       time += n * reps;
     }
     enc.stdin.end();
     const [code] = await once(enc, "close");
     if (code) throw Error(String(code));
     fs.writeFileSync(
-      "../Aurora-" + name + ".json",
+      "../Force-Push-" + name + ".json",
       JSON.stringify({ sound, time }),
     );
     await p.close();

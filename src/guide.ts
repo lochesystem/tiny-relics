@@ -36,8 +36,8 @@ export const lessons = [
   [
     "Primeiros passos",
     "Arraste na tela para andar. No teclado, use WASD ou as setas. No controle, use o analógico.",
-    "Aventureiro • A Última Tralha libera no nível 5. Use o leão, F ou X padrão para limpar o cerco sem saque. Elites resistem. Bloqueado em chefes.",
-    "Cavaleiro • Portão da Aurora no nível 5. Com o escudo, F ou X, abra uma passagem à frente e atravesse enquanto há espaço. Elites resistem. Bloqueado em chefes.",
+    "Aventureiro • A Última Tralha libera no nível 5. Use o leão, F ou X padrão para eliminar comuns próximos sem saque e afastar os demais em círculo. Elites resistem. Bloqueado em chefes.",
+    "Cavaleiro • Portão da Aurora no nível 5. Com o escudo, F ou X, elimine comuns à frente sem saque e afaste os demais em círculo. Elites resistem. Bloqueado em chefes.",
     "A arma ataca sozinha. Desvie dos inimigos e recolha cristais azuis para subir de nível.",
     "Ao subir de nível, escolha uma melhoria. Sortear troca as opções, Pular recusa a recompensa e Banir remove uma opção da partida. Cada ação gasta uma carga.",
   ],

@@ -1,3 +1,4 @@
+import { layer } from "../src/tralhaArt.ts";
 import { hero, mobs, player, View } from "../src/draw.ts";
 import { fxSheet } from "../src/talentArt.ts";
 import { tralhaReady } from "../src/tralhaArt.ts";
@@ -49,7 +50,6 @@ function atlas(
     dy,
     length: 96,
     seen: new Set(),
-    moving: [],
     cue: 0,
     last: 0,
   };
@@ -120,6 +120,9 @@ function unlock() {
   } catch {}
 }
 const levels: Record<string, number> = {
+  impulso: 0.68,
+  trava: 0.58,
+  rugido: 0.72,
   ferrolho: 0.65,
   cravar: 0.86,
   encaixe: 0.69,
@@ -142,8 +145,17 @@ function cue(id: string) {
   last[id] = frame;
   const vol =
     levels[id] *
-    (r?.aurora?.cast &&
-    !["ferrolho", "cravar", "encaixe", "frear", "fecho"].includes(id)
+    (r?.special?.cast &&
+    ![
+      "impulso",
+      "rugido",
+      "trava",
+      "ferrolho",
+      "cravar",
+      "encaixe",
+      "frear",
+      "fecho",
+    ].includes(id)
       ? 0.4
       : 1);
   if (capture) log.push([frame, id, vol]);
@@ -393,37 +405,62 @@ function playback(dt: number) {
   }
 }
 
+let heroId = 1;
+const heroName = () =>
+  heroId
+    ? alt
+      ? "Sentinela Solar"
+      : "Cavaleiro"
+    : alt
+      ? "Peregrino"
+      : "Aventureiro";
+const title = () => (heroId ? "Portão da Aurora" : "A Última Tralha");
 function home() {
   mode = "home";
   hud.hidden = true;
   paused = false;
-  r = new Run(0, { ...fresh(), hero: 1 }, view.map.obstacles);
-  r.save.suits[1] = +alt;
+  r = new Run(0, { ...fresh(), hero: heroId }, view.map.obstacles);
+  r.save.suits[heroId] = +alt;
   view.cx = 540;
   view.cy = 240;
   render(0);
   menu(
-    '<canvas id="cover" width="192" height="192"></canvas><div><small>Tiny Relics &nbsp; / &nbsp; Cavaleiro</small><h1>Portão da Aurora</h1><p>Aponte e abra um caminho. <b>Atravesse!</b><br>Elites resistem. Chefes bloqueiam o uso.</p>' +
+    '<canvas id="cover" width="192" height="192"></canvas><div><small>Tiny Relics &nbsp; / &nbsp; Onda de impacto</small><h1>' +
+      title() +
+      "</h1><p>" +
+      (heroId ? "O escudo elimina à frente." : "O leão elimina ao redor.") +
+      " A onda afasta os demais.<br>Sem saque. Elites e chefes resistem.</p>" +
       '<div class="pair">' +
       btn("arena", "Jogar o cerco", "hot") +
-      btn("wall", "Testar parede") +
+      btn("switchHero", heroId ? "Usar Aventureiro" : "Usar Cavaleiro") +
       "</div>" +
       '<div class="pair">' +
       btn("demo", "Ver em ação") +
       btn("boss", "Testar chefe") +
       '</div><div class="pair second">' +
-      btn("study", "Ver quadros", "option") +
-      btn(
-        "custom",
-        (alt ? "Sentinela Solar" : "Cavaleiro") + " &nbsp; ›",
-        "option",
-      ) +
+      (heroId
+        ? btn("study", "Ver quadros", "option")
+        : btn("fresh", "Do nível 1", "option")) +
+      btn("custom", heroName() + " &nbsp; ›", "option") +
       "</div>" +
-      "<p>Arraste para andar. Toque no escudo ou use <b>F</b> no teclado e <b>X</b> no controle.</p></div>",
+      "<p>Arraste para andar. Use o especial ou use <b>F</b> no teclado e <b>X</b> no controle.</p></div>",
     "home",
   );
   const art = $("cover") as HTMLCanvasElement;
   art.getContext("2d")!.imageSmoothingEnabled = false;
+  if (!heroId) {
+    const ctx = art.getContext("2d")!;
+    const lion = new Run(0, fresh(), []);
+    lion.save.suits[0] = +alt;
+    lion.time = 0.23;
+    lion.tralha.cast = { start: 0, origin: { ...lion.p }, protectedHit: false };
+    ctx.translate(96, 100);
+    ctx.scale(1.15, 1.15);
+    layer(ctx, lion, false);
+    player(ctx, lion.time, 0, 0, 1, -1, lion.build.slots[0], lion);
+    layer(ctx, lion, true);
+    return;
+  }
   art
     .getContext("2d")!
     .drawImage(
@@ -461,8 +498,8 @@ function start(which: string) {
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   Math.random = random;
   const save = fresh();
-  save.suits[1] = +alt;
-  save.hero = 1;
+  save.suits[heroId] = +alt;
+  save.hero = heroId;
   save.shake = false;
   save.particles = !reduced;
   save.text = true;
@@ -476,14 +513,14 @@ function start(which: string) {
     r.time = 81;
     r.hp = 78;
     r.xp = 8;
-    r.aurora.grant(r);
+    r.special.grant(r);
     r.nextElite = 160;
     r.nextWave = 110;
     r.nextChest = 130;
     if (which === "boss") {
       r.time = 540;
       r.build.morph(r);
-      r.aurora.grant(r);
+      r.special.grant(r);
       r.warned = true;
       r.summon();
     } else if (which === "wall") {
@@ -552,8 +589,11 @@ function resume() {
 function settings() {
   paused = true;
   menu(
-    "<small>Cavaleiro</small><h2>Pausa</h2>" +
+    "<small>" +
+      heroName() +
+      "</small><h2>Pausa</h2>" +
       btn("continue", "Continuar", "hot") +
+      (heroId ? btn("wall", "Testar parede") : "") +
       '<div class="pair">' +
       btn("retry", "Reiniciar") +
       btn("fresh", "Do nível 1") +
@@ -605,17 +645,23 @@ function finish() {
       "</h2><p>" +
       r.kills +
       " abates &nbsp; • &nbsp; " +
-      r.aurora.spent +
+      r.special.spent +
       " uso(s) do especial</p>" +
       btn("retry", "Repetir", "hot") +
       btn("home", "Voltar ao início"),
   );
 }
 function action(a: string) {
+  if (a === "switchHero") {
+    heroId = 1 - heroId;
+    alt = false;
+    home();
+    return;
+  }
   if (a === "tralha") {
     if (screenBox.hidden && mode !== "demo" && !paused && r.mode === "play") {
       const [x, y] = input.vector();
-      r.aurora.request(r, x, y);
+      r.special.request(r, x, y);
       render(0);
     }
     return;
@@ -705,36 +751,41 @@ function render(dt: number) {
           ? "Ruínas"
           : "Treino") +
     "  •  " +
-    (alt ? "Sentinela Solar" : "Cavaleiro");
-  const s = r.aurora;
+    heroName();
+  const s = r.special;
   $("call").textContent =
     s.cast && s.cast.origin
-      ? s.blocked
+      ? heroId && r.aurora.blocked
         ? "Disparo bloqueado"
-        : "Portão da Aurora"
-      : mode === "wall" && frame > 28 && frame < 152 && !s.spent
-        ? "Vire à direita e use o escudo"
-        : mode === "demo" && frame >= 120 && frame < 188
-          ? "Cerco nas Ruínas"
-          : mode === "arena" && frame < 150 && !s.spent
-            ? "Toque no escudo • F / X"
-            : mode === "boss" && frame < 160 && r.toastTime <= 0
-              ? "Tente ativar o escudo"
-              : "";
+        : title()
+      : s.spent && r.time < s.readyAt - 27
+        ? (heroId ? r.aurora.swept : r.tralha.lastClear) +
+          " eliminados · " +
+          s.lastPush +
+          " afastados"
+        : mode === "wall" && frame > 28 && frame < 152 && !s.spent
+          ? "Vire à direita e use o escudo"
+          : mode === "demo" && frame >= 120 && frame < 188
+            ? "Cerco nas Ruínas"
+            : mode === "arena" && frame < 150 && !s.spent
+              ? "Use o especial • F / X"
+              : mode === "boss" && frame < 160 && r.toastTime <= 0
+                ? "Tente usar o especial"
+                : "";
   $("boss").innerHTML = r.boss
     ? 'Guardião da Brasa<div class="meter"><div style="width:' +
       Math.max(0, (100 * r.boss.hp) / r.boss.max) +
       '%"></div></div>'
     : "";
   updateTralha(r, input);
-  if (mode === "demo" && r.aurora.charges && !r.aurora.cast)
+  if (mode === "demo" && r.special.charges && !r.special.cast)
     $("tralha").querySelector("small")!.textContent = "Auto";
 }
 function step() {
   if (!screenBox.hidden || paused) return;
   let move = input.vector();
   if (mode === "demo") {
-    if (frame === 192) r.aurora.request(r, 0, 1);
+    if (frame === 192) r.special.request(r, 0, 1);
     const a =
       frame < 130
         ? frame * 0.052
@@ -840,6 +891,9 @@ async function main() {
           step();
           render(1 / 60);
         }
+      },
+      setHero(id: number) {
+        heroId = id;
       },
       setAlt(x: boolean) {
         alt = x;

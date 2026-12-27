@@ -1,3 +1,4 @@
+import { ordinary, threatened, clearCommon } from "./forcePush.ts";
 import { Rescue } from "./rescue.ts";
 import type { Run, Point, Enemy, Shot } from "./run.ts";
 
@@ -5,7 +6,6 @@ export const poses = [
   0, 40, 80, 120, 170, 230, 300, 380, 470, 570, 680, 800, 940,
 ] as const;
 export const radius = 76;
-const ordinary = (e?: Enemy) => !!e && e.k !== 8 && !e.elite;
 const bullet = (b: Shot) =>
   b.k < 0 && b.insignia === undefined && ordinary(b.source);
 const inside = (p: Point, e: Point) =>
@@ -22,7 +22,7 @@ export class Tralha extends Rescue<Cast> {
   request(r: Run) {
     if (!this.available(r, 0.94)) return false;
     if (
-      !r.enemies.some((e) => ordinary(e) && e.hp > 0 && inside(r.p, e)) &&
+      !threatened(r) &&
       !r.shots.some((b) => bullet(b) && b.life > 0 && inside(r.p, b))
     ) {
       r.say("Sem ameaça próxima");
@@ -51,16 +51,9 @@ export class Tralha extends Rescue<Cast> {
   intercept(time: number, b: Shot) {
     return this.saving(time, bullet(b));
   }
-  step(r: Run, recycle: (b: Shot) => void) {
-    if (r.talent.id !== 0) return;
-    this.grant(r);
-    const c = this.cast;
-    if (!c) return;
+  protected resolve(r: Run, recycle: (b: Shot) => void) {
+    const c = this.cast!;
     const age = r.time - c.start;
-    if (this.locked(r)) {
-      this.cast = undefined;
-      return;
-    }
     if (!c.origin && age >= 0.12 - epsilon) {
       const p = { x: r.p.x, y: r.p.y };
       const gone = new Set(
@@ -72,11 +65,11 @@ export class Tralha extends Rescue<Cast> {
           recycle(b);
           return false;
         }
-        if (b.home && gone.has(b.home)) b.home = undefined;
+
         return true;
       });
       this.lastClear = gone.size;
-      if (!gone.size && n === r.shots.length && !c.protectedHit) {
+      if (!threatened(r) && n === r.shots.length && !c.protectedHit) {
         this.cast = undefined;
         this.readyAt = c.start + 0.94;
         return;
@@ -84,27 +77,8 @@ export class Tralha extends Rescue<Cast> {
       c.origin = p;
       this.spent++;
       this.readyAt = c.start + 30;
-      // Remove directly before sidekick, burn ticks, weapons and grid rebuild.
-      r.enemies = r.enemies.filter((e) => !gone.has(e));
-      for (const e of gone) {
-        e.hp = 0;
-        r.magic.marks.delete(e.id);
-        for (const z of r.sea.clocks) z.targets.delete(e);
-      }
-      if (r.target && gone.has(r.target)) r.target = undefined;
-      r.talent.volleys = r.talent.volleys.filter((v) => !gone.has(v.to));
-      r.magic.spells = r.magic.spells.filter(
-        (s) =>
-          !(
-            (s.target && gone.has(s.target)) ||
-            (s.source && gone.has(s.source))
-          ),
-      );
-      r.sea.marks = r.sea.marks.filter((m) => !m.source || !gone.has(m.source));
-      for (const ray of r.sea.rays)
-        if (ray.target && gone.has(ray.target)) ray.target = undefined;
+      clearCommon(r, gone);
       r.sound("rugido");
     }
-    if (age >= 0.94 - epsilon) this.cast = undefined;
   }
 }

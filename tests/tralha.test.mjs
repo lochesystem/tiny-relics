@@ -169,7 +169,7 @@ test("Sem alvo, retorno da reserva e proteção sem abuso", () => {
   assert.equal(press(r), false);
   const victim = add(r);
   press(r);
-  victim.x += 100;
+  victim.x += 210;
   advance(r, 8);
   assert.equal(s.charges, 1);
   assert.equal(s.cast, undefined);

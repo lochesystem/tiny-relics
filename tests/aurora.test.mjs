@@ -50,7 +50,7 @@ for (const hz of [30, 60, 120]) {
       off = mob(r, 24, 24.1),
       behind = mob(r, -18),
       elite = mob(r, 54, -8, true, 7);
-    const list = r.enemies.map((e) => [e.id, e.hp]),
+    const list = [outside, off, behind, elite].map((e) => [e.id, e.hp]),
       base = { ...r.p };
     const drop = { ...pt(r, -88), value: 1 };
     r.drops.push(drop);
@@ -60,11 +60,13 @@ for (const hz of [30, 60, 120]) {
     assert.equal(s.swept, 0);
     tick(r, hz * 0.6, hz);
     assert.equal(s.swept, 3);
-    assert.ok(a.y < base.y - 24 && b.y > base.y + 24 && c.y < base.y - 24);
-    for (const e of [a, b, c])
-      assert.ok(Math.abs(e.y - base.y) >= 24 + e.r - 1e-6);
-    check(outside.y, base.y + 6);
-    check(off.y, base.y + 24.1);
+    for (const e of [a, b, c]) assert.equal(e.hp, 0);
+    assert.ok(
+      outside.x > base.x + 200 &&
+        off.y > base.y + 100 &&
+        behind.x < base.x - 200,
+    );
+    assert.equal(s.lastPush, 3);
     check(behind.y, base.y);
     check(elite.y, base.y - 8);
     assert.deepEqual(r.p, base);
@@ -130,7 +132,7 @@ test("Aurora • 47, 48 e 96 livres, raio do jogador, beira do mapa", () => {
   mob(r, 20);
   assert.equal(cast(r), false);
 });
-test("Aurora • saída pelo lado oposto, duas paredes, diagonal sem atravessar obstáculos", () => {
+test("Aurora • eliminação no corredor, duas paredes, diagonal sem atravessar obstáculos", () => {
   for (const sides of [1, 2]) {
     const r = stage(),
       e = mob(r, 40, 3);
@@ -142,10 +144,8 @@ test("Aurora • saída pelo lado oposto, duas paredes, diagonal sem atravessar 
       for (const b of r.obstacles)
         assert.ok(Math.hypot(e.x - b.x, e.y - b.y) >= e.r + b.r - 1e-7);
     }
-    if (sides === 2) {
-      check(e.y, r.p.y + 3);
-      assert.equal(r.aurora.swept, 0);
-    } else assert.ok(e.y < r.p.y - 24);
+    assert.equal(e.hp, 0);
+    assert.equal(r.aurora.swept, 1);
   }
   const r = stage(),
     e = mob(r, 35, 35),
@@ -154,7 +154,7 @@ test("Aurora • saída pelo lado oposto, duas paredes, diagonal sem atravessar 
   assert.ok(cast(r, 1, 1));
   tick(r, 44, 60, -1, 0);
   check(e.x + e.y, x + y);
-  assert.ok(Math.abs(e.x - x) > 16);
+  assert.equal(e.hp, 0);
   check(r.aurora.cast.dx, Math.SQRT1_2);
 });
 test("Aurora • contato traseiro, proteção de 800 ms, elite e área", () => {
@@ -175,7 +175,7 @@ test("Aurora • um passo longo cobre a faixa inteira uma vez", () => {
   r.time += 0.64;
   r.aurora.step(r);
   assert.equal(r.aurora.swept, 3);
-  assert.ok(targets.every((e) => e.y > r.p.y + 24));
+  assert.ok(targets.every((e) => e.hp === 0));
   r.time += 0.14;
   r.aurora.step(r);
   assert.equal(r.aurora.swept, 3);
@@ -185,8 +185,9 @@ test("Aurora • nenhuma ameaça, pausa e último rumo válido", () => {
   assert.equal(cast(r), false);
   mob(r, 50, 0, true, 7);
   assert.equal(cast(r), false);
-  mob(r, 0, 46);
+  mob(r, 0, 200);
   assert.equal(cast(r), false);
+  mob(r, 0, 46);
   r.walk(0.02, 0, 1);
   r.walk(0.02, 0, 0);
   assert.ok(cast(r));

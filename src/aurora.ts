@@ -1,4 +1,5 @@
-import type { Run, Point, Enemy, Shot, Body } from "./run.ts";
+import { ordinary, threatened, clearCommon, clearLength } from "./forcePush.ts";
+import type { Run, Point, Enemy, Shot } from "./run.ts";
 import { Rescue } from "./rescue.ts";
 export const poses = [
   0, 50, 100, 150, 210, 290, 380, 480, 580, 680, 790, 880, 960,
@@ -6,7 +7,6 @@ export const poses = [
 const eps = 1e-8,
   width = 24;
 export const reach = 96;
-type Push = { enemy: Enemy; from: Point; to: Point; when: number };
 export type Gate = {
   start: number;
   origin: Point;
@@ -15,11 +15,10 @@ export type Gate = {
   length: number;
   seen: Set<Enemy>;
   approach?: Map<Enemy, number>;
-  moving: Push[];
+
   cue: number;
   last: number;
 };
-const ordinary = (e?: Enemy) => !!e && !e.elite && e.k !== 8;
 const missile = (b: Shot) =>
   b.k < 0 && b.insignia === undefined && ordinary(b.source);
 const ahead = (g: Gate, p: Point) =>
@@ -33,75 +32,10 @@ const within = (g: Gate, p: Point) =>
 export function distance(g: Gate, t: number) {
   return g.length * Math.max(0, Math.min(1, (t - 0.15) / 0.33));
 }
-// Exact distance to a wall along a ray, expanding obstacles by the moving body's radius.
-export function clearLength(
-  r: Run,
-  p: Body,
-  x: number,
-  y: number,
-  limit = reach,
-) {
-  const space = (u: number, a: number, b: number) =>
-    u > eps ? b / u : u < -eps ? -a / u : Infinity;
-  let d = Math.min(
-    limit,
-    space(x, p.x - 30 - p.r, 1050 - p.r - p.x),
-    space(y, p.y - 70 - p.r, 1410 - p.r - p.y),
-  );
-  for (const b of r.obstacles) {
-    const ax = b.x - p.x,
-      ay = b.y - p.y,
-      along = ax * x + ay * y,
-      rad = p.r + b.r;
-    if (along <= 0 || along > d + rad) continue;
-    const gap = rad ** 2 - (ax * y - ay * x) ** 2;
-    if (gap > eps) d = Math.min(d, along - Math.sqrt(gap));
-  }
-  return Math.max(0, d);
-}
-// Search a small fan on the nearest flank before falling back to the far one.
-// Test the entire segment, not only the landing point. Reserve landing slots.
-function destination(r: Run, g: Gate, e: Enemy) {
-  const z = across(g, e),
-    prefer = z ? Math.sign(z) : e.id % 2 ? 1 : -1;
-  for (const sign of [prefer, -prefer]) {
-    const min = width + e.r - sign * z;
-    for (const offset of [0, 6, -6, 12, -12]) {
-      const shift = Math.min(min * 0.42, Math.abs(offset)) * Math.sign(offset);
-      const dx = -g.dy * sign * min + g.dx * shift,
-        dy = g.dx * sign * min + g.dy * shift;
-      const length = Math.hypot(dx, dy),
-        x = dx / length,
-        y = dy / length;
-      const limit = clearLength(r, e, x, y, length + 24);
-      for (let d = length; d <= limit + eps; d += 3) {
-        const to = { x: e.x + x * d, y: e.y + y * d };
-        if (
-          g.moving.some(
-            (p) =>
-              p.enemy !== e &&
-              (p.to.x - to.x) ** 2 + (p.to.y - to.y) ** 2 <
-                (e.r + p.enemy.r) ** 2,
-          )
-        )
-          continue;
-        if (
-          r.enemies.some(
-            (b) =>
-              b !== e &&
-              b.hp > 0 &&
-              (b.x - to.x) ** 2 + (b.y - to.y) ** 2 < (e.r + b.r) ** 2,
-          )
-        )
-          continue;
-        return to;
-      }
-    }
-  }
-}
+export { clearLength } from "./forcePush.ts";
 export class Aurora extends Rescue<Gate> {
   constructor() {
-    super(1);
+    super(1, 0.29, 0.96);
   }
   swept = 0;
   blocked = 0;
@@ -126,22 +60,18 @@ export class Aurora extends Rescue<Gate> {
       dy,
       length,
       seen: new Set(),
-      moving: [],
+
       cue: 0,
       last: 0,
     };
     const eligible =
-      r.enemies.some(
-        (e) =>
-          ordinary(e) &&
-          e.hp > 0 &&
-          (within(g, e) || Math.hypot(e.x - r.p.x, e.y - r.p.y) <= e.r + r.p.r),
-      ) || r.shots.some((b) => missile(b) && b.life > 0 && within(g, b));
+      threatened(r) ||
+      r.shots.some((b) => missile(b) && b.life > 0 && within(g, b));
     if (!eligible) {
-      r.say("Sem ameaça à frente");
+      r.say("Sem ameaça próxima");
       return false;
     }
-    if (["Sem passagem", "Sem ameaça à frente"].includes(r.toast))
+    if (["Sem passagem", "Sem ameaça próxima"].includes(r.toast))
       r.toastTime = 0;
     this.cast = g;
     this.spent++;
@@ -187,15 +117,17 @@ export class Aurora extends Rescue<Gate> {
     // Block before the existing 13-unit guard check, preserving its independent cooldown.
     return this.protectedAt(time) && Math.hypot(b.x - p.x, b.y - p.y) < 13;
   }
-  step(r: Run) {
-    if (r.talent.id !== 1) return;
-    this.grant(r);
-    const g = this.cast;
-    if (!g) return;
-    if (this.locked(r)) {
-      this.cast = undefined;
-      return;
-    }
+  protected reserved(e: Enemy) {
+    const c = this.cast;
+    return (
+      !!c &&
+      c.last < 0.48 &&
+      within(c, e) &&
+      ahead(c, e) >= distance(c, c.last) - eps
+    );
+  }
+  protected resolve(r: Run) {
+    const g = this.cast!;
     const age = r.time - g.start;
     while (g.cue < 5 && age + eps >= [0.05, 0.15, 0.29, 0.48, 0.88][g.cue])
       r.sound(["ferrolho", "cravar", "encaixe", "frear", "fecho"][g.cue++]);
@@ -203,6 +135,7 @@ export class Aurora extends Rescue<Gate> {
       const a = distance(g, g.last),
         b = distance(g, age);
       const previous = (g.approach ??= new Map<Enemy, number>());
+      const gone = new Set<Enemy>();
       for (const e of r.enemies) {
         if (
           !ordinary(e) ||
@@ -220,32 +153,11 @@ export class Aurora extends Rescue<Gate> {
         )
           continue;
         g.seen.add(e);
-        const to = destination(r, g, e);
-        if (!to) continue;
+        gone.add(e);
         this.swept++;
-        g.moving.push({
-          enemy: e,
-          from: { x: e.x, y: e.y },
-          to,
-          when: Math.max(g.last, 0.15 + (x / g.length) * 0.33),
-        });
       }
+      clearCommon(r, gone);
     }
     g.last = age;
-    g.moving = g.moving.filter(({ enemy: e, from, to, when }) => {
-      if (e.hp <= 0 || !ordinary(e)) return false;
-      const u = Math.min(1, Math.max(0, (age - when) / 0.135)),
-        t = u * (2 - u);
-      const dx = from.x + (to.x - from.x) * t - e.x,
-        dy = from.y + (to.y - from.y) * t - e.y;
-      const len = Math.hypot(dx, dy);
-      if (len > eps) {
-        const d = clearLength(r, e, dx / len, dy / len, len);
-        e.x += (dx * d) / len;
-        e.y += (dy * d) / len;
-      }
-      return u < 1;
-    });
-    if (age >= 0.96 - eps) this.cast = undefined;
   }
 }

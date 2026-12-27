@@ -14,7 +14,7 @@ let js = (await build({ ...flags, entryPoints: ["lab/lab.ts"] })).outputFiles[0]
 const css = (await build({ ...flags, entryPoints: ["lab/lab.css"] }))
   .outputFiles[0].text;
 fs.writeFileSync(
-  "../Tiny-Relics-Cavaleiro.html",
+  "../Tiny-Relics-Force-Push.html",
   fs
     .readFileSync("lab/index.html", "utf8")
     .replace("/*CSS*/", () => css)

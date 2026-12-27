@@ -2,7 +2,7 @@ import json,numpy as np, subprocess as sp
 from pathlib import Path
 sr=48000
 for name in ('Paisagem','Retrato'):
- info=json.load(open('../Aurora-'+name+'.json'))
+ info=json.load(open('../Force-Push-'+name+'.json'))
  y=np.zeros(round(info["time"]*sr/60))
  cache={}
  for frame,id,repsVol,slow in info['sound']:
@@ -15,4 +15,4 @@ for name in ('Paisagem','Retrato'):
  y[-4800:]*=np.linspace(1,0,4800)
  y=np.tanh(y*1.34)
  print(name,len(y)/sr,max(abs(y)),np.sqrt(np.mean(y*y)))
- sp.run(['ffmpeg','-y','-v','error','-i','../Aurora-'+name+'-silent.mp4','-f','f32le','-ar',str(sr),'-ac','1','-i','-','-c:v','copy','-c:a','aac','-b:a','128k','-movflags','+faststart','../Aurora-'+name+'.mp4'],input=y.astype('float32').tobytes(),check=True)
+ sp.run(['ffmpeg','-y','-v','error','-i','../Force-Push-'+name+'-silent.mp4','-f','f32le','-ar',str(sr),'-ac','1','-i','-','-c:v','copy','-c:a','aac','-b:a','128k','-movflags','+faststart','../Force-Push-'+name+'.mp4'],input=y.astype('float32').tobytes(),check=True)

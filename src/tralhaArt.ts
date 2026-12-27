@@ -1,3 +1,4 @@
+import { forceReady } from "./forceArt.ts";
 import { seal, prepareGate } from "./auroraArt.ts";
 import chips from "./tralha-flecks.png?inline";
 import back from "./tralha-back.png?inline";
@@ -17,6 +18,7 @@ export const sparks = load(chips),
 export async function tralhaReady() {
   await Promise.all([
     prepareGate(),
+    forceReady(),
     sparks.decode(),
     plates.decode(),
     glove.decode(),

@@ -11,7 +11,7 @@ const { chromium } = require("playwright"),
   try {
     const page = await b.newPage({ viewport: { width: 844, height: 390 } });
     await page.goto(
-      "file://" + path.resolve("../Tiny-Relics-Cavaleiro.html") + "?capture",
+      "file://" + path.resolve("../Tiny-Relics-Force-Push.html") + "?capture",
     );
     await page.waitForFunction(() => window.ready);
     const result = await page.evaluate(() => {

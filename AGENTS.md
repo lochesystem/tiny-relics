@@ -25,3 +25,10 @@ Ao planejar uma arma, perk, evolução, fusão ou maldição, inclua no escopo a
 - No perfil, redesenhe a linha da testa, franja, olho visível, nariz, queixo e orelha. Confira ombro, cotovelo, punho, contato da mão com a arma e alinhamento das botas com o quadril. Faça a passada e o balanço das mangas funcionarem mesmo sem arma equipada.
 - Todo talento precisa de sprites próprios. Em src/talentFx.png, use sequências de 12 células com preparação, execução, contato e dissipação. Atualize tools/talent-atlas.mjs, regenere com Node e confira os limites em tests/talent-art.test.mjs. Relacione o contato ao acerto real e a gota à cura efetiva.
 - Apresente o efeito como no vídeo de referência de 36 s. Mostre a ação em jogo, os quadros separados e a leitura em horda. Valide Ver ataques em 1× e ½×, inclusive quando a arma cobre o corpo. Confira a pausa e os modos com menos efeitos.
+
+
+## Regra comum a todos os especiais de emergência
+
+- Herde de Rescue e registre o especial em Run.special. Preserve o passo comum de Rescue.step. Em resolve, fixe a origem quando o golpe for confirmado e use clearCommon apenas nos comuns vivos da área própria. Preserve a imunidade de elites e chefes. Não conceda abates, experiência ou saque.
+- Todo especial confirmado lança uma única onda de 360° a partir do centro do jogador no instante de emissão. Use ForcePush e forceArt compartilhados. Mantenha a duração da animação pelo menos igual ao atraso de emissão mais waveDuration e flight. Use reserved para dar prioridade a golpes que percorrem o espaço.
+- A onda complementa os sprites exclusivos do herói. Teste contato, costas, fronteira, paredes, pausa, chefes e ausência de recompensas em tests/force-push.test.mjs. Confira no cerco e na galeria. Veja docs/especiais/force-push/README.md.

@@ -1989,6 +1989,16 @@ function resetCombat() {
     if (demoId === gateStudy) {
       r.lv = 5;
       r.aurora.grant(r);
+      for (const [x, y] of [
+        [-66, 0],
+        [-38, 48],
+        [-45, -48],
+        [23, 63],
+        [18, -60],
+        [110, 38],
+      ]) {
+        Object.assign(r.spawn(0), { x: r.p.x + x, y: r.p.y + y, cd: 10, v: 0 });
+      }
       r.build.slots[0].cooldown = 4;
       for (const dx of [18, 38, 58, 78])
         for (const dy of [-14, 1, 16]) {
@@ -2007,7 +2017,7 @@ function resetCombat() {
       r.tralha.grant(r);
       for (let i = 0; i < 30; i++) {
         const a = (i * Math.PI) / 15,
-          d = i % 2 ? 87 : 106;
+          d = i % 3 === 0 ? 143 : i % 2 ? 87 : 106;
         Object.assign(r.spawn(i % 3), {
           x: r.p.x + d * Math.cos(a),
           y: r.p.y + d * Math.sin(a),

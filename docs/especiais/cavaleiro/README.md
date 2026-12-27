@@ -1,5 +1,7 @@
 # Cavaleiro · Portão da Aurora
 
+> Registro da primeira prévia. A [regra atual de impacto e afastamento](../force-push/README.md) substitui o deslocamento lateral abaixo. A arte do escudo foi preservada.
+
 Prévia do segundo especial de Tiny Relics para aprovação, criada sobre a 0.9.8 (`7ca93f9`). Esta branch contém a integração e o laboratório. Nenhuma alteração de versão, publicação de site ou pacote Android acompanha a prévia.
 
 O Cavaleiro solta o ferrolho, crava o escudo no chão e lança uma frente articulada. Os inimigos comuns continuam vivos nas margens. Mantenha a direção para aproveitar a abertura ou mude de rumo assim que vir uma saída mais segura.

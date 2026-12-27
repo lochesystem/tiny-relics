@@ -9,7 +9,7 @@ const fs = require("fs"),
   const p = await b.newPage({ viewport: { width: 1200, height: 708 } });
   p.on("pageerror", (e) => console.log(e));
   await p.goto(
-    "file://" + path.resolve("../Tiny-Relics-Cavaleiro.html") + "?capture",
+    "file://" + path.resolve("../Tiny-Relics-Force-Push.html") + "?capture",
   );
   await p.waitForFunction(() => window.ready, null, { timeout: 5000 });
   let font = fs

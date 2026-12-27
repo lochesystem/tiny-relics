@@ -1983,7 +1983,12 @@ export class Run {
         e.tick = 0.42;
       }
       if (e.hp <= 0) continue;
-      if (e.k === 8 || e.stun > 0 || e.frozen > 0) {
+      if (
+        e.k === 8 ||
+        e.stun > 0 ||
+        e.frozen > 0 ||
+        this.special.wave?.moving.has(e)
+      ) {
         const c = Math.floor(e.x / 30) + Math.floor(e.y / 30) * 64;
         if (!grid.has(c)) grid.set(c, this.pool.pop() || []);
         grid.get(c)!.push(e);
@@ -2082,7 +2087,8 @@ export class Run {
           if (gap > 0) {
             const dir = angle(other, e);
             move(e, dir, gap * 0.45);
-            if (other.k !== 8) move(other, dir, -gap * 0.45);
+            if (other.k !== 8 && !this.special.wave?.moving.has(other))
+              move(other, dir, -gap * 0.45);
           }
         }
       if (!grid.has(cell)) grid.set(cell, this.pool.pop() || []);
@@ -2166,8 +2172,7 @@ export class Run {
 
     this.toastTime -= dt;
     this.walk(dt, x, y, touchAssist);
-    this.tralha.step(this, this.discard);
-    this.aurora.step(this);
+    this.special.step(this, this.discard);
     const p = this.p,
       s = this.stats;
     this.heal((dt * s[7]) / 5);

@@ -15,7 +15,7 @@ const fs = require("fs"),
     p.on("pageerror", (e) => console.log(e));
     p.setDefaultTimeout(5000);
     await p.goto(
-      "file://" + path.resolve("../Tiny-Relics-Cavaleiro.html") + "?capture",
+      "file://" + path.resolve("../Tiny-Relics-Force-Push.html") + "?capture",
     );
     await p.waitForFunction(() => window.ready);
     await p.evaluate(() => document.fonts.ready);

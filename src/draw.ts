@@ -1,3 +1,4 @@
+import { forceArt } from "./forceArt.ts";
 import { brace, gateLayer, shoeMarks } from "./auroraArt.ts";
 import { layer, recoil } from "./tralhaArt.ts";
 import { cinder } from "./cinder.ts";
@@ -484,6 +485,7 @@ export class View {
     };
     tideFx(g, r, false);
     ground(g, r);
+    forceArt(g, r);
     if (detailed && r.aurora.cast) shoeMarks(g, r);
     if (r.pacts.id === 3)
       for (const d of [-1, 1]) {
