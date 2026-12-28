@@ -1,0 +1,115 @@
+{
+  "reference": "Tiny Relics • Diário de Dev 04 • Especiais v2",
+  "sound": {
+    "voice_id": "voice_6b2fe24126c88191b2a0d2285a26d5ae",
+    "caption": {
+      "description": "Narração em português brasileiro. Tom íntimo de conversa, ritmo ágil e empolgado de diário de desenvolvimento, divertido e curioso, dicção clara, pausas breves. A mesma pessoa do início ao fim, com a voz relaxada, ressonância oral aberta e natural. A pergunta sobre a carteira de motorista é continuação da frase anterior, manter o mesmo tom. Microfone próximo, seco, sem música, efeitos ou ruído.",
+      "language": "pt-BR"
+    },
+    "seconds": 62,
+    "transcript": [
+      {
+        "start": 0.1,
+        "end": 3.7,
+        "text": "Eu dei um especial pra cada personagem de Táini Rélics."
+      },
+      {
+        "start": 4,
+        "end": 7.4,
+        "text": "Só tem uma coisa que eu queria saber..."
+      },
+      {
+        "start": 8.12,
+        "end": 11.65,
+        "text": "Quem foi que deixou o slime tirar carteira de motorista?"
+      },
+      {
+        "start": 11.94,
+        "end": 15.58,
+        "text": "Eu dei um especial pra cada personagem de Táini Rélics."
+      },
+      {
+        "start": 15.86,
+        "end": 19.23,
+        "text": "Chegou no nível cinco, ficou cercado? Aperta o botão."
+      },
+      {
+        "start": 19.57,
+        "end": 23.22,
+        "text": "A Feiticeira abre um olho gigante. Aí, quando ele pisca..."
+      },
+      {
+        "start": 23.48,
+        "end": 24.96,
+        "text": "Cadê os esqueletos?"
+      },
+      {
+        "start": 25.24,
+        "end": 29.45,
+        "text": "O Amaldiçoado resolve tudo na base do soco. Até aí, beleza."
+      },
+      {
+        "start": 29.83,
+        "end": 33.47,
+        "text": "Agora, olha o tamanho desse bichinho aqui do Domador."
+      },
+      {
+        "start": 33.83,
+        "end": 36.93,
+        "text": "Eu achei que ele ia pular no meu colo."
+      },
+      {
+        "start": 37.26,
+        "end": 38.98,
+        "text": "Eu que fui parar no dele!"
+      },
+      {
+        "start": 39.21,
+        "end": 43.95,
+        "text": "O slime cresce, joga todo mundo pra longe e me carrega por cinco segundos."
+      },
+      {
+        "start": 44.24,
+        "end": 47.42,
+        "text": "E o melhor, sou eu que escolho pra onde a gente vai."
+      },
+      {
+        "start": 47.74,
+        "end": 51.48,
+        "text": "O Herdeiro foi um pouquinho mais dramático. Chamou a Morte."
+      },
+      {
+        "start": 51.79,
+        "end": 55.23,
+        "text": "Seis badaladas. A cada uma, lá se vai a horda."
+      },
+      {
+        "start": 55.67,
+        "end": 58.59,
+        "text": "E eu? Eu vou de slime mesmo."
+      },
+      {
+        "start": 59.05,
+        "end": 61.71,
+        "text": "Só tem uma coisa que eu queria saber..."
+      }
+    ]
+  },
+  "post": {
+    "sample_rate_hz": 48000,
+    "channels": 1,
+    "trim_seconds": [
+      8,
+      62
+    ],
+    "rms_target": 0.167,
+    "rms_window_samples": 2400,
+    "power_threshold_relative": 0.014285714285714285,
+    "ffmpeg_eq": "highpass=f=74,equalizer=f=220:t=q:w=1:g=1.5,equalizer=f=540:t=q:w=1.05:g=-2.5,equalizer=f=1150:t=q:w=1.3:g=0.65,equalizer=f=3350:t=q:w=1:g=-1.9,highshelf=f=6200:g=-1.1",
+    "fade_in_samples": 2400,
+    "fade_out_samples": 2900,
+    "soft_clip": 0.83,
+    "music_rms": 0.046,
+    "ffmpeg_mix_limiter": "alimiter=limit=0.90:attack=4:release=65:level=false:latency=true"
+  }
+}
