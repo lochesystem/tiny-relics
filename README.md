@@ -2,6 +2,12 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Infinito • Twin Tails • 0.9.20**
+
+Depois de gastar as duas cargas normais, você recupera uma carga por vez. A espera começa quando o especial é confirmado. São 5 minutos por recarga iniciada antes de 30:00 e 8 minutos a partir daí. A contagem continua durante chefes e atravessa ciclos. O uso continua bloqueado contra chefes. Ao entrar com equipamento da campanha e sem cargas, a primeira espera começa na entrada do Infinito.
+
+Aos 30:00 do Infinito, a vida dos comuns e elites dobra, a dos chefes sobe 25% e o dano base inimigo sobe 50%. A cada 5 minutos, os bônus aumentam em 50, 10 e 25 pontos percentuais, respectivamente. Inimigos em campo mantêm a porcentagem de vida. O teto de dano por golpe do Ceifador permanece.
+
 **Pacto Incandescente • Twin Tails • 0.9.19**
 
 O Amaldiçoado agora se transforma por seis segundos. Com inimigos próximos, toque no punho ou use F ou X. O grito afasta a horda e os Punhos do Pacto atingem inimigos comuns enquanto você se move. A animação tem 24 quadros de transformação e 32 de movimento por traje. A regra de saque das badaladas continua exclusiva do Herdeiro.

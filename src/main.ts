@@ -985,7 +985,7 @@ function settings(target = "set0") {
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.9.19</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot"><small>v0.9.20</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -1601,7 +1601,7 @@ function pause() {
   volume(save.music * 0.32, save.effects);
   page(
     "pause",
-    tag(clock(run.time) + " • Nível " + run.lv) +
+    tag(clock(run.endlessTime) + " • Nível " + run.lv) +
       title("Pausa") +
       "<h3>" +
       run.w.name +
@@ -1609,7 +1609,10 @@ function pause() {
       run.realm.name +
       " • " +
       (run.infinite
-        ? "Ciclo " + (run.infinite.stage + 1)
+        ? "Ciclo " +
+          (run.infinite.stage + 1) +
+          " • Após 2 usos, recarga de " +
+          (run.endlessTier ? "8 min" : "5 min (8 min a partir de 30:00)")
         : run.reaper
           ? "Atraia o corte ao sino e saia de lado. Com maldições, cada impacto ainda tem limite de 70% dos PV."
           : (run.cleared

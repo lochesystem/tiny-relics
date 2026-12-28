@@ -74,7 +74,7 @@ export class Aurora extends Rescue<Gate> {
     if (["Sem passagem", "Sem ameaça próxima"].includes(r.toast))
       r.toastTime = 0;
     this.cast = g;
-    this.spent++;
+    this.spend(r);
     this.readyAt = r.time + 30;
     this.swept = this.blocked = 0;
     return true;

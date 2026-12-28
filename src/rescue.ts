@@ -1,3 +1,4 @@
+import { clock } from "./data.ts";
 import { ForcePush } from "./forcePush.ts";
 import type { Run, Point, Enemy, Shot } from "./run.ts";
 const epsilon = 1e-8;
@@ -16,6 +17,25 @@ export abstract class Rescue<C extends { start: number; origin?: Point }> {
   firstAt = Infinity;
   secondAt = 240;
   readyAt = 0;
+  private refillAt?: number;
+  protected spend(r: Run) {
+    this.spent++;
+    this.beginRefill(r);
+  }
+  // Only confirmed casts consume a charge. Keep the deadline across cycles.
+  beginRefill(r: Run) {
+    if (
+      r.infinite &&
+      this.spent >= 2 &&
+      this.spent === this.granted &&
+      this.refillAt === undefined
+    )
+      this.refillAt = r.time + (r.endlessTier ? 480 : 300);
+  }
+  refillLabel(r: Run) {
+    if (!r.infinite || this.refillAt === undefined) return "";
+    return clock(Math.max(0, Math.ceil(this.refillAt - r.time - epsilon)));
+  }
   private active?: C;
   wave?: ForcePush;
   get cast() {
@@ -64,6 +84,14 @@ export abstract class Rescue<C extends { start: number; origin?: Point }> {
   }
   grant(r: Run) {
     if (r.talent.id !== this.hero || r.mode !== "play" || r.lv < 5) return;
+    if (
+      r.infinite &&
+      this.refillAt !== undefined &&
+      r.time + epsilon >= this.refillAt
+    ) {
+      this.granted++;
+      this.refillAt = undefined;
+    }
     if (!Number.isFinite(this.firstAt)) {
       this.firstAt = r.time;
       if (r.time >= 240) this.secondAt = r.time + 30;
@@ -86,6 +114,8 @@ export abstract class Rescue<C extends { start: number; origin?: Point }> {
       return false;
     };
     if (this.locked(r, duration)) return reject("Chefe em combate");
+    if (!this.charges && this.refillAt !== undefined)
+      return reject("Recarga • " + this.refillLabel(r));
     if (!this.charges)
       return reject(
         this.granted === 0

@@ -75,7 +75,7 @@ export class Tralha extends Rescue<Cast> {
         return;
       }
       c.origin = p;
-      this.spent++;
+      this.spend(r);
       this.readyAt = c.start + 30;
       clearCommon(r, gone);
       r.sound("rugido");

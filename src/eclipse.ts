@@ -71,7 +71,7 @@ export class Eclipse extends Rescue<Ritual> {
         ),
       );
       this.lastClear = gone.size;
-      this.spent++;
+      this.spend(r);
       this.readyAt = c.start + 30;
       clearCommon(r, gone);
     }

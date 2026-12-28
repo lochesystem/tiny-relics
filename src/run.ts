@@ -364,6 +364,28 @@ export class Run {
   get endlessTime() {
     return this.time - (this.infinite?.start ?? 0);
   }
+  get endlessTier() {
+    return this.infinite
+      ? Math.max(0, Math.floor((this.endlessTime + 1e-8) / 300) - 5)
+      : 0;
+  }
+  healthFactor(boss: boolean, tier = this.endlessTier) {
+    if (!tier) return 1;
+    // Boss damage intake is capped, so their HP increases more slowly.
+    return boss ? 1.25 + (tier - 1) * 0.1 : 2 + (tier - 1) * 0.5;
+  }
+  private raisePressure(previous: number) {
+    for (const e of this.enemies) {
+      if (e.hp <= 0) continue;
+      const boss = e.k === 8;
+      const max = Math.round(
+        (e.max * this.healthFactor(boss)) / this.healthFactor(boss, previous),
+      );
+      e.hp *= max / e.max;
+      e.max = max;
+    }
+    this.say("Infinito • Mais vida e dano inimigo");
+  }
   startInfinite(entry = 0) {
     this.clearArena();
     this.infinite = {
@@ -374,6 +396,7 @@ export class Run {
       boss: false,
     };
     this.resetCycle();
+    this.special.beginRefill(this);
   }
   resetCycle() {
     this.talent.bossHits = 0;
@@ -529,7 +552,9 @@ export class Run {
     this.save.seen.length = seen;
     this.phase = 1;
     e.r = 15;
-    e.hp = e.max = this.infinite ? 7200 : 24000;
+    e.hp = e.max = this.infinite
+      ? Math.round(7200 * this.healthFactor(true))
+      : 24000;
     this.reaper = e;
     for (const s of spirits) {
       s.home = duel ? e : undefined;
@@ -702,7 +727,7 @@ export class Run {
       this.solid(p);
       if (dist(this.p, p) > d * 0.82) break;
     }
-    const max = boss
+    const baseHealth = boss
       ? hp
       : monsterHealth(
           this.dunes && elite ? 38 : hp,
@@ -710,6 +735,7 @@ export class Run {
           this.lv,
           elite,
         );
+    const max = Math.round(baseHealth * this.healthFactor(boss));
     const e: Enemy = {
       ...p,
       id: ++this.serial,
@@ -765,6 +791,8 @@ export class Run {
       );
       return;
     }
+    const tier = this.endlessTier;
+    if (tier) power *= 1.5 + (tier - 1) * 0.25;
     let hit = this.reaper
       ? Math.max(Math.ceil(power * 0.4), Math.ceil(power) - this.stats[6])
       : Math.max(
@@ -1991,7 +2019,9 @@ export class Run {
     this.eclipse.cast = this.rasante.cast = undefined;
     this.talent.bossHits = 0;
     this.boss = this.spawn(8, false, 123);
-    this.boss.hp = this.boss.max = this.realm.hp;
+    this.boss.hp = this.boss.max = Math.round(
+      this.realm.hp * this.healthFactor(true),
+    );
     // Clear the entry area without awarding free kills or drops.
     this.enemies = this.enemies
       .filter((e) => e === this.boss || e.elite || dist(e, this.p) > 126)
@@ -2247,7 +2277,9 @@ export class Run {
       this.hitStop -= dt;
       return;
     }
+    const previousTier = this.endlessTier;
     this.time += dt;
+    if (this.endlessTier > previousTier) this.raisePressure(previousTier);
     this.bossBuffer = Math.max(
       0,
       this.bossBuffer -

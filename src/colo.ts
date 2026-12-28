@@ -192,7 +192,7 @@ export class Colo extends Rescue<Hug> {
         return;
       }
       c.origin = { x: r.p.x, y: r.p.y };
-      this.spent++;
+      this.spend(r);
       this.readyAt = c.start + 30;
       const gone = new Set(
         r.enemies.filter(

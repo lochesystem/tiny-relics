@@ -204,7 +204,7 @@ export function updateTralha(r: Run, input: Input) {
                 : !left
                   ? s.granted === 1
                     ? "Próxima"
-                    : next || "Esgotado"
+                    : next || s.refillLabel(r) || "Esgotado"
                   : wait
                     ? wait + "s"
                     : input.last === "pad"
@@ -214,7 +214,15 @@ export function updateTralha(r: Run, input: Input) {
                       : input.last === "keyboard"
                         ? "F"
                         : "Toque";
-  const key = [r.talent.id, label, left, locked, next, wait].join("|");
+  const key = [
+    r.talent.id,
+    label,
+    left,
+    locked,
+    next,
+    wait,
+    !!r.infinite && s.spent >= 2,
+  ].join("|");
   if (el.dataset.state === key) return;
   el.dataset.state = key;
   if (el.dataset.hero !== String(r.talent.id)) {
@@ -235,9 +243,10 @@ export function updateTralha(r: Run, input: Input) {
   }
   el.classList.toggle("blocked", locked);
   el.classList.toggle("ready", !locked && left > 0 && !wait);
-  el.querySelectorAll("b").forEach((b, i) =>
-    b.classList.toggle("filled", i < left),
-  );
+  el.querySelectorAll("b").forEach((b, i) => {
+    b.style.display = i && r.infinite && s.spent >= 2 ? "none" : "";
+    b.classList.toggle("filled", i < left);
+  });
   el.querySelector("small")!.textContent = label;
   el.querySelector("strong")!.textContent =
     !locked && s.granted === 1 ? next : "";
@@ -257,7 +266,7 @@ export function updateTralha(r: Run, input: Input) {
                 ? "Portão da Aurora · "
                 : "A Última Tralha · ") +
       left +
-      " de 2 · " +
+      (s.spent >= 2 && r.infinite ? " de 1 · " : " de 2 · ") +
       label,
   );
 }

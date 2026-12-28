@@ -29,7 +29,7 @@ export class Requiem extends Rescue<Rite> {
     this.cleared = 0;
     this.souls = [];
     // Protection starts on input, so the charge is committed immediately.
-    this.spent++;
+    this.spend(r);
     this.cast.origin = { ...r.p };
     this.readyAt = r.time + duration + silence;
     r.sound("invocar");

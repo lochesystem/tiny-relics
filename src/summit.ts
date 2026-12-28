@@ -167,7 +167,7 @@ export function summitStep(r: Run, e: Enemy, a: number, dt: number) {
         for (let i of [-1, 1]) {
           const baby = r.spawn(0, false, 95);
           Object.assign(baby, at(e, h + PI / 2, i * 15));
-          baby.hp = baby.max = 9;
+          baby.hp = baby.max = Math.round(9 * r.healthFactor(false));
         }
       }
       walk(a + sin(r.time * 4) * 0.6, v);
