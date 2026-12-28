@@ -2,6 +2,10 @@
 
 [Roadmap até a 1.0](ROADMAP.md) · [Prompt da 0.7.0](docs/0.7.0.md)
 
+**Salão das Lendas • Twin Tails • 0.9.21**
+
+Compare suas cinco melhores marcas do Infinito por modalidade, herói e período neste aparelho. O tempo de sobrevivência continua separado da marca por ciclos. [Configuração da variante Play Games](android/play/README.md).
+
 **Infinito • Twin Tails • 0.9.20**
 
 Depois de gastar as duas cargas normais, você recupera uma carga por vez. A espera começa quando o especial é confirmado. São 5 minutos por recarga iniciada antes de 30:00 e 8 minutos a partir daí. A contagem continua durante chefes e atravessa ciclos. O uso continua bloqueado contra chefes. Ao entrar com equipamento da campanha e sem cargas, a primeira espera começa na entrada do Infinito.

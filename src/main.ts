@@ -197,9 +197,9 @@ const input = new Input(
 );
 const list = () =>
   Array.from(
-    ui.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
-      'button:not([hidden]),input[type="range"]',
-    ),
+    (ui.querySelector("#legend")?.shadowRoot ?? ui).querySelectorAll<
+      HTMLButtonElement | HTMLInputElement
+    >('button:not([hidden]),input[type="range"]'),
   );
 function select(i: number) {
   const all = list();
@@ -231,6 +231,7 @@ function page(id: string, html: string, idx = 0) {
     ? ""
     : "shade";
   ui.innerHTML =
+    id === "legends" ||
     id === "intro" ||
     id === "play" ||
     ["settings", "help", "lesson", "ach", "party", "tryout"].includes(id) ||
@@ -362,7 +363,7 @@ function menu() {
         btn("Perfis", "profiles")
       : "") +
     (save.soulWins
-      ? btn("Infinito · " + clock(save.infinite[0]), "endless")
+      ? btn("Infinito", "endless") + btn("Salão das Lendas", "openHall")
       : "");
   const dock =
     '<nav class="campDock" aria-label="Coleções">' +
@@ -461,6 +462,7 @@ function regions() {
           clock(save.infinite[1])
         : "Aos 15:00, o Ceifador chega em todos os biomas.") +
       "</small>" +
+      (endless ? btn("Salão das Lendas", "openHall") : "") +
       back(),
     region,
   );
@@ -949,7 +951,7 @@ function ach(tab = -1) {
  ${bar(total / all.length)}<p>${total === all.length ? "Lenda de Tiny Relics" : total === all.length - 2 ? "Falta 1 troféu para a platina" : "Faltam " + (all.length - 1 - total) + " troféus para a platina"}</p></div></div>
  <div class="tCounts">${metals.map((name, i) => `<span class="tier${i}" aria-label="${name}">${goblet(i)} ${won.filter((t) => t.tier === i).length}</span>`).join("")}</div>
  <nav>${["Metas", "Obtidos", "Recordes"].map((n, i) => btn(n, "shelf" + i, tab === i ? "current" : "")).join("")}</nav>
- <div class="folioBody tList">${body}</div>${back()}</section>`,
+ <div class="folioBody tList">${tab === 2 ? btn("Salão das Lendas", "openHall") : ""}${body}</div>${back()}</section>`,
     tab,
   );
 }
@@ -980,12 +982,12 @@ function settings(target = "set0") {
  <div class="folioBody preferences">
  <section class="group sound"><h3>Som</h3>${slider("Música", 0)}${slider("Efeitos sonoros", 1)}</section>
  <section class="group controls"><h3>Controle</h3>${slider("Zona morta", 2)}<p>Ignora movimentos leves do analógico.</p>
- ${btn("Testar e mapear controle", "pad")}</section>
+ ${btn("Testar e mapear controle", "pad")}${paused ? "" : btn("Salão das Lendas", "openHall")}</section>
  <section class="group display"><h3>Imagem</h3>
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.9.20</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot"><small>v0.9.21</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -1555,6 +1557,7 @@ function begin() {
   view.map = view.terrain(region);
   run = new Run(selected, save, view.map.obstacles, sfx, region);
   if (endless) run.startInfinite();
+  startMark();
   banning = false;
   view.cx = 540;
   view.cy = 240;
@@ -1832,6 +1835,83 @@ function damagePanel() {
       back(),
   );
 }
+import { mount, playRank, type Result } from "./legendView";
+import {
+  type Attempt,
+  records,
+  retain,
+  localRows,
+  score,
+  writeList,
+} from "./legends";
+let salon: ReturnType<typeof mount> | undefined, attempt: Attempt | undefined;
+function startMark() {
+  const loop = run.infinite;
+  attempt = undefined;
+  if (!loop || demo || profile || shortcut || fastBoss) return;
+  const mode = loop.entry,
+    hero = run.talent.id;
+  attempt = {
+    id:
+      "0.9.21-" +
+      Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
+    mode,
+    hero,
+    owner: playRank.eligible,
+    best: localRows(records(key + ".legends"), mode, hero, 2)[0]?.ms || 0,
+    last: 0,
+  };
+}
+function captureMark(): Result | undefined {
+  const loop = run.infinite,
+    a = attempt;
+  if (!loop || !a) return;
+  const partial =
+    run.mode === "cycle"
+      ? 0
+      : Math.floor((run.time - loop.cycle) * 1000 + 1e-5);
+  const ms = score(loop.stage, partial);
+  const mark = {
+    id: a.id,
+    hero: a.hero,
+    mode: a.mode,
+    cycles: loop.stage,
+    ms,
+    survival: Math.floor(run.endlessTime * 1000 + 1e-5),
+    at: Date.now(),
+  };
+  const k = key + ".legends";
+  const saved = ms > 0 && writeList(k, retain(records(k), mark));
+  if (saved && ms > a.last) {
+    a.last = ms;
+    playRank.send(mark, a.owner);
+  }
+  return { mark, best: a.best, owner: a.owner, saved };
+}
+function showHall(result?: Result) {
+  const origin = state;
+  page("legends", '<div id="legend"></div>');
+  salon = mount(
+    $("legend"),
+    records(key + ".legends"),
+    save.infinite,
+    result,
+    save.particles,
+    select,
+    (a) => {
+      salon = undefined;
+      playRank.changed = () => {};
+      if (a === "details" || origin === "loss") finish(true);
+      else if (a === "again") enterBiome(region, begin);
+      else if (origin === "ach") ach(2);
+      else if (origin === "settings") settings();
+      else if (origin === "realms") regions();
+      else menu();
+      const idx = list().findIndex((b) => b.dataset.a === "openHall");
+      if (a === "back" && idx >= 0) select(idx);
+    },
+  );
+}
 function finish(review = false) {
   const win =
     run.cleared && !run.infinite && !(shortcut === "finalFight" && run.reaped);
@@ -1840,6 +1920,12 @@ function finish(review = false) {
     sync();
     hud.style.visibility = "hidden";
     song(win ? "win" : "loss");
+    const result = captureMark();
+    if (result) {
+      attempt = undefined;
+      showHall(result);
+      return;
+    }
   }
   const earned = trophies(save)
     .filter((t) => t.earned && !beforeTrophies.has(t.name))
@@ -1924,6 +2010,7 @@ function finish(review = false) {
             win && run.region < 4 ? "" : "gold",
           )) +
       btn("Dano por fonte", "damage") +
+      (run.infinite ? btn("Salão das Lendas", "openHall") : "") +
       btn("Menu principal", "menu"),
   );
   if (review) select(list().findIndex((b) => b.dataset.a === "damage"));
@@ -2554,6 +2641,14 @@ function animateGallery() {
 }
 
 function action(a: string, dir = 1) {
+  if (state === "legends") {
+    salon?.action(a);
+    return;
+  }
+  if (a === "openHall") {
+    showHall();
+    return;
+  }
   if (partyAction(a)) return;
   if (guideAction(a)) return;
   if (a === "damage") {
@@ -2653,6 +2748,7 @@ function action(a: string, dir = 1) {
     guiding = false;
     run.save = save;
     run.startInfinite(1);
+    startMark();
     view.cx = 540;
     view.cy = 240;
     resume();
@@ -3054,6 +3150,10 @@ function moveFocus(direction: string) {
     focus,
     direction,
   );
+  if (state === "legends" && (next < 0 || next === focus)) {
+    select(focus + (["left", "up"].includes(direction) ? -1 : 1));
+    return;
+  }
   if (next < 0) return;
   const key = buttons[next].dataset.a || "";
   // Preview only. Purchases, rewards and starting a run always require OK.
@@ -3214,7 +3314,10 @@ app.addEventListener("pointerdown", (e) => {
   if (!(e.target as Element).closest(".titleSound")) unlockAudio();
 });
 app.addEventListener("click", (e) => {
-  const a = (e.target as Element).closest("button")?.dataset.a;
+  const a = e
+    .composedPath()
+    .find((b): b is HTMLButtonElement => b instanceof HTMLButtonElement)
+    ?.dataset.a;
   if (a === "sound") {
     music("menu");
     select(0);
@@ -3361,6 +3464,11 @@ let elapsed = 0,
   acc = 0,
   uiTick = 0;
 function tick(g: CanvasRenderingContext2D, dt: number) {
+  if (state === "legends") {
+    salon?.tick(performance.now() / 1000);
+    input.poll(performance.now());
+    return;
+  }
   elapsed += dt;
   if (
     (state === "party" || state === "arsenal") &&
@@ -3452,6 +3560,7 @@ function tick(g: CanvasRenderingContext2D, dt: number) {
       return;
     }
     if (run.mode === "cycle" || run.mode === "crowned") {
+      if (run.mode === "cycle") captureMark();
       paused = true;
       hud.style.visibility = "hidden";
       sync();

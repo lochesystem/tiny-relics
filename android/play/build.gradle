@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' version '8.10.1' }
+
+android {
+    namespace 'com.lochesystem.tinyrelics'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.lochesystem.tinyrelics'
+        minSdk 24
+        targetSdk 36
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE'))
+        versionName = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+    }
+    sourceSets.main {
+        manifest.srcFile 'generated/AndroidManifest.xml'
+        java.srcDir 'generated/java'
+        assets.srcDir 'generated/assets'
+        res.srcDir 'generated/res'
+    }
+    signingConfigs {
+        upload {
+            storeFile file(System.getenv('UPLOAD_STORE'))
+            storePassword file(System.getenv('UPLOAD_PASSWORD')).text.trim()
+            keyAlias 'upload'
+            keyPassword storePassword
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.upload } }
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-games-v2:22.1.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+}
