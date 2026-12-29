@@ -85,7 +85,7 @@ final class PlayBridge {
                         int hero = req.getInt("hero");
                         if (hero < 0 || hero > 6 || (target != -1 && target != hero) ||
                             ms <= 0 || ms % 10 != 0 || ms / 300000 != cycles ||
-                            ms > req.getLong("survival") || !req.getString("attempt").matches("0[.]9[.]21-([0-9]+-){3}[0-9]+"))
+                            ms > req.getLong("survival") || !req.getString("attempt").matches("0[.]9[.]22-([0-9]+-){3}[0-9]+"))
                             throw new IllegalArgumentException();
                         rankings.submitScoreImmediate(board, ms).addOnCompleteListener(t ->
                             res.send(t.isSuccessful() ? new JSONObject() : null));

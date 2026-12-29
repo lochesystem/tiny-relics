@@ -1,3 +1,4 @@
+import { topics as aboutTopics, aboutText, licenses } from "./about";
 import iceCardURL from "./ice-card.png?inline";
 import shrineURL from "./ice-shrine.png?inline";
 import { prepareIce } from "./heights.ts";
@@ -231,6 +232,7 @@ function page(id: string, html: string, idx = 0) {
     ? ""
     : "shade";
   ui.innerHTML =
+    id === "about" ||
     id === "legends" ||
     id === "intro" ||
     id === "play" ||
@@ -968,6 +970,20 @@ function adjust(id: number, value: number) {
   store();
   if (paused) volume(save.music * 0.32, save.effects);
 }
+let aboutIndex = 0;
+function about(i = 0) {
+  aboutIndex = i;
+  page(
+    "about",
+    `<section class="folio about">
+ <header><img src="./icon192.png" alt="">${title("Tiny Relics")}<small>Twin Tails · v0.9.22</small></header>
+ <nav>${aboutTopics.map((name, n) => btn(name, "topicAbout" + n, n === i ? "gold" : "")).join("")}</nav>
+ <article class="folioBody ${i === 2 ? "legal" : ""}" aria-label="${aboutTopics[i]}">${aboutText(i)}</article>
+ <footer><small>Rolar ↑ ↓ · Abas ← →</small>${back()}</footer></section>`,
+    i,
+  );
+  if (i === 2) void licenses(ui.querySelector<HTMLElement>("article")!);
+}
 function settings(target = "set0") {
   const slider = (name: string, index: number) => {
     const value = Math.round(save[sliders[index]] * 100),
@@ -987,7 +1003,7 @@ function settings(target = "set0") {
  ${["Partículas", "Tremor de tela", "Números de dano"].map((name, j) => switchRow(name, "set" + (j + 3), save[switches[j]])).join("")}
  ${btn(document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia", "full")}</section>
  </div>
- <div class="settingsFoot"><small>v0.9.21</small>${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
+ <div class="settingsFoot">${btn("Sobre e privacidade", "about")}${paused ? "" : btn("Tela inicial", "intro")}${back()}</div>
  </section>`,
   );
   for (const el of ui.querySelectorAll<HTMLInputElement>("input[type=range]")) {
@@ -1853,7 +1869,7 @@ function startMark() {
     hero = run.talent.id;
   attempt = {
     id:
-      "0.9.21-" +
+      "0.9.22-" +
       Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
     mode,
     hero,
@@ -2641,6 +2657,12 @@ function animateGallery() {
 }
 
 function action(a: string, dir = 1) {
+  if (a === "about" && state === "settings") return about();
+  if (state === "about") {
+    if (a === "back") return settings("about");
+    if (/^topicAbout[0-2]$/.test(a)) about(Number(a.slice(-1)));
+    return;
+  }
   if (state === "legends") {
     salon?.action(a);
     return;
@@ -3247,6 +3269,22 @@ function navigate(a: string) {
   }
   const horizontal = ["left", "right", "prev", "next"].includes(a),
     dir = ["left", "prev", "up"].includes(a) ? -1 : 1;
+  if (state === "about") {
+    if (horizontal) about((aboutIndex + dir + 3) % 3);
+    else if (a === "up" || a === "down") {
+      const body = ui.querySelector("article")!;
+      if (
+        dir > 0 &&
+        body.scrollTop + body.clientHeight >= body.scrollHeight - 1
+      )
+        select(3);
+      else {
+        select(aboutIndex);
+        body.scrollBy({ top: dir * Math.min(100, body.clientHeight * 0.78) });
+      }
+    }
+    return;
+  }
   if (state === "book" && (a === "prev" || a === "next")) {
     action(a === "prev" ? "prevPage" : "nextPage");
     return;
